@@ -2,6 +2,7 @@
 import json
 
 import pytest
+import requests
 
 import supabase_store
 
@@ -151,8 +152,11 @@ def test_stale_delete_filters_on_run_start(configured, monkeypatch):
     assert (upserted, deleted) == (1, 7)
     delete = next(c for c in session.calls if c[0] == 'DELETE')
     # 沒被本輪 upsert 到的列 updated_at 仍停在上一輪 → 已離開保留窗口
-    assert 'updated_at=lt.2026-08-23T12:00:00+00:00' in delete[1]
+    assert delete[2]['params'] == {'updated_at': 'lt.2026-08-23T12:00:00+00:00'}
     assert 'count=exact' in delete[2]['headers']['Prefer']
+    # '+' 必須被編碼成 %2B；直接拼進 URL 會被 PostgREST 解成空格 → HTTP 400
+    url = requests.Request('DELETE', delete[1], params=delete[2]['params']).prepare().url
+    assert 'updated_at=lt.2026-08-23T12%3A00%3A00%2B00%3A00' in url
 
 
 def test_no_delete_without_run_start(configured, fake_session):

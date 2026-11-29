@@ -131,7 +131,9 @@ def _delete_stale(session, run_started_at):
     """
     headers = dict(_headers(write=True))
     headers['Prefer'] = 'return=minimal,count=exact'
-    resp = session.delete(f'{_endpoint()}?updated_at=lt.{run_started_at}',
+    # 走 params= 讓 requests 做 URL 編碼：直接拼進 URL 時 isoformat() 的
+    # '+00:00' 會被 PostgREST 解成空格 → HTTP 400 (22007)，過期列從沒刪過。
+    resp = session.delete(_endpoint(), params={'updated_at': f'lt.{run_started_at}'},
                           headers=headers, timeout=120, proxies=_NO_PROXY)
     if resp.status_code >= 400:
         raise RuntimeError(
