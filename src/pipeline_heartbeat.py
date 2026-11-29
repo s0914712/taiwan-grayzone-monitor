@@ -27,7 +27,8 @@ AIS 實際間隔中位數 4.4h（設計 1–2h），這是 SAR 比對的主要�
   - 群組正在跑、沒人等待 → 最多派發 1 條（當唯一的等待者）
 多條同時逾期時，先派「逾期比例」（已過時間 / 間隔）最高的。
 
-查詢失敗一律不派發（exit 1 讓 job 變紅，看得到）。心跳本身停擺時，
+查詢失敗一律不派發；派發失敗時輸出 gh 錯誤並停止本輪（exit 1）。不盲目重試。
+心跳本身停擺時，
 update-data.yml 的 validate_outputs（AIS 快照 >24h 判失敗）會報警。
 ================================================================================
 """
@@ -150,8 +151,19 @@ def main(argv=None):
             print(f'🧪 [dry-run] 會派發 {wf}（ref={args.ref}）')
             continue
         inputs = ('-f', 'dry_run=false') if wf == COASTGUARD[0] else ()
-        gh('workflow', 'run', wf, '--ref', args.ref, *inputs)
-        print(f'🚀 已派發 {wf}（ref={args.ref}）')
+        try:
+            gh('workflow', 'run', wf, '--ref', args.ref, *inputs)
+        except subprocess.CalledProcessError as e:
+            detail = (e.stderr or '').strip() or (e.stdout or '').strip() or str(e)
+            print(f'❌ 派發 {wf} 失敗（ref={args.ref}, exit={e.returncode}）：{detail}',
+                  file=sys.stderr)
+            # 派發失敗不代表 GitHub 一定沒建立 run；停止本輪，避免盲目重試
+            # 或繼續派發而擠掉 data-pipeline 群組中可能已存在的等待者。
+            return 1
+        except OSError as e:
+            print(f'❌ 無法執行 gh 派發 {wf}（ref={args.ref}）：{e}', file=sys.stderr)
+            return 1
+        print(f'🚀 已派發 {wf}（ref={args.ref}）', flush=True)
     if not chosen:
         print('💤 本次不派發')
     return 0
