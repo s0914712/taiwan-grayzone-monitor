@@ -27,6 +27,7 @@ AIS 實際間隔中位數 4.4h（設計 1–2h），這是 SAR 比對的主要�
   - 群組正在跑、沒人等待 → 最多派發 1 條（當唯一的等待者）
 多條同時逾期時，先派「逾期比例」（已過時間 / 間隔）最高的。
 
+尊重 GitHub workflow 停用狀態：僅派發 active 的 workflow，不重新啟用。
 查詢失敗一律不派發；派發失敗時輸出 gh 錯誤並停止本輪（exit 1）。不盲目重試。
 心跳本身停擺時，
 update-data.yml 的 validate_outputs（AIS 快照 >24h 判失敗）會報警。
@@ -127,6 +128,17 @@ def fetch_runs(workflow):
     return json.loads(out)
 
 
+def fetch_workflow_states():
+    """Read GitHub's workflow state, including manually disabled workflows."""
+    out = gh('workflow', 'list', '--all', '--limit', '100', '--json', 'path,state')
+    rows = json.loads(out)
+    if not isinstance(rows, list):
+        raise ValueError('Invalid workflow list')
+    return {row['path'].rsplit('/', 1)[-1]: row['state'] for row in rows
+            if isinstance(row, dict) and isinstance(row.get('path'), str)
+            and isinstance(row.get('state'), str)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='data-pipeline 心跳：逾期時派發 workflow')
     ap.add_argument('--ref', default=os.environ.get('GITHUB_REF_NAME', 'main'))
@@ -143,6 +155,21 @@ def main(argv=None):
     managed = MANAGED
     if os.environ.get('MST_TRACKING_ENABLED', '').lower() == 'true':
         managed = MANAGED + (COASTGUARD,)
+    try:
+        states = fetch_workflow_states()
+        missing = [wf for wf, _, _ in managed if wf not in states]
+        if missing:
+            raise ValueError('Missing workflow states: ' + ', '.join(missing))
+    except (subprocess.CalledProcessError, ValueError, OSError) as e:
+        detail = getattr(e, 'stderr', '') or e
+        print(f'❌ 查詢 workflow 狀態失敗，本次不派發：{detail}', file=sys.stderr)
+        return 1
+
+    for wf, _, _ in managed:
+        if states[wf] != 'active':
+            print(f'  {wf}: 狀態 {states[wf]} → 略過，不重新啟用')
+    managed = tuple(item for item in managed if states[item[0]] == 'active')
+    # Keep all group histories, even disabled workflows may still have active runs.
     chosen, reasons = plan_dispatch(datetime.now(timezone.utc), runs_by_wf, managed=managed)
     for r in reasons:
         print(f'  {r}')
