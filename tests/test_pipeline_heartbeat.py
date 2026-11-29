@@ -159,3 +159,77 @@ def test_enabled_coastguard_dispatch_is_live_but_not_enabled_by_default(monkeypa
     assert hb.main(['--ref', 'main']) == 0
     assert sent == [('workflow', 'run', hb.COASTGUARD[0], '--ref', 'main', '-f', 'dry_run=false')]
 
+
+def test_dispatch_failure_logs_stderr_and_preserves_first_success(monkeypatch, capsys):
+    monkeypatch.delenv('MST_TRACKING_ENABLED', raising=False)
+    monkeypatch.setattr(hb, 'plan_dispatch', lambda *a, **kw: (
+        ['update-ais.yml', 'cloudflare-radar.yml'], []))
+    sent = []
+
+    def fake_gh(*args):
+        if args[:2] == ('run', 'list'):
+            return '[]'
+        sent.append(args)
+        if args[2] == 'cloudflare-radar.yml':
+            raise subprocess.CalledProcessError(
+                1, ['gh', *args], output='other output', stderr='HTTP 503: unavailable')
+        return ''
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 1
+    assert [a[2] for a in sent] == ['update-ais.yml', 'cloudflare-radar.yml']
+    captured = capsys.readouterr()
+    assert '已派發 update-ais.yml' in captured.out
+    assert '已派發 cloudflare-radar.yml' not in captured.out
+    assert 'cloudflare-radar.yml' in captured.err
+    assert 'ref=main' in captured.err and 'exit=1' in captured.err
+    assert 'HTTP 503: unavailable' in captured.err
+
+
+def test_dispatch_failure_stops_without_retry_or_next_dispatch(monkeypatch, capsys):
+    monkeypatch.delenv('MST_TRACKING_ENABLED', raising=False)
+    monkeypatch.setattr(hb, 'plan_dispatch', lambda *a, **kw: (
+        ['update-ais.yml', 'cloudflare-radar.yml'], []))
+    sent = []
+
+    def fake_gh(*args):
+        if args[:2] == ('run', 'list'):
+            return '[]'
+        sent.append(args)
+        raise subprocess.CalledProcessError(2, ['gh', *args], output='stdout detail', stderr='  ')
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 1
+    assert sent == [('workflow', 'run', 'update-ais.yml', '--ref', 'main')]
+    captured = capsys.readouterr()
+    assert '已派發' not in captured.out
+    assert 'exit=2' in captured.err and 'stdout detail' in captured.err
+
+
+def test_dispatch_failure_without_output_reports_exit_code(monkeypatch, capsys):
+    monkeypatch.setattr(hb, 'plan_dispatch', lambda *a, **kw: (['cloudflare-radar.yml'], []))
+
+    def fake_gh(*args):
+        if args[:2] == ('run', 'list'):
+            return '[]'
+        raise subprocess.CalledProcessError(1, ['gh', *args])
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 1
+    err = capsys.readouterr().err
+    assert 'cloudflare-radar.yml' in err and 'exit=1' in err
+    assert 'returned non-zero exit status 1' in err
+
+
+def test_dispatch_oserror_is_reported(monkeypatch, capsys):
+    monkeypatch.setattr(hb, 'plan_dispatch', lambda *a, **kw: (['cloudflare-radar.yml'], []))
+
+    def fake_gh(*args):
+        if args[:2] == ('run', 'list'):
+            return '[]'
+        raise OSError('gh unavailable')
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 1
+    err = capsys.readouterr().err
+    assert 'cloudflare-radar.yml' in err and 'gh unavailable' in err
