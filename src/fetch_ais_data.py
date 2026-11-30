@@ -198,7 +198,16 @@ PROXY_SCHEMES = ('socks5h', 'socks5')
 # 6840 筆。分段式讓當下唯一能通的路排在最後順位，前面 30 次全是白費的 3 分鐘；
 # 若當時 fallback 只剩 1 次，整輪就會直接失敗。兩種 scheme 誰能通會隨代理商的
 # 規則與 DNS 狀態變動，所以不要賭順序，交錯試。
-MAX_PROXY_ATTEMPTS = 12
+MAX_PROXY_ATTEMPTS = 16
+
+# 代理端 DNS 解析失敗的 REP code。Byteful 對解析不出的主機名回 0x04（2026-11
+# 實測，連不存在的網域也是 0x04）或 0x05（2026-09 實測）。這是代理商**全網**的
+# resolver 狀態，不是單一出口的問題 —— 2026-11-30 proxy-diagnose 三個出口的
+# socks5h 全部 0x04，同一輪 socks5（IP 形式）卻有兩個出口回 200、3.4MB。
+# 所以 socks5h 第一次撞到這個碼，本輪剩下的嘗試就全部留給其他 scheme。
+# 反之 IP 形式的 0x02 是**逐出口**不同（同一輪 8386 擋、8502/8769 通），
+# 不能據此停用 socks5，只能多換幾個出口。
+PROXY_RESOLVER_FAILURE_RE = re.compile(r'\b0x0[45]\b')
 
 
 def _parse_proxy_line(line):
@@ -250,23 +259,76 @@ def build_proxy_url(proxy, scheme='socks5h'):
     return f"{scheme}://{proxy['user']}:{proxy['pass']}@{proxy['host']}:{proxy['port']}"
 
 
-def build_proxy_attempts(proxy_list, schemes=PROXY_SCHEMES,
-                         max_attempts=MAX_PROXY_ATTEMPTS):
-    """回傳 [(proxy, scheme), ...]：每個代理把所有 scheme 都試過才換下一個。
+def iter_proxy_attempts(proxy_list, schemes=PROXY_SCHEMES,
+                        max_attempts=MAX_PROXY_ATTEMPTS, dead_schemes=None):
+    """逐一產生 (proxy, scheme)：每個代理把所有 scheme 都試過才換下一個。
 
     交錯（而非先掃完一種 scheme 再退回另一種）的理由見 MAX_PROXY_ATTEMPTS 的
-    註解——分段式會把當下唯一能通的 scheme 排到最後順位。交錯之後前兩次嘗試
-    就涵蓋兩種 scheme，總次數仍以 max_attempts 為界。
+    註解——分段式會把當下唯一能通的 scheme 排到最後順位。
+
+    dead_schemes 是呼叫端在迴圈中途可以加入的 set（見
+    is_proxy_resolver_failure）：被停用的 scheme 之後不再產生，省下的次數
+    全部讓給還活著的 scheme。總次數仍以 max_attempts 為界。
     """
     if not proxy_list or not schemes:
-        return []
-    attempts = []
+        return
+    dead = dead_schemes if dead_schemes is not None else set()
+    made = 0
     for proxy in proxy_list:
         for scheme in schemes:
-            attempts.append((proxy, scheme))
-            if len(attempts) >= max_attempts:
-                return attempts
-    return attempts
+            if scheme in dead:
+                continue
+            yield proxy, scheme
+            made += 1
+            if made >= max_attempts:
+                return
+
+
+def build_proxy_attempts(proxy_list, schemes=PROXY_SCHEMES,
+                         max_attempts=MAX_PROXY_ATTEMPTS):
+    """iter_proxy_attempts 的靜態版（沒有中途停用 scheme）。"""
+    return list(iter_proxy_attempts(proxy_list, schemes, max_attempts))
+
+
+def is_proxy_resolver_failure(scheme, error_text):
+    """socks5h 的失敗是不是代理端 DNS 解析不出來（→ 本輪停用 socks5h）。"""
+    return scheme == 'socks5h' and bool(
+        PROXY_RESOLVER_FAILURE_RE.search(error_text or ''))
+
+
+def fetch_via_proxies(proxy_list, schemes, url=None, headers=None,
+                      max_attempts=MAX_PROXY_ATTEMPTS, get=None):
+    """透過代理池抓 url。回傳 (resp, json, 嘗試次數, 最後錯誤, 停用的 scheme)。
+
+    成功時最後錯誤為 None；全部失敗時 resp/json 為 None。get 可注入（測試用）。
+    """
+    get = get or requests.get
+    url = url or MPB_URL
+    headers = headers if headers is not None else MPB_HEADERS
+    dead = set()
+    made = 0
+    last_error = None
+    for p, scheme in iter_proxy_attempts(proxy_list, schemes, max_attempts, dead):
+        made += 1
+        proxy_url = build_proxy_url(p, scheme)
+        try:
+            print(f"  🔄 嘗試代理 #{made} (port {p['port']}, {scheme})...")
+            resp = get(url, headers=headers,
+                       proxies={"http": proxy_url, "https": proxy_url},
+                       timeout=60, verify=False)
+            resp.raise_for_status()
+            data = resp.json()
+            print(f"  ✅ 代理連線成功 (port {p['port']}, {scheme})")
+            return resp, data, made, None, dead
+        except (requests.RequestException, ValueError) as e:
+            last_error = str(e)
+            print(f"  ❌ 代理 #{made} ({scheme}) 失敗: {last_error}")
+            alive = [s for s in schemes if s not in dead and s != scheme]
+            if alive and is_proxy_resolver_failure(scheme, last_error):
+                dead.add(scheme)
+                print(f"  ⏭️  {scheme} 代理端解析不出主機名（全網狀態，非單一出口）"
+                      f"→ 本輪剩餘嘗試全改用 {', '.join(alive)}")
+    return None, None, made, last_error, dead
 
 
 # --- LNG / 天然氣船偵測 ---
@@ -396,32 +458,15 @@ def collect_ais_data():
             # 無代理可用：回傳空 dict，main 會保留上次快照（CI 沿用舊資料）
             return {}
         random.shuffle(proxy_list)
-        geojson = None
-        last_error = None
+        resp, geojson, made, last_error, dead = fetch_via_proxies(
+            proxy_list, get_proxy_schemes())
 
-        attempts = build_proxy_attempts(proxy_list, get_proxy_schemes())
-        for attempt, (p, scheme) in enumerate(attempts):
-            proxy_url = build_proxy_url(p, scheme)
-            proxies = {"http": proxy_url, "https": proxy_url}
-            try:
-                print(f"  🔄 嘗試代理 #{attempt+1} (port {p['port']}, {scheme})...")
-                resp = requests.get(MPB_URL, headers=MPB_HEADERS, proxies=proxies,
-                                    timeout=60, verify=False)
-                resp.raise_for_status()
-                geojson = resp.json()
-                print(f"  ✅ 代理連線成功 (port {p['port']}, {scheme})")
-                last_error = None
-                break
-            except requests.RequestException as e:
-                last_error = str(e)
-                print(f"  ❌ 代理 #{attempt+1} ({scheme}) 失敗: {last_error}")
-                continue
-
-        if last_error or geojson is None:
-            print(f"❌ 所有代理皆失敗（{len(attempts)} 次嘗試）")
-            if 'socks5h' in {sch for _, sch in attempts}:
-                print("  💡 socks5h 也連不上：代理商是以主機名比對名單的，"
-                      "若仍被擋請向 Byteful 確認 mpbais.motcmpb.gov.tw 是否已解封")
+        if geojson is None:
+            print(f"❌ 所有代理皆失敗（{made} 次嘗試）")
+            if 'socks5h' in dead:
+                print("  💡 socks5h：代理端解析不出 mpbais.motcmpb.gov.tw；"
+                      "socks5（IP 形式）換了這麼多出口也全數失敗 —— "
+                      "用 proxy-diagnose.yml 看控制組 example.com 是否也被擋")
             return {}
     else:
         print(f"🚀 正在直接從航港局擷取 AIS 資料（本機模式）...")
