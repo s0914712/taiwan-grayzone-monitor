@@ -113,3 +113,118 @@ def test_describe_refused_is_ambiguous_on_byteful():
 def test_describe_timeout_without_rep_code():
     from diagnose_proxy import describe
     assert describe(Exception('HTTPSConnectionPool: Read timed out.')) == '逾時'
+
+
+# ── fetch_via_proxies：socks5h 撞到代理端 DNS 失敗就停用 ─────────────────
+#
+# 2026-11-30 proxy-diagnose：三個出口的 socks5h 全部 0x04（連不存在的網域也
+# 0x04 → 代理端 resolver 解析不出 MPB），同一輪 socks5（IP 形式）8386 回 0x02、
+# 8502/8769 回 200 + 3.4MB。前一天 13:16 的 AIS 抓取 12 次裡有 6 次浪費在必敗的
+# socks5h 上，剩下 6 次 IP 形式剛好都抽到被擋的出口。
+
+class _Resp:
+    status_code = 200
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {'features': [1, 2, 3]}
+
+
+def _socks_error(code):
+    import requests
+    return requests.exceptions.ConnectionError(
+        "SOCKSHTTPSConnectionPool(host='mpbais.motcmpb.gov.tw', port=443): "
+        f'Failed to establish a new connection: {code}')
+
+
+def _fake_get(outcomes, calls):
+    """outcomes: {(port, scheme): REP code 或 'ok'}；未列出的一律 0x02。"""
+    def get(url, proxies=None, **kw):
+        scheme = proxies['https'].split('://', 1)[0]
+        port = int(proxies['https'].rsplit(':', 1)[1])
+        calls.append((port, scheme))
+        result = outcomes.get((port, scheme), '0x02: Connection not allowed by ruleset')
+        if result == 'ok':
+            return _Resp()
+        raise _socks_error(result)
+    return get
+
+
+def test_resolver_failure_detection():
+    assert f.is_proxy_resolver_failure('socks5h', 'x 0x04: Host unreachable')
+    assert f.is_proxy_resolver_failure('socks5h', 'x 0x05: Connection refused')
+    assert not f.is_proxy_resolver_failure('socks5h', 'x 0x02: not allowed by ruleset')
+    # IP 形式的 0x04/0x05 是出口到 MPB 不通 —— 逐出口，不代表整個 scheme 死掉
+    assert not f.is_proxy_resolver_failure('socks5', 'x 0x04: Host unreachable')
+    assert not f.is_proxy_resolver_failure('socks5h', None)
+
+
+def test_socks5h_resolver_failure_gives_remaining_attempts_to_ip_form():
+    pool = [_p(8000 + i) for i in range(10)]
+    calls = []
+    outcomes = {(8000 + i, 'socks5h'): '0x04: Host unreachable' for i in range(10)}
+    outcomes[(8007, 'socks5')] = 'ok'
+    resp, data, made, err, dead = f.fetch_via_proxies(
+        pool, ('socks5h', 'socks5'), max_attempts=12, get=_fake_get(outcomes, calls))
+    assert data == {'features': [1, 2, 3]} and err is None
+    assert dead == {'socks5h'}
+    # socks5h 只試第一次；之後每一次都是 IP 形式，第 8 個出口成功
+    assert calls[0] == (8000, 'socks5h')
+    assert [s for _, s in calls[1:]] == ['socks5'] * 8
+    assert calls[-1] == (8007, 'socks5') and made == 9
+
+
+def test_old_interleaving_would_have_missed_the_working_exit():
+    """同一組結果，舊的固定交錯在 12 次內輪不到第 8 個出口的 IP 形式。"""
+    pool = [_p(8000 + i) for i in range(10)]
+    assert (pool[7], 'socks5') not in f.build_proxy_attempts(
+        pool, ('socks5h', 'socks5'), max_attempts=12)
+
+
+def test_ruleset_block_on_socks5h_does_not_disable_it():
+    """0x02 是規則擋，可能逐出口不同，不停用。"""
+    pool = [_p(8000), _p(8001)]
+    calls = []
+    outcomes = {(8001, 'socks5h'): 'ok'}
+    _, data, _, _, dead = f.fetch_via_proxies(
+        pool, ('socks5h', 'socks5'), max_attempts=12, get=_fake_get(outcomes, calls))
+    assert data is not None and dead == set()
+    assert calls == [(8000, 'socks5h'), (8000, 'socks5'), (8001, 'socks5h')]
+
+
+def test_single_scheme_is_never_disabled():
+    pool = [_p(8000), _p(8001)]
+    calls = []
+    outcomes = {(8000, 'socks5h'): '0x04: Host unreachable',
+                (8001, 'socks5h'): '0x04: Host unreachable'}
+    _, data, made, err, dead = f.fetch_via_proxies(
+        pool, ('socks5h',), max_attempts=12, get=_fake_get(outcomes, calls))
+    assert data is None and made == 2 and dead == set() and '0x04' in err
+
+
+def test_all_fail_is_bounded_and_reports_last_error():
+    pool = [_p(8000 + i) for i in range(50)]
+    calls = []
+    outcomes = {(8000 + i, 'socks5h'): '0x04: Host unreachable' for i in range(50)}
+    _, data, made, err, dead = f.fetch_via_proxies(
+        pool, ('socks5h', 'socks5'), get=_fake_get(outcomes, calls))
+    assert data is None and made == f.MAX_PROXY_ATTEMPTS == len(calls)
+    assert '0x02' in err and dead == {'socks5h'}
+    # 不重複打同一個 (出口, scheme)
+    assert len(set(calls)) == len(calls)
+
+
+def test_non_json_body_is_a_failure_not_a_crash():
+    import requests
+
+    class _Html(_Resp):
+        def json(self):
+            raise requests.exceptions.JSONDecodeError('Expecting value', '<html>', 0)
+
+    pool = [_p(8000), _p(8001)]
+    seq = iter([_Html(), _Resp()])
+    _, data, made, _, _ = f.fetch_via_proxies(
+        pool, ('socks5',), max_attempts=4, get=lambda *a, **kw: next(seq))
+    assert data == {'features': [1, 2, 3]} and made == 2

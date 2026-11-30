@@ -574,7 +574,21 @@ python3 src/gov_daily_activity.py -o out.png   # 昨日海警／公務船動態�
   the provider happens to allow that day.
 - Raising `MAX_PROXY_ATTEMPTS` is **not** a workaround for a rule-layer block: 30
   random exits out of the 100-proxy pool behaved identically, which is what a rule
-  looks like, not per-exit-IP luck. It is now 12 = 6 proxies × 2 schemes.
+  looks like, not per-exit-IP luck. It is now 16.
+- **2026-11-30 — the opposite case: per-exit variance + a dead resolver.** AIS
+  fetches returned 0 vessels from 11-26 23:55 UTC. `proxy-diagnose` showed
+  `socks5h` 0x04 on every exit (same code as the nonexistent-domain probe → the
+  provider's resolver cannot resolve `mpbais.motcmpb.gov.tw`), while `socks5`
+  (IP form, `61.57.43.122`) was 0x02 on port 8386 but **HTTP 200, 3.4MB on
+  8502 and 8769** in the same run — so this time the IP-form block *is*
+  per-exit. The 11-29 13:16 run spent 6 of its 12 attempts on the dead
+  `socks5h` and its 6 IP-form attempts all drew blocked exits.
+  `fetch_via_proxies` now drops `socks5h` for the rest of a run the first time
+  it returns 0x04/0x05 (`is_proxy_resolver_failure` — resolver state is
+  provider-wide, not per-exit; only when another scheme remains), so every
+  remaining attempt goes to a fresh exit over IP form. 0x02 never disables a
+  scheme. Byteful's dashboard is in Taiwan time (UTC+8) and logs these
+  hostname-form failures as status 3172.
 - CSIS methodology from "Signals in the Swarm" report: cable proximity, zigzag detection, going-dark, identity manipulation.
 - Monitoring area (`TAIWAN_BBOX` in `fetch_ais_data.py`): 19-30°N, 116-130°E (Taiwan Strait, East Taiwan, South/East China Sea).
 - Timestamps in ISO 8601 (UTC). Track points deduplicated by consecutive identical lat/lon.
