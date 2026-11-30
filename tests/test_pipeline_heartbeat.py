@@ -1,8 +1,16 @@
 """Tests for src/pipeline_heartbeat.py — data-pipeline 心跳的派發規則。"""
+import json
 import subprocess
 from datetime import datetime, timedelta, timezone
 
 import pipeline_heartbeat as hb
+
+
+def workflow_states(**overrides):
+    return json.dumps([
+        {'path': f'.github/workflows/{wf}', 'state': overrides.get(wf, 'active')}
+        for wf in hb.GROUP_WORKFLOWS
+    ])
 
 
 def at(h, m=0):
@@ -102,6 +110,8 @@ def test_main_dispatches_due_workflows(monkeypatch):
     sent = []
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             return '[]'
         sent.append(args)
@@ -116,6 +126,8 @@ def test_dry_run_sends_nothing(monkeypatch):
     sent = []
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             return '[]'
         sent.append(args)
@@ -147,6 +159,8 @@ def test_enabled_coastguard_dispatch_is_live_but_not_enabled_by_default(monkeypa
     sent = []
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             workflow = args[args.index('--workflow') + 1]
             if workflow != hb.COASTGUARD[0]:
@@ -167,6 +181,8 @@ def test_dispatch_failure_logs_stderr_and_preserves_first_success(monkeypatch, c
     sent = []
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             return '[]'
         sent.append(args)
@@ -193,6 +209,8 @@ def test_dispatch_failure_stops_without_retry_or_next_dispatch(monkeypatch, caps
     sent = []
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             return '[]'
         sent.append(args)
@@ -210,6 +228,8 @@ def test_dispatch_failure_without_output_reports_exit_code(monkeypatch, capsys):
     monkeypatch.setattr(hb, 'plan_dispatch', lambda *a, **kw: (['cloudflare-radar.yml'], []))
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             return '[]'
         raise subprocess.CalledProcessError(1, ['gh', *args])
@@ -225,6 +245,8 @@ def test_dispatch_oserror_is_reported(monkeypatch, capsys):
     monkeypatch.setattr(hb, 'plan_dispatch', lambda *a, **kw: (['cloudflare-radar.yml'], []))
 
     def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
         if args[:2] == ('run', 'list'):
             return '[]'
         raise OSError('gh unavailable')
@@ -233,3 +255,59 @@ def test_dispatch_oserror_is_reported(monkeypatch, capsys):
     assert hb.main(['--ref', 'main']) == 1
     err = capsys.readouterr().err
     assert 'cloudflare-radar.yml' in err and 'gh unavailable' in err
+
+
+def test_main_skips_disabled_radar_and_dispatches_coastguard(monkeypatch, capsys):
+    monkeypatch.setenv('MST_TRACKING_ENABLED', 'true')
+    sent = []
+
+    def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            assert '--all' in args
+            return workflow_states(**{'cloudflare-radar.yml': 'disabled_manually'})
+        if args[:2] == ('run', 'list'):
+            return '[]'
+        sent.append(args)
+        return ''
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 0
+    assert sorted(a[2] for a in sent) == ['track-coastguard.yml', 'update-ais.yml']
+    assert 'disabled_manually' in capsys.readouterr().out
+
+
+def test_main_fails_closed_if_workflow_state_missing(monkeypatch, capsys):
+    monkeypatch.delenv('MST_TRACKING_ENABLED', raising=False)
+    sent = []
+
+    def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return '[]'
+        if args[:2] == ('run', 'list'):
+            return '[]'
+        sent.append(args)
+        return ''
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 1
+    assert sent == []
+    assert 'Missing workflow states' in capsys.readouterr().err
+
+
+def test_disabled_workflow_waiting_run_still_blocks_dispatch(monkeypatch):
+    monkeypatch.setenv('MST_TRACKING_ENABLED', 'true')
+    sent = []
+
+    def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states(**{'cloudflare-radar.yml': 'disabled_manually'})
+        if args[:2] == ('run', 'list'):
+            if args[args.index('--workflow') + 1] == 'cloudflare-radar.yml':
+                return json.dumps([run(at(3), status='queued', conclusion=None)])
+            return '[]'
+        sent.append(args)
+        return ''
+
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 0
+    assert sent == []
