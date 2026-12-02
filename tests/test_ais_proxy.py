@@ -228,3 +228,79 @@ def test_non_json_body_is_a_failure_not_a_crash():
     _, data, made, _, _ = f.fetch_via_proxies(
         pool, ('socks5',), max_attempts=4, get=lambda *a, **kw: next(seq))
     assert data == {'features': [1, 2, 3]} and made == 2
+
+
+# ── 優先使用上次成功的出口（data/proxy_preference.json） ──────────────────
+#
+# 2026-12-02 12:00 port 8725 用 IP 形式成功。出口會隨時間變（8502 在 11-30 通、
+# 12-02 不通），所以是「排第一」而不是「只用它」。
+
+def test_preference_moves_port_and_scheme_to_front():
+    pool = [_p(8001), _p(8725), _p(8003)]
+    ordered, schemes = f.apply_proxy_preference(
+        pool, ('socks5h', 'socks5'), {'port': 8725, 'scheme': 'socks5'})
+    assert [p['port'] for p in ordered] == [8725, 8001, 8003]
+    assert schemes == ('socks5', 'socks5h')
+    # 第一次嘗試就是上次成功的組合
+    assert f.build_proxy_attempts(ordered, schemes)[0] == (pool[1], 'socks5')
+
+
+def test_preference_missing_port_keeps_rotation():
+    pool = [_p(8001), _p(8002)]
+    ordered, schemes = f.apply_proxy_preference(
+        pool, ('socks5h', 'socks5'), {'port': 9999, 'scheme': None})
+    assert ordered == pool and schemes == ('socks5h', 'socks5')
+    assert f.apply_proxy_preference(pool, ('socks5h',), None) == (pool, ('socks5h',))
+
+
+def test_preferred_exit_failing_falls_through_to_others():
+    pool = [_p(8001), _p(8725), _p(8003)]
+    ordered, schemes = f.apply_proxy_preference(
+        pool, ('socks5h', 'socks5'), {'port': 8725, 'scheme': 'socks5'})
+    calls, won = [], []
+    outcomes = {(8725, 'socks5'): '0x04: Host unreachable',
+                (8725, 'socks5h'): '0x04: Host unreachable',
+                (8003, 'socks5'): 'ok'}
+    _, data, _, _, _ = f.fetch_via_proxies(
+        ordered, schemes, max_attempts=16, get=_fake_get(outcomes, calls),
+        on_success=lambda p, s: won.append((p['port'], s)))
+    assert data is not None and won == [(8003, 'socks5')]
+    assert calls[0] == (8725, 'socks5')
+
+
+def test_save_and_load_preference_roundtrip(tmp_path, monkeypatch):
+    monkeypatch.delenv('PROXY_PREFER_PORT', raising=False)
+    path = tmp_path / 'pref.json'
+    assert f.load_proxy_preference(str(path)) is None
+    assert f.save_proxy_preference(_p(8725), 'socks5', path=str(path)) is True
+    assert f.load_proxy_preference(str(path)) == {'port': 8725, 'scheme': 'socks5'}
+    # 同一組合不重寫（避免每輪產生 git diff）
+    assert f.save_proxy_preference(_p(8725), 'socks5', path=str(path)) is False
+    # 檔案不含代理 host／帳密（repo 是公開的）
+    text = path.read_text()
+    assert 'proxy.example.net' not in text and 'pw' not in text
+
+
+def test_env_override_beats_file(tmp_path, monkeypatch):
+    path = tmp_path / 'pref.json'
+    f.save_proxy_preference(_p(8725), 'socks5', path=str(path))
+    monkeypatch.setenv('PROXY_PREFER_PORT', '8100')
+    assert f.load_proxy_preference(str(path)) == {'port': 8100, 'scheme': None}
+
+
+def test_success_callback_error_does_not_discard_data():
+    pool = [_p(8001)]
+
+    def boom(p, s):
+        raise OSError('disk full')
+
+    _, data, _, err, _ = f.fetch_via_proxies(
+        pool, ('socks5',), get=_fake_get({(8001, 'socks5'): 'ok'}, []), on_success=boom)
+    assert data is not None and err is None
+
+
+def test_committed_preference_file_is_valid(monkeypatch):
+    monkeypatch.delenv('PROXY_PREFER_PORT', raising=False)
+    pref = f.load_proxy_preference()
+    assert pref is None or (isinstance(pref['port'], int)
+                            and pref['scheme'] in ('socks5', 'socks5h', None))

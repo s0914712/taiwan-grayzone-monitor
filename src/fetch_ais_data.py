@@ -297,10 +297,11 @@ def is_proxy_resolver_failure(scheme, error_text):
 
 
 def fetch_via_proxies(proxy_list, schemes, url=None, headers=None,
-                      max_attempts=MAX_PROXY_ATTEMPTS, get=None):
+                      max_attempts=MAX_PROXY_ATTEMPTS, get=None, on_success=None):
     """透過代理池抓 url。回傳 (resp, json, 嘗試次數, 最後錯誤, 停用的 scheme)。
 
-    成功時最後錯誤為 None；全部失敗時 resp/json 為 None。get 可注入（測試用）。
+    成功時最後錯誤為 None；全部失敗時 resp/json 為 None。get 可注入（測試用）；
+    on_success(proxy, scheme) 在成功時呼叫一次（用來記住這次通的出口）。
     """
     get = get or requests.get
     url = url or MPB_URL
@@ -319,6 +320,11 @@ def fetch_via_proxies(proxy_list, schemes, url=None, headers=None,
             resp.raise_for_status()
             data = resp.json()
             print(f"  ✅ 代理連線成功 (port {p['port']}, {scheme})")
+            if on_success:
+                try:
+                    on_success(p, scheme)
+                except Exception as e:  # 記不住偏好不該讓已抓到的資料作廢
+                    print(f"  ⚠️ 無法記錄成功的出口：{e}")
             return resp, data, made, None, dead
         except (requests.RequestException, ValueError) as e:
             last_error = str(e)
@@ -329,6 +335,52 @@ def fetch_via_proxies(proxy_list, schemes, url=None, headers=None,
                 print(f"  ⏭️  {scheme} 代理端解析不出主機名（全網狀態，非單一出口）"
                       f"→ 本輪剩餘嘗試全改用 {', '.join(alive)}")
     return None, None, made, last_error, dead
+
+
+# --- 優先使用上次成功的出口 ---
+# Byteful 住宅代理的每個 port 對應一個出口；哪些出口通航港局會隨時間變（11-30 通的
+# 8502，12-02 就 0x04）。所以不釘死某個 port，而是「上次成功的 port + scheme 排第一，
+# 失敗就照常輪替」：它還通就一次成功，不通也只多花一次嘗試。
+# 檔案只記 port 與 scheme —— repo 與 Actions log 都是公開的，代理 host／帳密不落地。
+# PROXY_PREFER_PORT 環境變數可手動指定（覆寫檔案）。
+PROXY_PREFERENCE_FILE = os.path.join(DATA_DIR, 'proxy_preference.json')
+
+
+def load_proxy_preference(path=None):
+    """回傳 {'port': int, 'scheme': str|None} 或 None。"""
+    override = os.environ.get('PROXY_PREFER_PORT', '').strip()
+    if override.isdigit():
+        return {'port': int(override), 'scheme': None}
+    pref = load_json(path or PROXY_PREFERENCE_FILE, default=None)
+    if isinstance(pref, dict) and isinstance(pref.get('port'), int):
+        scheme = pref.get('scheme')
+        return {'port': pref['port'],
+                'scheme': scheme if scheme in ('socks5', 'socks5h') else None}
+    return None
+
+
+def apply_proxy_preference(proxy_list, schemes, pref):
+    """把偏好的 port 移到最前面、偏好的 scheme 排第一。不改其他順序，回傳新的 (list, tuple)。"""
+    if not pref:
+        return list(proxy_list), tuple(schemes)
+    preferred = [p for p in proxy_list if p.get('port') == pref['port']]
+    rest = [p for p in proxy_list if p.get('port') != pref['port']]
+    scheme = pref.get('scheme')
+    if scheme in schemes:
+        schemes = (scheme,) + tuple(s for s in schemes if s != scheme)
+    return preferred + rest, tuple(schemes)
+
+
+def save_proxy_preference(proxy, scheme, path=None, now=None):
+    """記住這次成功的 port/scheme；跟上次相同就不寫（避免每輪都產生 git diff）。"""
+    path = path or PROXY_PREFERENCE_FILE
+    old = load_json(path, default=None)
+    if isinstance(old, dict) and old.get('port') == proxy['port'] and old.get('scheme') == scheme:
+        return False
+    now = now or datetime.now(timezone.utc)
+    atomic_write_json(path, {'port': proxy['port'], 'scheme': scheme,
+                             'since': now.isoformat(timespec='seconds')})
+    return True
 
 
 # --- LNG / 天然氣船偵測 ---
@@ -458,8 +510,14 @@ def collect_ais_data():
             # 無代理可用：回傳空 dict，main 會保留上次快照（CI 沿用舊資料）
             return {}
         random.shuffle(proxy_list)
+        schemes = get_proxy_schemes()
+        pref = load_proxy_preference()
+        if pref and any(p['port'] == pref['port'] for p in proxy_list):
+            print(f"  ⭐ 先試上次成功的出口 port {pref['port']}"
+                  f"（{pref['scheme'] or '依預設 scheme 順序'}）")
+            proxy_list, schemes = apply_proxy_preference(proxy_list, schemes, pref)
         resp, geojson, made, last_error, dead = fetch_via_proxies(
-            proxy_list, get_proxy_schemes())
+            proxy_list, schemes, on_success=save_proxy_preference)
 
         if geojson is None:
             print(f"❌ 所有代理皆失敗（{made} 次嘗試）")
