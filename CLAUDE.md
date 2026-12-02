@@ -589,6 +589,12 @@ python3 src/gov_daily_activity.py -o out.png   # 昨日海警／公務船動態�
   remaining attempt goes to a fresh exit over IP form. 0x02 never disables a
   scheme. Byteful's dashboard is in Taiwan time (UTC+8) and logs these
   hostname-form failures as status 3172.
+- **Last-successful exit goes first** (`data/proxy_preference.json`, port + scheme
+  only — the repo is public, so no host/credentials): on success the fetch records
+  which port/scheme worked, and the next run tries it first before rotating. Not
+  pinned: which exits reach MPB changes over time (8502 worked 11-30, failed 12-02).
+  `PROXY_PREFER_PORT` overrides. On 12-02 the whole Byteful account was down for
+  ~1.5 days (even `example.com` 0x02/0x04) — no client-side ordering helps there.
 - CSIS methodology from "Signals in the Swarm" report: cable proximity, zigzag detection, going-dark, identity manipulation.
 - Monitoring area (`TAIWAN_BBOX` in `fetch_ais_data.py`): 19-30°N, 116-130°E (Taiwan Strait, East Taiwan, South/East China Sea).
 - Timestamps in ISO 8601 (UTC). Track points deduplicated by consecutive identical lat/lon.

@@ -140,7 +140,7 @@ see root CLAUDE.md **Trajectory Prediction**). Readers must treat a missing `rt`
 - Large accumulating files (`vessel_profiles.json`, `ais_track_history.json`, `ais_track_commercial.json`) are written to `docs/` as compact JSON (no indent) to stay under GitHub's 100 MiB per-file limit. `data/` counterparts are gitignored.
 
 ## Conventions
-- SOCKS5 代理兩種 scheme 都試（`fetch_ais_data.PROXY_SCHEMES` = socks5h, socks5）：socks5h 由代理端解析（代理看到主機名），socks5 在本機解析（代理看到 IP `61.57.43.122`）。哪條能通隨代理商規則與 DNS 狀態變動（2026-09 與 2026-11 兩次方向相反），所以 `iter_proxy_attempts()` **逐代理交錯**兩種 scheme，總次數 `MAX_PROXY_ATTEMPTS`=16；`fetch_via_proxies()` 在 socks5h 第一次回 0x04/0x05（代理端 DNS 解析失敗，全網狀態）時本輪停用它，剩餘次數全給 IP 形式換出口。0x02 不停用任何 scheme（可能逐出口不同）。`PROXY_SCHEME` 環境變數可覆寫。Tests: `tests/test_ais_proxy.py`
+- SOCKS5 代理兩種 scheme 都試（`fetch_ais_data.PROXY_SCHEMES` = socks5h, socks5）：socks5h 由代理端解析（代理看到主機名），socks5 在本機解析（代理看到 IP `61.57.43.122`）。哪條能通隨代理商規則與 DNS 狀態變動（2026-09 與 2026-11 兩次方向相反），所以 `iter_proxy_attempts()` **逐代理交錯**兩種 scheme，總次數 `MAX_PROXY_ATTEMPTS`=16；`fetch_via_proxies()` 在 socks5h 第一次回 0x04/0x05（代理端 DNS 解析失敗，全網狀態）時本輪停用它，剩餘次數全給 IP 形式換出口。0x02 不停用任何 scheme（可能逐出口不同）。`PROXY_SCHEME` 環境變數可覆寫。**上次成功的出口排第一**：成功時把 port + scheme 記進 `data/proxy_preference.json`（只記 port，不記 host／帳密 —— repo 公開；與上次相同不重寫），下一輪 `apply_proxy_preference()` 把它移到最前面、該 scheme 排第一；不通就照常輪替其他出口（出口會隨時間變：8502 在 11-30 通、12-02 不通，所以不釘死）。`PROXY_PREFER_PORT` 環境變數可手動指定。Tests: `tests/test_ais_proxy.py`
 - All timestamps ISO 8601 UTC
 - MMSI as strings (preserve leading zeros)
 - Monitoring bbox (`TAIWAN_BBOX` in `fetch_ais_data.py`): lat 19-30°N, lon 116-130°E
