@@ -439,6 +439,46 @@ KNOWN_GOV_MMSI = {
     '413875010': 'coastguard',  # 海警1401 — 2026-07-11 廣播 CHINACOASTGUARD1401
     '413875052': 'coastguard',  # 海警2102 — 廣播 CHINACOASTGUARD2102
     '413875186': 'coastguard',  # 海警13601 — 廣播 CHINACOASTGUARD13601
+    # 以下 2026-12-04 SeaVision（AIS 船種 55 執法＋船名 COASTGUARD 檢索）逐艘比對船名廣播：
+    '412023518': 'coastguard',  # 海警23518 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23518
+    '412528615': 'coastguard',  # 海警21614 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21614
+    '413023515': 'coastguard',  # 海警23515 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23515
+    '413875033': 'coastguard',  # 海警2301 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD2301
+    '413875036': 'coastguard',  # 海警2304 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD2304
+    '413875054': 'coastguard',  # 海警2504 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD2504
+    '413875308': 'coastguard',  # 海警14531 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD14531
+    '413875341': 'coastguard',  # 海警3502 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD3502
+    '413875348': 'coastguard',  # 海警3101 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD3101
+    '413875373': 'coastguard',  # 海警4303 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD4303
+    '413875374': 'coastguard',  # 海警4304 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD4304
+    '413875404': 'coastguard',  # 海警5204 — 2026-12-04 SeaVision 廣播 CHINA COASTGUARD5204
+    '413875411': 'coastguard',  # 海警5901 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD5901
+    '413875429': 'coastguard',  # 海警21579 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21579
+    '413875432': 'coastguard',  # 海警21584 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21584
+    '413875435': 'coastguard',  # 海警21587 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21587
+    '413875551': 'coastguard',  # 海警21506 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21506
+    '413875553': 'coastguard',  # 海警21508 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21508
+    '413875561': 'coastguard',  # 海警21516 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21516
+    '413875569': 'coastguard',  # 海警21524 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21524
+    '413875582': 'coastguard',  # 海警21537 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21537
+    '413875583': 'coastguard',  # 海警21538 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21538
+    '413875591': 'coastguard',  # 海警21546 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21546
+    '413875610': 'coastguard',  # 海警21606 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21606
+    '413875612': 'coastguard',  # 海警21608 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21608
+    '413875617': 'coastguard',  # 海警613 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD613
+    '413875618': 'coastguard',  # 海警614 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD614
+    '413875624': 'coastguard',  # 海警21559 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21559
+    '413875626': 'coastguard',  # 海警21561 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21561
+    '413875627': 'coastguard',  # 海警21562 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21562
+    '413875631': 'coastguard',  # 海警21567 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21567
+    '413875632': 'coastguard',  # 海警21568 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21568
+    '413875636': 'coastguard',  # 海警21572 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21572
+    '413875637': 'coastguard',  # 海警21573 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21573
+    '413875679': 'coastguard',  # 海警22515 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD22515
+    '413875699': 'coastguard',  # 海警23512 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23512
+    '413875711': 'coastguard',  # 海警23602 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23602
+    '413875742': 'coastguard',  # 海警31519 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD31519
+    '413875743': 'coastguard',  # 海警23517 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23517
 }
 
 # 純數字船名（3-5 位，如「1401」）＋中國 MID → 公務船「候選」旗標。
