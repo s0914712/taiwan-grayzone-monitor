@@ -541,6 +541,18 @@ python3 src/gov_daily_activity.py -o out.png   # 昨日海警／公務船動態�
   proxies a **DNS failure also comes back as 0x05** (measured: resolving a
   deliberately non-existent domain returns 0x05, not the expected `0x04`), so 0x05
   here means "the proxy could not resolve it", not "the far end refused".
+- **0x04 means different things per scheme** (matched against Byteful's dashboard
+  Status Code): over `socks5h` (hostname sent) it is the provider failing to resolve
+  the name (dashboard 3172 for `mpbais…`, 8213 for the nonexistent-domain probe); over
+  `socks5` (IP sent — nothing to resolve) it is dashboard **8213 "No node found for
+  given parameters"**: no exit node matches the POOL username's parameters
+  (country/city/ISP/session). Confirmed 2026-12-08 (request `2662221b…`, target
+  `61.57.43.122`, from a GitHub runner). Both outages (12-01→12-02, 12-06→12-08) were
+  this: every exit, every target incl. `example.com`, at once. The fix is on
+  Byteful's side or in the POOL username parameters, not in client ordering.
+  `diagnose_proxy.describe(exc, scheme)` labels it per scheme and `verdict()` now
+  derives the 判讀 from the actual results (it used to print a fixed legend,
+  including a "控制組-主機名 ✅" line that never happened that run).
 - `src/diagnose_proxy.py` is what settles it, and it exists because a bare failure
   code is ambiguous. Run it from the **`proxy-diagnose.yml`** workflow
   (`workflow_dispatch` only, commits nothing) — POOL lives only in secrets, so there
