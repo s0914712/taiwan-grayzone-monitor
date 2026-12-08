@@ -41,7 +41,7 @@ SOCKS5_REPLY = {
     '0x01': '一般性 SOCKS 伺服器失敗',
     '0x02': '代理規則不允許（← 代理商自己擋的，黑名單）',
     '0x03': '網路無法到達',
-    '0x04': '主機無法到達（代理端 DNS 解析失敗的標準碼）',
+    '0x04': '主機無法到達',
     '0x05': '連線被拒／解析失敗（Byteful 兩種都回這個，看 DNS 基準那格）',
     '0x06': 'TTL 逾時',
     '0x07': '不支援的指令',
@@ -73,13 +73,31 @@ def mask_ip(ip):
     return '.'.join(parts[:2] + ['x', 'x']) if len(parts) == 4 else '?'
 
 
-def describe(exc):
+# 0x04 在 Byteful 上依連線形式代表不同的事（對照後台 Status Code）：
+#   socks5h（送主機名）→ 代理端解析不出這個主機名（DNS 基準那格也是 0x04）
+#   socks5 （送 IP）   → 不用解析，0x04 是後台的 8213「No node found for given
+#                        parameters」：沒有符合帳號參數的出口節點。2026-12-08 實測
+#                        （Request 2662221b…，目標 61.57.43.122）。舊版一律標成
+#                        「DNS 解析失敗」，會把節點不足誤判成解析問題。
+SCHEME_REPLY = {
+    ('socks5h', '0x04'): '主機無法到達（代理端解析不出這個主機名）',
+    ('socks5', '0x04'): '主機無法到達（Byteful 後台 8213：找不到符合帳號參數的節點）',
+}
+
+
+def rep_code(exc):
+    """從例外訊息撈出 SOCKS5 REP 碼（'0x04'），沒有回 None。"""
+    m = _REP_RE.search(str(exc))
+    return m.group(1) if m else None
+
+
+def describe(exc, scheme=None):
     """把 requests 例外翻成「SOCKS REP 碼 + 中文」或原始錯誤摘要。"""
     text = str(exc)
-    m = _REP_RE.search(text)
-    if m:
-        code = m.group(1)
-        return f'{code} {SOCKS5_REPLY.get(code, "未知")}'
+    code = rep_code(exc)
+    if code:
+        label = SCHEME_REPLY.get((scheme, code)) or SOCKS5_REPLY.get(code, '未知')
+        return f'{code} {label}'
     for needle, label in (('timed out', '逾時'), ('Timeout', '逾時'),
                           ('SSLError', 'TLS 失敗'), ('ProxyError', '代理錯誤')):
         if needle in text:
@@ -88,6 +106,7 @@ def describe(exc):
 
 
 def probe(proxy, scheme, url, timeout):
+    """回傳 (ok, REP 碼或 None, 顯示文字)。"""
     proxy_url = build_proxy_url(proxy, scheme)
     proxies = {'http': proxy_url, 'https': proxy_url}
     headers = MPB_HEADERS if 'motcmpb' in url else GENERIC_HEADERS
@@ -97,14 +116,60 @@ def probe(proxy, scheme, url, timeout):
         if url == EXIT_URL:
             try:
                 d = r.json()
-                return (f'✅ {d.get("country", "?")} / {d.get("regionName", "?")}'
-                        f'（出口 {mask_ip(d.get("query"))}）')
+                return True, None, (f'✅ {d.get("country", "?")} / {d.get("regionName", "?")}'
+                                    f'（出口 {mask_ip(d.get("query"))}）')
             except ValueError:
                 pass
         body = r.text[:60].replace('\n', ' ') if len(r.content) < 400 else ''
-        return f'✅ HTTP {r.status_code} · {len(r.content):,}B {body}'
+        return True, None, f'✅ HTTP {r.status_code} · {len(r.content):,}B {body}'
     except requests.RequestException as e:
-        return f'❌ {describe(e)}'
+        return False, rep_code(e), f'❌ {describe(e, scheme)}'
+
+
+def verdict(results):
+    """依實際探測結果下結論（純函式）。
+
+    results: [{label: (ok, code), ...}, ...]，每個代理一個 dict，key 是去掉空白的標籤。
+    舊版這裡印的是一張固定的對照表，連「控制組-主機名 ✅」這種當輪根本沒發生的
+    結果都照印，看 log 的人很容易誤讀。
+    """
+    if not results:
+        return ['沒有可診斷的代理']
+
+    def all_(label, pred):
+        vals = [r[label] for r in results if label in r]
+        return bool(vals) and all(pred(v) for v in vals)
+
+    def any_ok(label):
+        return any(r.get(label, (False, None))[0] for r in results)
+
+    lines = []
+    control_dead = all_('控制組-主機名', lambda v: not v[0]) and all_('控制組-IP', lambda v: not v[0])
+    if any_ok('目標-IP') or any_ok('目標-主機名'):
+        ok = [k for k in ('目標-IP', '目標-主機名') if any_ok(k)]
+        lines.append(f'✅ 有出口抓得到 AIS（{"、".join(ok)}）—— 代理可用，'
+                     '抓取失敗多半是抽到被擋的出口')
+    elif control_dead:
+        lines.append('🔴 連控制組 example.com 都不通 → 代理商整體不可用，不是航港局擋我們')
+        if all_('控制組-IP', lambda v: v[1] == '0x04') or all_('目標-IP', lambda v: v[1] == '0x04'):
+            lines.append('   IP 形式回 0x04 = Byteful 後台 8213「No node found for given '
+                         'parameters」：沒有符合帳號參數的節點 → 檢查 POOL 使用者名稱的參數'
+                         '（國家／城市／ISP／session），或聯絡 Byteful')
+        if all_('控制組-主機名', lambda v: v[1] == '0x02'):
+            lines.append('   主機名形式連 example.com 也回 0x02 → 代理商規則層也在擋')
+    else:
+        if any_ok('控制組-主機名') and not any_ok('目標-主機名'):
+            lines.append('🟠 控制組主機名通、MPB 主機名不通 → MPB 這條路徑被擋或解析不出')
+        if any_ok('控制組-IP') and not any_ok('目標-IP'):
+            lines.append('🟠 控制組 IP 形式通、MPB IP 形式不通 → MPB 的 IP 被擋或出口連不到')
+    dns = [r.get('DNS 基準', (None, None))[1] for r in results]
+    tgt = [r.get('目標-主機名', (None, None))[1] for r in results]
+    if any(dns) and dns == tgt:
+        lines.append(f'   目標-主機名 與 DNS 基準同碼（{dns[0]}）→ 代理端解析不出 '
+                     'mpbais.motcmpb.gov.tw，主機名形式（socks5h）不可用')
+    if not lines:
+        lines.append('結果混雜，請逐格對照上方')
+    return lines
 
 
 def main():
@@ -121,27 +186,21 @@ def main():
 
     print(f'\n共 {len(pool)} 個代理，取前 {args.proxies} 個診斷'
           f'（逐項 timeout {args.timeout}s）')
+    results = []
     for p in pool[:args.proxies]:
         who = f'{p["host"]}:{p["port"]}' if args.show_host else f'port {p["port"]}'
         print(f'\n{"="*72}\n代理 {who}\n{"="*72}')
+        row = {}
         for label, scheme, url, why in PROBES:
-            print(f'  {label} {probe(p, scheme, url, args.timeout)}')
+            ok, code, text = probe(p, scheme, url, args.timeout)
+            row[label.strip()] = (ok, code)
+            print(f'  {label} {text}')
             print(f'             ↳ {why}')
+        results.append(row)
 
-    print(f'''
-{"="*72}
-判讀
-{"="*72}
-  控制組-主機名 ✅ 而 目標-主機名 ❌  → 代理正常，是 MPB 這條路徑被擋
-  控制組-IP 也回 0x02                → 0x02 是「禁止 IP 形式」的通則，
-                                        不是 MPB 被列黑名單（＝客服說的字面意思）
-  控制組-IP ✅ 而 目標-IP 回 0x02     → MPB 確實在對方黑名單上
-  出口位置不在台灣 + 目標 0x05        → 很可能是 MPB 擋境外 IP，
-                                        得跟 Byteful 要台灣出口
-  目標-80埠 ✅ 而 443 ❌              → 規則綁在 443
-  DNS 基準 與 目標-主機名 同碼         → 代理端根本沒解析成功，不是對方拒絕
-                                        （Byteful 把 DNS 失敗回成 0x05，非標準的 0x04）
-''')
+    print(f'\n{"="*72}\n判讀\n{"="*72}')
+    for line in verdict(results):
+        print(f'  {line}')
     return 0
 
 

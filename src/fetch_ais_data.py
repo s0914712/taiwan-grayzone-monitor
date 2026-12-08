@@ -565,6 +565,11 @@ def collect_ais_data():
                 print("  💡 socks5h：代理端解析不出 mpbais.motcmpb.gov.tw；"
                       "socks5（IP 形式）換了這麼多出口也全數失敗 —— "
                       "用 proxy-diagnose.yml 看控制組 example.com 是否也被擋")
+            if last_error and '0x04' in last_error:
+                # IP 形式（socks5）的 0x04 不是 DNS 問題：Byteful 後台記為 8213
+                # 「No node found for given parameters」（2026-12-08 實測）
+                print("  💡 IP 形式回 0x04 = Byteful 8213「找不到符合帳號參數的節點」"
+                      "—— 檢查 POOL 使用者名稱的參數（國家／城市／ISP／session）或聯絡 Byteful")
             return {}
     else:
         print(f"🚀 正在直接從航港局擷取 AIS 資料（本機模式）...")

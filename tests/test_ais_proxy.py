@@ -110,6 +110,59 @@ def test_describe_refused_is_ambiguous_on_byteful():
     assert out.startswith('0x05') and '解析失敗' in out
 
 
+def test_describe_0x04_depends_on_scheme():
+    """0x04：送主機名 = 代理端解析不出；送 IP = Byteful 8213 找不到節點（2026-12-08 實測）。
+
+    舊版一律標「DNS 解析失敗」，可是送 IP 根本不用解析 —— 把節點不足誤判成 DNS。
+    """
+    from diagnose_proxy import describe
+    hostname = describe(_err('0x04: Host unreachable'), 'socks5h')
+    ip_form = describe(_err('0x04: Host unreachable'), 'socks5')
+    assert hostname.startswith('0x04') and '解析' in hostname
+    assert ip_form.startswith('0x04') and '8213' in ip_form and '解析' not in ip_form
+    # 不知道 scheme 時不下結論
+    assert '解析' not in describe(_err('0x04: Host unreachable'))
+
+
+def test_verdict_whole_provider_down_points_at_8213():
+    """2026-12-08 run 47976425152：三個出口每一格都一樣。"""
+    from diagnose_proxy import verdict
+    row = {'控制組-主機名': (False, '0x02'), '控制組-IP': (False, '0x04'),
+           '出口位置': (False, '0x02'), '目標-主機名': (False, '0x04'),
+           '目標-IP': (False, '0x04'), '目標-80埠': (False, '0x02'),
+           'DNS 基準': (False, '0x04')}
+    text = '\n'.join(verdict([row, row, row]))
+    assert 'example.com 都不通' in text and '8213' in text
+    assert '有出口抓得到' not in text
+
+
+def test_verdict_some_exit_reaches_mpb():
+    """2026-11-30 run 46331020246：8386 全擋、8502/8769 IP 形式 200。"""
+    from diagnose_proxy import verdict
+    blocked = {'控制組-主機名': (False, '0x02'), '控制組-IP': (False, '0x02'),
+               '目標-主機名': (False, '0x04'), '目標-IP': (False, '0x02'),
+               'DNS 基準': (False, '0x04')}
+    works = dict(blocked, **{'目標-IP': (True, None), '控制組-IP': (True, None)})
+    text = '\n'.join(verdict([blocked, works, works]))
+    assert '有出口抓得到 AIS（目標-IP）' in text
+    assert 'example.com 都不通' not in text
+    assert '解析不出' in text      # 目標-主機名 與 DNS 基準同為 0x04
+
+
+def test_verdict_mpb_path_blocked_but_provider_fine():
+    from diagnose_proxy import verdict
+    row = {'控制組-主機名': (True, None), '控制組-IP': (True, None),
+           '目標-主機名': (False, '0x02'), '目標-IP': (False, '0x02'),
+           'DNS 基準': (False, '0x04')}
+    text = '\n'.join(verdict([row]))
+    assert 'MPB 主機名不通' in text and 'MPB IP 形式不通' in text
+
+
+def test_verdict_empty():
+    from diagnose_proxy import verdict
+    assert verdict([]) == ['沒有可診斷的代理']
+
+
 def test_describe_timeout_without_rep_code():
     from diagnose_proxy import describe
     assert describe(Exception('HTTPSConnectionPool: Read timed out.')) == '逾時'
