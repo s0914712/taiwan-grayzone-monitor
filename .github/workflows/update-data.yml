@@ -14,7 +14,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 資料新鮮度閘門：本機管線（台灣 IP 直連港務局）是主要產出者，12h 一輪的
+  # sar_ais_matches.json 若 10h 內已由本機更新就跳過，本機停擺時 Actions 照常接手。
+  # 手動觸發（workflow_dispatch）永遠執行。
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/freshness_gate.py
+            data/sar_ais_matches.json
+          sparse-checkout-cone-mode: false
+      - id: gate
+        run: python3 src/freshness_gate.py --file data/sar_ais_matches.json --max-age-hours 10
+
   update-data:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

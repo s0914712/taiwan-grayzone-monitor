@@ -341,6 +341,12 @@ Actions 執行紀錄（10-05 → 10-19）：`update-ais.yml` 舊排程 243 個 c
 - 以實測各時段觸發率模擬：AIS **~10 次/天、間隔中位數 2.25h（p90 ~3.9h）**，網路掃描 ~8 次/天、2.65h；舊排程是 AIS 5.4 次/天、4.4h（p90 7.1h），網路掃描 4.2 次/天。GitHub 正常時資料 run 次數等於原排程（AIS ~17、掃描 ~12/天）
 - 心跳停擺的保險：`update-data.yml`（仍自己排程）的 `validate_outputs` 在 AIS 快照 >24h 時判失敗。`gh` 查詢失敗時心跳不派發、job 變紅
 - **心跳自己的排程也被丟**（上線後實測約 6 次/天，AIS 間隔仍 ~4h：10-14 → 10-28 中位數 3.97h、p90 5.6h）。解法：`cloudflare/heartbeat-poke/`（Cloudflare Worker Cron，每 20 分鐘 `2,22,42` 呼叫心跳的 `workflow_dispatch`）。Worker 不含排程邏輯，派不派發仍由 `pipeline_heartbeat.py` 決定；GitHub 自己的 schedule 留作備援。需要一把只授權本 repo、只開 Actions: Read and write 的 fine-grained PAT（部署步驟見該目錄 README）。`tests/test_heartbeat_poke.py` 守住 Worker 指向的 workflow 存在且可 dispatch、分鐘與心跳排程錯開
+**本機管線為主、Actions 為備援（2026-12）**：代理反覆失效（12-01、12-06、12-10 起），改由一台台灣境內常開主機直連港務局（不設 `USE_PROXY`）跑與 `update-ais.yml`／`update-data.yml` 相同的步驟並 push（commit 訊息帶 `(local)`）。兩道新鮮度閘門讓 Actions 只在本機停擺時接手：
+- 心跳 `DATA_FRESHNESS`：`data/ais_snapshot.json` 的 `updated_at` 比該時段間隔新 → 不派發 `update-ais.yml`（心跳 sparse checkout 多取這個 2.7MB 檔）。資料變舊後仍依「上次執行」計時，代理斷線時不會每 20 分鐘重試
+- `update-data.yml` 的 `gate` job（`src/freshness_gate.py`，stdlib）：`data/sar_ais_matches.json` 10h 內已更新 → 跳過整個 job；`workflow_dispatch` 一律執行
+- 本機持有 `vessel_profiles.json`／`ais_track_commercial.json` 的實體檔，不受 Actions 快取冷啟動影響；冷啟動時從 `ais-archive` 與 git 歷史裡每一版 `ais_snapshot.json` 重建（Actions 快取裡的 tier-2 也包含 update-data 那幾輪，那些沒進歸檔）
+Tests: `tests/test_pipeline_heartbeat.py`（資料新鮮度）、`tests/test_freshness_gate.py`。
+
 上線一兩週後應重量 `ais-archive` 的實際間隔，再重新擬合 P1（r90 表與收件門檻都是在 3h 間隔的資料上調的）。
 
 退回舊行為：刪掉 `data/trajectory_params.json`，或設 `TRAJECTORY_ESTIMATOR=p0`。`sar_ais_matches.json` 的 `params.estimator` 記錄本輪用哪一個。

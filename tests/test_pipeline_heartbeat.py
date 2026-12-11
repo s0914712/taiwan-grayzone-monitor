@@ -3,7 +3,15 @@ import json
 import subprocess
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 import pipeline_heartbeat as hb
+
+
+@pytest.fixture(autouse=True)
+def no_local_data_files(monkeypatch):
+    """main() 會讀 repo 裡實際的 data/ais_snapshot.json；測試不能隨它的新舊變動結果。"""
+    monkeypatch.setattr(hb, 'DATA_FRESHNESS', {})
 
 
 def workflow_states(**overrides):
@@ -311,3 +319,58 @@ def test_disabled_workflow_waiting_run_still_blocks_dispatch(monkeypatch):
     monkeypatch.setattr(hb, 'gh', fake_gh)
     assert hb.main(['--ref', 'main']) == 0
     assert sent == []
+
+
+# ── 資料新鮮度閘門（本機管線為主、Actions 備援）──
+
+def test_fresh_data_skips_dispatch():
+    """本機管線 20 分前已更新快照 → 即使 Actions 上次執行已逾期也不派發。"""
+    chosen, reasons = hb.plan_dispatch(at(3), runs(ais_ago=300, radar_ago=10),
+                                       data_ages={'update-ais.yml': 20})
+    assert chosen == []
+    assert any('本機管線' in r for r in reasons)
+
+
+def test_stale_data_falls_back_to_run_history():
+    """快照已舊（本機停擺）→ 照舊依上次執行計時派發。"""
+    chosen, _ = hb.plan_dispatch(at(3), runs(ais_ago=55, radar_ago=10),
+                                 data_ages={'update-ais.yml': 180})
+    assert chosen == ['update-ais.yml']
+    # 資料舊但 Actions 剛跑過（代理斷線）→ 不每 20 分鐘重試
+    chosen, _ = hb.plan_dispatch(at(3), runs(ais_ago=20, radar_ago=10),
+                                 data_ages={'update-ais.yml': 180})
+    assert chosen == []
+
+
+def test_unknown_data_age_keeps_old_behaviour():
+    assert hb.plan_dispatch(at(3), runs(ais_ago=55, radar_ago=10),
+                            data_ages={'update-ais.yml': None})[0] == ['update-ais.yml']
+
+
+def test_data_age_min_reads_updated_at(tmp_path):
+    p = tmp_path / 'snap.json'
+    p.write_text(json.dumps({'updated_at': '2026-10-19T02:30:00+00:00'}), encoding='utf-8')
+    assert hb.data_age_min(str(p), at(3)) == 30
+    assert hb.data_age_min(str(tmp_path / 'missing.json'), at(3)) is None
+    p.write_text('not json', encoding='utf-8')
+    assert hb.data_age_min(str(p), at(3)) is None
+
+
+def test_main_skips_ais_when_snapshot_fresh(monkeypatch, tmp_path):
+    from datetime import datetime as _dt
+    snap = tmp_path / 'ais_snapshot.json'
+    snap.write_text(json.dumps({'updated_at': _dt.now(timezone.utc).isoformat()}), encoding='utf-8')
+    monkeypatch.setattr(hb, 'DATA_FRESHNESS', {'update-ais.yml': str(snap)})
+    monkeypatch.delenv('MST_TRACKING_ENABLED', raising=False)
+    sent = []
+
+    def fake_gh(*args):
+        if args[:2] == ('workflow', 'list'):
+            return workflow_states()
+        if args[:2] == ('run', 'list'):
+            return '[]'  # 沒有任何執行紀錄 → 不看資料的話全部逾期
+        sent.append(args[2])
+        return ''
+    monkeypatch.setattr(hb, 'gh', fake_gh)
+    assert hb.main(['--ref', 'main']) == 0
+    assert sent == ['cloudflare-radar.yml']
