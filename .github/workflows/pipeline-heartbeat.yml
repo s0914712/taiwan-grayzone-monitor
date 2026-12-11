@@ -35,7 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: src/pipeline_heartbeat.py
+          # ais_snapshot.json：資料新鮮度閘門（本機管線已更新就不派發 update-ais）
+          sparse-checkout: |
+            src/pipeline_heartbeat.py
+            data/ais_snapshot.json
           sparse-checkout-cone-mode: false
       - name: Dispatch overdue pipelines
         run: python3 src/pipeline_heartbeat.py --ref "${{ github.event.repository.default_branch }}"

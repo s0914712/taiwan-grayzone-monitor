@@ -48,6 +48,10 @@ MANAGED = (
 )
 # 共用 data-pipeline 併發群組的全部 workflow（判斷群組是否閒置用）
 COASTGUARD = ('track-coastguard.yml', 360, 360)
+# 資料新鮮度閘門：該 workflow 的主要輸出檔（心跳 job sparse checkout 一併取出）。
+# 本機管線（台灣境內常開主機，直連港務局、不需代理）每 30–60 分鐘
+# push 一次；檔案比間隔新就不派發，本機停擺時 Actions 自動接手。
+DATA_FRESHNESS = {'update-ais.yml': 'data/ais_snapshot.json'}
 GROUP_WORKFLOWS = ('update-ais.yml', 'cloudflare-radar.yml', 'update-data.yml', COASTGUARD[0])
 DAY_HOURS_UTC = range(0, 9)
 
@@ -83,8 +87,23 @@ def last_executed_at(runs):
     return max(times) if times else None
 
 
-def plan_dispatch(now, runs_by_wf, managed=MANAGED, group=GROUP_WORKFLOWS):
-    """回傳 (要派發的 workflow 清單, 理由清單)。純函式。"""
+def data_age_min(path, now):
+    """輸出檔內 updated_at 距今分鐘數；檔案缺失／無法解析 → None（照舊依執行紀錄判斷）。"""
+    try:
+        with open(path, encoding='utf-8') as f:
+            t = parse_iso(json.load(f).get('updated_at'))
+    except (OSError, ValueError, AttributeError):
+        return None
+    return None if t is None else (now - t).total_seconds() / 60.0
+
+
+def plan_dispatch(now, runs_by_wf, managed=MANAGED, group=GROUP_WORKFLOWS, data_ages=None):
+    """回傳 (要派發的 workflow 清單, 理由清單)。純函式。
+
+    data_ages：{workflow: 輸出資料距今分鐘數}。本機管線（台灣境內常開主機，直連港務局）為主要產出者時，資料比間隔新就
+    不派發 —— Actions 只在本機停擺（資料變舊）時接手。資料變舊後仍依「上次執行」計時，代理斷線時不會
+    每 20 分鐘重試。"""
+    data_ages = data_ages or {}
     reasons = []
     statuses = [r.get('status') for wf in group for r in runs_by_wf.get(wf, ())]
     if any(s in WAITING_STATUSES for s in statuses):
@@ -95,6 +114,10 @@ def plan_dispatch(now, runs_by_wf, managed=MANAGED, group=GROUP_WORKFLOWS):
     due = []
     for wf, day_min, night_min in managed:
         limit = interval_min(day_min, night_min, now)
+        fresh = data_ages.get(wf)
+        if fresh is not None and fresh < limit:
+            reasons.append(f'{wf}: 資料 {fresh:.0f} 分前已更新（本機管線）< {limit} 分 → 不用跑')
+            continue
         last = last_executed_at(runs_by_wf.get(wf, ()))
         if last is None:
             due.append((float('inf'), wf))
@@ -170,7 +193,9 @@ def main(argv=None):
             print(f'  {wf}: 狀態 {states[wf]} → 略過，不重新啟用')
     managed = tuple(item for item in managed if states[item[0]] == 'active')
     # Keep all group histories, even disabled workflows may still have active runs.
-    chosen, reasons = plan_dispatch(datetime.now(timezone.utc), runs_by_wf, managed=managed)
+    now = datetime.now(timezone.utc)
+    ages = {wf: data_age_min(path, now) for wf, path in DATA_FRESHNESS.items()}
+    chosen, reasons = plan_dispatch(now, runs_by_wf, managed=managed, data_ages=ages)
     for r in reasons:
         print(f'  {r}')
     for wf in chosen:
