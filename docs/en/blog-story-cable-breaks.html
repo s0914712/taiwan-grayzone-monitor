@@ -31,57 +31,122 @@
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-M82X8QBL');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
     <link rel="stylesheet" href="../css/main.css">
     <link rel="stylesheet" href="../css/reading.css">
     <link rel="manifest" href="../manifest.json">
     <meta name="theme-color" content="#ffffff">
     <style>
-    .story-wrap{max-width:1080px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:220px 1fr;gap:40px}
-    .story-rail{position:sticky;top:90px;align-self:start;max-height:calc(100vh - 110px);overflow-y:auto;padding:8px 0}
-    .rail-title{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--text-secondary);margin:0 0 12px 14px}
-    .rail-list{list-style:none;margin:0;padding:0;position:relative}
-    .rail-list::before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--border-glow)}
-    .rail-progress{position:absolute;left:5px;top:6px;width:2px;height:0;background:var(--accent-cyan);transition:height .35s ease}
-    .rail-item{position:relative;padding:6px 0 10px 22px}
-    .rail-item a{text-decoration:none;color:var(--text-secondary);display:block;line-height:1.4;transition:color .25s}
-    .rail-item .rail-date{font-family:'JetBrains Mono',monospace;font-size:11px;display:block}
-    .rail-item .rail-label{font-size:12px}
-    .rail-item::before{content:'';position:absolute;left:0;top:10px;width:12px;height:12px;border-radius:50%;background:var(--bg-primary,#fff);border:2px solid var(--border-glow);box-sizing:border-box;transition:all .25s}
-    .rail-item.is-past::before{border-color:var(--accent-cyan);background:var(--accent-cyan)}
-    .rail-item.is-active::before{border-color:var(--accent-orange);background:var(--accent-orange);transform:scale(1.3)}
-    .rail-item.is-active a{color:var(--text-primary);font-weight:600}
-    .rail-year{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--text-primary);margin:14px 0 4px 22px}
-    .story-steps{display:flex;flex-direction:column;gap:22vh;padding:8vh 0 20vh}
-    .story-card{background:var(--bg-card);border:1px solid var(--border-glow);border-left:4px solid var(--accent-cyan);border-radius:8px;padding:20px 24px;opacity:.12;transform:translateY(40px);transition:opacity .6s ease,transform .6s ease,border-color .3s;scroll-margin-top:110px}
-    .story-card.is-visible{opacity:1;transform:none}
-    .story-card.is-active{border-left-color:var(--accent-orange)}
-    .story-card.kind-human{border-left-color:#ff6b6b}
-    .story-card.kind-aging{border-left-color:#8aa4c8}
-    .story-card.kind-law{border-left-color:#c77dff}
-    .card-date{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-cyan);letter-spacing:.5px}
-    .story-card h3{font-size:19px;margin:6px 0 10px;line-height:1.45}
-    .story-card p{font-size:14px;line-height:1.95;margin:8px 0}
-    .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
-    .s-tag{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--border-glow);color:var(--text-secondary)}
-    .s-tag.human{border-color:rgba(255,107,107,.5);color:#d9534f}
-    .s-tag.aging{border-color:rgba(138,164,200,.6)}
-    .s-tag.law{border-color:rgba(199,125,255,.6);color:#9b51e0}
-    .big-num{font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:700;color:var(--accent-orange);line-height:1.1;display:block;margin:6px 0}
-    .story-intro,.story-outro{max-width:760px;margin:0 auto;padding:0 20px}
-    .story-hook{border-left:4px solid var(--accent-cyan);padding:16px 20px;margin:16px 0;background:rgba(0,245,255,.06);border-radius:0 8px 8px 0;font-size:15px;line-height:1.9;font-style:italic;color:var(--text-primary)}
-    .alert-box{background:rgba(255,77,77,.06);border:1px solid rgba(255,77,77,.2);border-radius:6px;padding:14px 18px;margin:12px 0;font-size:12px;line-height:1.8;color:var(--text-secondary)}
-    .series-nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-    .series-chip{padding:5px 10px;background:var(--bg-card);border:1px solid var(--border-glow);border-radius:4px;font-size:10px;color:var(--text-secondary);text-decoration:none;font-family:'JetBrains Mono',monospace}
-    .series-chip:hover{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+    /* ── 斷纜時間線：沉浸式捲動敘事（sticky 地圖舞台 + 逐段事件） ── */
+    :root{
+        --sx-ink:#0b1524; --sx-ink2:#111f33; --sx-paper:#f6f3ec; --sx-text:#e9eef5; --sx-mute:#93a4ba;
+        --sx-human:#ff5d5d; --sx-aging:#9fb3c8; --sx-law:#b48cff; --sx-other:#38d6e8; --sx-accent:#ffb547;
+        --sx-serif:'Noto Serif TC','Songti TC','PMingLiU',serif;
+    }
+    body.theme-reading{background:var(--sx-paper)}
+    .sx-serif{font-family:var(--sx-serif)}
+
+    /* Hero */
+    .sx-hero{position:relative;min-height:calc(100vh - 56px);display:flex;flex-direction:column;justify-content:flex-end;
+        padding:0 6vw 9vh;color:var(--sx-text);overflow:hidden;
+        background:radial-gradient(120% 90% at 80% 20%,#16365a 0%,#0b1524 55%,#060c16 100%)}
+    .sx-hero-map{position:absolute;inset:0;opacity:.55;pointer-events:none}
+    .sx-hero-map svg{width:100%;height:100%}
+    .sx-hero-inner{position:relative;max-width:1100px}
+    .sx-eyebrow{font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:.32em;color:var(--sx-accent);text-transform:uppercase;margin:0 0 22px}
+    .sx-hero h1{font-family:var(--sx-serif);font-weight:900;font-size:clamp(56px,9vw,128px);line-height:1.02;margin:0;letter-spacing:.02em;color:#fff}
+    .sx-dek{font-family:var(--sx-serif);font-size:clamp(22px,2.4vw,32px);line-height:1.6;color:#d4deea;max-width:860px;margin:28px 0 0}
+    .sx-meta{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:34px;font-size:16px;color:var(--sx-mute)}
+    .sx-meta b{color:#fff;font-weight:600}
+    .sx-cue{position:absolute;right:6vw;bottom:8vh;font-size:15px;color:var(--sx-mute);letter-spacing:.15em;writing-mode:vertical-rl}
+    .sx-cue::after{content:'';display:block;width:1px;height:70px;margin:14px auto 0;background:linear-gradient(var(--sx-accent),transparent);animation:sx-cue 2.2s ease-in-out infinite}
+    @keyframes sx-cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+    /* 導言（淺色紙面） */
+    .sx-lede{max-width:760px;margin:0 auto;padding:96px 24px 40px}
+    .sx-lede .sx-pull{font-family:var(--sx-serif);font-size:clamp(26px,3vw,36px);line-height:1.7;color:#1a1a1a;margin:0 0 36px;font-weight:700}
+    .sx-lede p{font-size:21px;line-height:2;color:#2b2b2b;margin:0 0 1.2em}
+    .sx-legend{display:flex;flex-wrap:wrap;gap:12px 26px;margin:34px 0 0;padding:20px 0 0;border-top:1px solid rgba(0,0,0,.12);font-size:17px;color:#333}
+    .sx-legend span{display:inline-flex;align-items:center;gap:9px}
+    .sx-legend i{width:14px;height:14px;border-radius:50%;display:inline-block}
+    body.theme-reading .sx-lede + .ai-summary{margin-top:8px}
+
+    /* 捲動舞台 */
+    .sx-scrolly{position:relative;background:var(--sx-ink);color:var(--sx-text);margin-top:72px}
+    .sx-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:1500px;margin:0 auto}
+    .sx-stage{position:sticky;top:56px;height:calc(100vh - 56px);display:flex;flex-direction:column;padding:4vh 2vw 3vh 4vw}
+    .sx-stage-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+    .sx-year{font-family:var(--sx-serif);font-weight:900;font-size:clamp(84px,9vw,150px);line-height:.9;color:transparent;
+        -webkit-text-stroke:2px rgba(255,255,255,.85);letter-spacing:.02em;transition:opacity .35s,transform .35s}
+    .sx-year.swap{opacity:0;transform:translateY(12px)}
+    .sx-when{text-align:right;padding-bottom:6px}
+    .sx-when .d{font-family:'JetBrains Mono',monospace;font-size:clamp(20px,1.8vw,28px);color:#fff;letter-spacing:.06em}
+    .sx-when .k{display:inline-block;margin-top:10px;font-size:15px;padding:4px 14px;border-radius:999px;border:1px solid currentColor}
+    .sx-map{flex:1;min-height:0;position:relative;margin-top:2vh}
+    .sx-map svg{width:100%;height:100%;display:block}
+    .sx-place{position:absolute;left:0;bottom:0;font-family:var(--sx-serif);font-size:clamp(20px,1.7vw,26px);color:#fff;
+        background:rgba(11,21,36,.78);padding:8px 16px;border-left:3px solid var(--sx-accent)}
+    .sx-ticker{position:relative;display:flex;justify-content:space-between;align-items:center;margin-top:2.5vh;padding:22px 6px 0}
+    .sx-ticker::before,.sx-ticker .bar{content:'';position:absolute;left:6px;right:6px;top:29px;height:2px;background:rgba(255,255,255,.16)}
+    .sx-ticker .bar{right:auto;width:0;background:var(--sx-accent);transition:width .6s ease}
+    .sx-tick{position:relative;z-index:1;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:var(--sx-ink);
+        cursor:pointer;padding:0;transition:transform .3s,background .3s,border-color .3s}
+    .sx-tick.past{background:var(--c);border-color:var(--c)}
+    .sx-tick.on{transform:scale(1.55);background:var(--c);border-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.08)}
+    .sx-tick .y{position:absolute;top:-26px;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sx-mute);white-space:nowrap}
+
+    .sx-steps{padding:0 5vw 0 3vw}
+    .sx-step{min-height:100vh;display:flex;align-items:center}
+    .sx-step:first-child{min-height:85vh}
+    .sx-card{max-width:600px;opacity:.18;transform:translateY(36px);transition:opacity .7s ease,transform .7s ease}
+    .sx-step.is-visible .sx-card{opacity:1;transform:none}
+    .sx-card .sx-date{font-family:'JetBrains Mono',monospace;font-size:17px;letter-spacing:.1em;color:var(--c)}
+    .sx-card h2{font-family:var(--sx-serif);font-weight:900;font-size:clamp(32px,3vw,46px);line-height:1.35;margin:14px 0 22px;color:#fff}
+    .sx-card p{font-size:clamp(19px,1.35vw,22px);line-height:2;color:#d3dce8;margin:0 0 1em}
+    .sx-card p a{color:var(--sx-accent)}
+    .sx-num{display:flex;align-items:baseline;gap:12px;margin:26px 0 8px;padding:20px 0 0;border-top:1px solid rgba(255,255,255,.14)}
+    .sx-num b{font-family:var(--sx-serif);font-size:clamp(64px,6vw,96px);line-height:1;font-weight:900;color:var(--c)}
+    .sx-num span{font-size:20px;color:var(--sx-mute)}
+    .sx-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+    .sx-tags span{font-size:15px;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.07);color:#c5d0de}
+
+    /* 數字收尾 */
+    .sx-stats{background:var(--sx-ink2);color:var(--sx-text);padding:110px 6vw}
+    .sx-stats h2{font-family:var(--sx-serif);font-size:clamp(30px,3.2vw,46px);font-weight:900;max-width:980px;margin:0 auto 60px;line-height:1.4;color:#fff;text-align:center}
+    .sx-stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;max-width:1100px;margin:0 auto}
+    .sx-stat{border-top:3px solid var(--sx-accent);padding-top:22px}
+    .sx-stat b{display:block;font-family:var(--sx-serif);font-weight:900;font-size:clamp(56px,6vw,92px);line-height:1;color:#fff}
+    .sx-stat span{display:block;margin-top:14px;font-size:19px;line-height:1.7;color:#b9c6d6}
+    .sx-stats .sx-foot{max-width:760px;margin:64px auto 0;font-size:20px;line-height:2;color:#d3dce8;text-align:center}
+    .sx-stats .sx-foot a{color:var(--sx-accent)}
+
+    .story-outro{max-width:760px;margin:0 auto;padding:40px 24px 0}
+    .alert-box{background:rgba(255,77,77,.05);border:1px solid rgba(255,77,77,.2);border-radius:6px;padding:16px 20px;margin:12px 0;font-size:16px;line-height:1.9;color:#444}
+    .series-nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 30px}
+    .series-chip{padding:7px 14px;background:#fff;border:1px solid rgba(0,0,0,.14);border-radius:999px;font-size:15px;color:#333;text-decoration:none}
+    .series-chip:hover{border-color:#17789c;color:#17789c}
+
     @media (max-width:900px){
-        .story-wrap{grid-template-columns:1fr;gap:0}
-        .story-rail{display:none}
-        .story-steps{gap:10vh;padding:4vh 0 10vh}
+        .sx-hero{padding:0 22px 12vh}
+        .sx-cue{display:none}
+        .sx-grid{grid-template-columns:1fr}
+        .sx-stage{top:48px;height:52vh;padding:12px 16px 8px;z-index:0;background:var(--sx-ink)}
+        .sx-year{font-size:64px}
+        .sx-ticker{display:none}
+        .sx-steps{position:relative;z-index:1;padding:0 14px;margin-top:-10vh}
+        .sx-step,.sx-step:first-child{min-height:88vh;align-items:flex-end;padding-bottom:6vh}
+        .sx-card{background:rgba(11,21,36,.94);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:22px 20px;opacity:1;transform:none}
+        .sx-card h2{font-size:28px}
+        .sx-card p{font-size:18px;line-height:1.9}
+        .sx-stat-row{grid-template-columns:1fr;gap:34px}
+        .sx-lede{padding:64px 22px 28px}
+        .sx-lede p{font-size:19px}
     }
     @media (prefers-reduced-motion:reduce){
-        .story-card{opacity:1;transform:none;transition:none}
+        .sx-card{opacity:1;transform:none;transition:none}
+        .sx-year,.sx-ticker .bar,.sx-tick{transition:none}
+        .sx-cue::after{animation:none}
     }
     .lang-zh-only{display:none!important}
     </style>
@@ -104,9 +169,37 @@
         </div>
     </header>
 
-    <div class="intro-hero">
-                <h1 class="lang-en-only">Cable Breaks: A Timeline</h1>
-                <p class="subtitle lang-en-only">Ten Moments for Taiwan's Submarine Cables &#x2022; 2022–2025</p>
+    <!-- ── Hero ── -->
+    <section class="sx-hero" aria-label="封面 Cover">
+        <div class="sx-hero-map" id="heroMap" aria-hidden="true"></div>
+        <div class="sx-hero-inner">
+                        <p class="sx-eyebrow lang-en-only">Story · Submarine cables</p>
+                        <h1 class="lang-en-only">Cable Breaks</h1>
+                        <p class="sx-dek lang-en-only">A line thinner than an arm carries almost all of an island's outside communications. From 2022 to 2025 Taiwan's cables were cut, repaired and cut again.</p>
+            <div class="sx-meta">
+                <span class="lang-en-only"><b>10</b> key moments</span>
+                <span><b>2022 – 2025</b></span>
+                <span class="lang-en-only">About <b>6</b> min read</span>
+            </div>
+        </div>
+                <div class="sx-cue lang-en-only">SCROLL</div>
+    </section>
+
+    <!-- ── 導言 ── -->
+    <div class="sx-lede">
+        <div class="series-nav">
+            <a href="blog-cable-threats.html" class="series-chip">Cable Threats</a>
+            <a href="blog-taiwan-cable-infrastructure.html" class="series-chip">Taiwan Cable Infrastructure</a>
+            <a href="blog-cable-approach-warning.html" class="series-chip">Cable Approach Warning</a>
+        </div>
+                <p class="sx-pull lang-en-only">When a cable breaks, islanders first notice photos won't send — then the card readers, the hospital referral system, the tourists' bookings.</p>
+                <p class="lang-en-only">What follows are ten moments when Taiwan's cables were damaged in recent years: two blackouts on Matsu, an international cable off Keelung, a freighter zig-zagging through a no-anchor zone off Tainan, and the first prison sentence in Taiwan for damaging a submarine cable. As you scroll, the map follows each event.</p>
+        <div class="sx-legend">
+            <span><i style="background:var(--sx-human)"></i><span class="lang-en-only">External damage (anchors, trawling)</span></span>
+            <span><i style="background:var(--sx-aging)"></i><span class="lang-en-only">Ageing</span></span>
+            <span><i style="background:var(--sx-law)"></i><span class="lang-en-only">Legal</span></span>
+            <span><i style="background:var(--sx-other)"></i><span class="lang-en-only">Repairs &amp; other</span></span>
+        </div>
     </div>
 
     <section class="ai-summary" aria-label="頁面摘要 Page summary">
@@ -119,130 +212,164 @@
             This page lays the events out on a timeline.
         </p>
         <ul>
-                        <li class="lang-en-only">Scroll down: the timeline on the left follows the events.</li>
+                        <li class="lang-en-only">Scroll down: the map and timeline follow the events.</li>
                         <li class="lang-en-only">"Suspected" reflects official or press assessments at the time, not legal findings.</li>
         </ul>
     </section>
 
-    <div class="story-intro">
-        <div class="series-nav">
-            <span style="font-size:10px;color:rgba(0,245,255,.4);font-family:'JetBrains Mono',monospace;align-self:center">RELATED →</span>
-            <a href="blog-cable-threats.html" class="series-chip">Cable Threats</a>
-            <a href="blog-taiwan-cable-infrastructure.html" class="series-chip">Taiwan Cable Infrastructure</a>
-            <a href="blog-cable-approach-warning.html" class="series-chip">Cable Approach Warning</a>
+    <!-- ── 捲動敘事 ── -->
+    <section class="sx-scrolly" aria-label="時間線 Timeline">
+        <div class="sx-grid">
+            <div class="sx-stage" aria-hidden="true">
+                <div class="sx-stage-top">
+                    <div class="sx-year" id="sxYear">2022</div>
+                    <div class="sx-when"><div class="d" id="sxDate">05-14</div><span class="k" id="sxKind"></span></div>
+                </div>
+                <div class="sx-map" id="sxMap"><div class="sx-place" id="sxPlace"></div></div>
+                <div class="sx-ticker" id="sxTicker"><span class="bar" id="sxBar"></span></div>
+            </div>
+
+            <div class="sx-steps">
+                <article class="sx-step" id="ev-2022-05" data-kind="other" data-year="2022" data-date="05-14"
+                         data-lat="26.15" data-lon="119.95" data-view="118.6,24.6,122.4,26.8" data-cables="taiwan-penghu-kinmen-matsu-no-2-tpkm2,taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="馬祖" data-place-en="Matsu">
+                    <div class="sx-card">
+                        <div class="sx-date">2022 · 05 · 14</div>
+                                                <h2 class="lang-en-only">Both Taiwan–Matsu cables go down</h2>
+                                                <p class="lang-en-only">Both Taiwan–Matsu cables, TM-2 and TM-3, went down. Chunghwa Telecom requested a repair slot, but repair ships are scheduled through a maintenance consortium queue, and crew on the assigned ship then caught COVID-19, so the repair slipped again and again.</p>
+                                                <p class="lang-en-only">It was the first clear lesson that when a cable breaks, a repair ship does not simply appear.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Cause not disclosed</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2023-02-02" data-kind="human" data-year="2023" data-date="02-02"
+                         data-lat="26.1" data-lon="120.05" data-view="118.9,25.0,121.9,26.7" data-cables="taiwan-penghu-kinmen-matsu-no-2-tpkm2"
+                         data-place-zh="馬祖海域" data-place-en="Off Matsu">
+                    <div class="sx-card">
+                        <div class="sx-date">2023 · 02 · 02</div>
+                                                <h2 class="lang-en-only">TM-2 damaged, a Chinese fishing boat suspected</h2>
+                                                <p class="lang-en-only">The TM-2 cable off Matsu was damaged, assessed at the time as probably caused by a Chinese fishing boat. Matsu was left with a single cable, TM-3, for its outside communications.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Suspected external damage</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2023-02-08" data-kind="human" data-year="2023" data-date="02-08"
+                         data-lat="26.0" data-lon="119.85" data-view="118.9,25.0,121.9,26.7" data-cables="taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="馬祖海域" data-place-en="Off Matsu">
+                    <div class="sx-card">
+                        <div class="sx-date">2023 · 02 · 08</div>
+                                                <h2 class="lang-en-only">Six days later, TM-3 goes too</h2>
+                                                <p class="lang-en-only">TM-3 broke, assessed as probably hooked by a Chinese freighter's anchor. With both cables gone, Matsu fell back on microwave links with a fraction of the capacity, hitting daily life and tourism hard.</p>
+                        <div class="sx-num"><b>≈50</b><span class="lang-en-only">days offline on Matsu</span></div>
+                        <div class="sx-tags"><span class="lang-en-only">Suspected anchor drag</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2023-03" data-kind="other" data-year="2023" data-date="03"
+                         data-lat="26.15" data-lon="119.95" data-view="118.6,24.6,122.4,26.8" data-cables="taiwan-penghu-kinmen-matsu-no-2-tpkm2,taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="馬祖" data-place-en="Matsu">
+                    <div class="sx-card">
+                        <div class="sx-date">2023 · 03</div>
+                                                <h2 class="lang-en-only">Fifty days for one cable, nearly five months for the other</h2>
+                                                <p class="lang-en-only">After lobbying for an earlier slot, TM-3 was repaired at the end of March, ending roughly 50 days of outage.</p>
+                                                <p class="lang-en-only">TM-2 took far longer — four months and 23 days. The work was harassed by China Coast Guard ships, and the Korean contractor that had won the job withdrew because the site lay within waters China claims as its economic zone, forcing a new tender.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Repair</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2025-01-03" data-kind="human" data-year="2025" data-date="01-03"
+                         data-lat="25.32" data-lon="121.78" data-view="120.6,24.5,122.9,26.0" data-cables="trans-pacific-express-tpe-cable-system"
+                         data-place-zh="基隆外海 7 浬" data-place-en="7 nm off Keelung">
+                    <div class="sx-card">
+                        <div class="sx-date">2025 · 01 · 03</div>
+                                                <h2 class="lang-en-only">International cable TPE damaged off Keelung</h2>
+                                                <p class="lang-en-only">The trans-Pacific TPE cable, linking the US and Japan, was damaged north-east of Yehliu, about 7 nautical miles off Keelung — suspected to have been dragged by the anchor of the Cameroon-flagged freighter SHUNXIN-39, crewed by Chinese nationals. The authorities were notified only about three hours after the break.</p>
+                                                <p class="lang-en-only">Chunghwa Telecom rerouted traffic and service recovered quickly; a Japanese cable ship finished the repair on 20 January. Keelung prosecutors investigated, but the evidence was not yet conclusive.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Suspected anchor drag</span><span class="lang-en-only">Flag of convenience</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2025-01-15" data-kind="aging" data-year="2025" data-date="01-15 / 01-22"
+                         data-lat="26.15" data-lon="119.95" data-view="118.6,24.6,122.4,26.8" data-cables="taiwan-penghu-kinmen-matsu-no-2-tpkm2,taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="馬祖" data-place-en="Matsu">
+                    <div class="sx-card">
+                        <div class="sx-date">2025 · 01 · 15 / 01 · 22</div>
+                                                <h2 class="lang-en-only">Matsu's cables fail again — this time from age</h2>
+                                                <p class="lang-en-only">On 15 January every fibre in TM-3 failed, and on 22 January TM-2 failed as well — both assessed as ageing fibre, not human action. TM-2 was completed in 2000 and had served more than 20 years, against a typical cable life of 20 to 25 years.</p>
+                                                <p class="lang-en-only">Microwave backup had been expanded greatly after 2023, so this time there was no large-scale outage.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Ageing</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2025-02-25" data-kind="human" data-year="2025" data-date="02-25"
+                         data-lat="23.0" data-lon="120.05" data-view="118.9,22.5,121.0,24.0" data-cables="taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="台南外海 5 浬" data-place-en="5 nm off Tainan">
+                    <div class="sx-card">
+                        <div class="sx-date">2025 · 02 · 25</div>
+                                                <h2 class="lang-en-only">Hong Tai 58: zig-zagging in a no-anchor zone</h2>
+                                                <p class="lang-en-only">Before dawn the Togo-flagged freighter Hong Tai 58 dropped anchor about 5 nautical miles off Tainan, inside a government-designated no-anchoring zone, and zig-zagged over the cable, cutting the Taiwan–Penghu No. 3 cable.</p>
+                                                <p class="lang-en-only">The ship had sailed under other names and was crewed by Chinese nationals. After Chunghwa Telecom raised the alarm, the Coast Guard boarded it and escorted it to Anping port, bringing the captain and seven crew in for questioning.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Anchor drag</span><span class="lang-en-only">No-anchor zone</span><span class="lang-en-only">Flag of convenience</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2025-04" data-kind="law" data-year="2025" data-date="04"
+                         data-lat="23.0" data-lon="120.2" data-view="119.2,22.4,121.2,23.9" data-cables="taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="台南地檢署" data-place-en="Tainan prosecutors">
+                    <div class="sx-card">
+                        <div class="sx-date">2025 · 04</div>
+                                                <h2 class="lang-en-only">Taiwan's first indictment for cable damage</h2>
+                                                <p class="lang-en-only">Tainan prosecutors indicted the Hong Tai 58's captain under Article 72(1) of the Telecommunications Management Act — the first indictment in Taiwan for damaging a submarine cable; the seven crew were not charged and were deported.</p>
+                                                <p class="lang-en-only">Prosecutors did not use the aggravated clause for intent to endanger national security, as a directing hand could not be proven. Jurisdiction has limits too: the law's criminal reach stops at the 12-nautical-mile territorial sea, and the break, at 5 miles, fell inside it.</p>
+                        <div class="sx-tags"><span class="lang-en-only">Legal</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-2025-06-11" data-kind="law" data-year="2025" data-date="06-11"
+                         data-lat="23.0" data-lon="120.2" data-view="119.2,22.4,121.2,23.9" data-cables="taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+                         data-place-zh="台南地方法院" data-place-en="Tainan District Court">
+                    <div class="sx-card">
+                        <div class="sx-date">2025 · 06 · 11</div>
+                                                <h2 class="lang-en-only">Three years at first instance</h2>
+                                                <p class="lang-en-only">The Tainan District Court sentenced the captain to three years in prison at first instance (open to appeal), finding indirect intent: he knew the chart marked the cable, still anchored there, and let the ship drift about with its anchor down.</p>
+                        <div class="sx-num"><b>3</b><span class="lang-en-only">years in prison · repairs over NT$17 million</span></div>
+                        <div class="sx-tags"><span class="lang-en-only">Verdict</span></div>
+                    </div>
+                </article>
+
+                <article class="sx-step" id="ev-now" data-kind="other" data-year="NOW" data-date="2019 – 2025"
+                         data-lat="" data-lon="" data-view="116.8,21.6,123.6,27.0" data-cables="*"
+                         data-place-zh="台灣周邊海纜" data-place-en="Cables around Taiwan">
+                    <div class="sx-card">
+                                                <div class="sx-date lang-en-only">Now</div>
+                                                <h2 class="lang-en-only">Seven or eight breaks a year</h2>
+                                                <p class="lang-en-only">Taiwan's National Security Bureau counts seven to eight cable breaks a year around Taiwan recently, from ageing fibre, sand dredging that exposes cables, trawling, large freighters' anchors, and cover activity by flag-of-convenience ships.</p>
+                    </div>
+                </article>
+            </div>
         </div>
-                <div class="story-hook lang-en-only">
-            A submarine cable is thinner than an arm, yet it carries almost all of an island's outside communications. When it breaks, islanders first notice photos won't send, then the card readers, hospital referrals and hotel bookings go.<br><br>
-            This is how Taiwan's cables have been cut, repaired and cut again in recent years.
+    </section>
+
+    <!-- ── 數字收尾 ── -->
+    <section class="sx-stats">
+                <h2 class="lang-en-only">Breaks are frequent. Repair ships are not.</h2>
+        <div class="sx-stat-row">
+            <div class="sx-stat"><b>7–8</b><span class="lang-en-only">cable breaks around Taiwan per year (National Security Bureau)</span></div>
+            <div class="sx-stat"><b>36</b><span class="lang-en-only">cases of external damage, 2019–2023 — 12 of them in 2023 alone (National Audit Office)</span></div>
+            <div class="sx-stat"><b>≈6</b><span class="lang-en-only">repair ships that can be called to Taiwan, out of a few dozen worldwide averaging over 25 years old</span></div>
         </div>
-    </div>
-
-    <div class="story-wrap">
-        <nav class="story-rail" aria-label="時間線 Timeline">
-            <p class="rail-title">TIMELINE</p>
-            <ol class="rail-list" id="railList">
-                <li class="rail-progress" id="railProgress" aria-hidden="true"></li>
-                <li class="rail-year">2022</li>
-                <li class="rail-item" data-target="ev-2022-05"><a href="#ev-2022-05"><span class="rail-date">05-14</span><span class="rail-label lang-en-only">Matsu cables down</span></a></li>
-                <li class="rail-year">2023</li>
-                <li class="rail-item" data-target="ev-2023-02-02"><a href="#ev-2023-02-02"><span class="rail-date">02-02</span><span class="rail-label lang-en-only">TM-2 damaged</span></a></li>
-                <li class="rail-item" data-target="ev-2023-02-08"><a href="#ev-2023-02-08"><span class="rail-date">02-08</span><span class="rail-label lang-en-only">TM-3 cut</span></a></li>
-                <li class="rail-item" data-target="ev-2023-03"><a href="#ev-2023-03"><span class="rail-date">03</span><span class="rail-label lang-en-only">Back after 50 days</span></a></li>
-                <li class="rail-year">2025</li>
-                <li class="rail-item" data-target="ev-2025-01-03"><a href="#ev-2025-01-03"><span class="rail-date">01-03</span><span class="rail-label lang-en-only">TPE off Keelung</span></a></li>
-                <li class="rail-item" data-target="ev-2025-01-15"><a href="#ev-2025-01-15"><span class="rail-date">01-15</span><span class="rail-label lang-en-only">Ageing Matsu cables</span></a></li>
-                <li class="rail-item" data-target="ev-2025-02-25"><a href="#ev-2025-02-25"><span class="rail-date">02-25</span><span class="rail-label lang-en-only">Hong Tai 58</span></a></li>
-                <li class="rail-item" data-target="ev-2025-04"><a href="#ev-2025-04"><span class="rail-date">04</span><span class="rail-label lang-en-only">First indictment</span></a></li>
-                <li class="rail-item" data-target="ev-2025-06-11"><a href="#ev-2025-06-11"><span class="rail-date">06-11</span><span class="rail-label lang-en-only">3-year sentence</span></a></li>
-                <li class="rail-year">NOW</li>
-                <li class="rail-item" data-target="ev-now"><a href="#ev-now"><span class="rail-date">—</span><span class="rail-label lang-en-only">7–8 a year</span></a></li>
-            </ol>
-        </nav>
-
-        <div class="story-steps">
-            <article class="story-card" id="ev-2022-05">
-                <div class="card-date">2022-05-14</div>
-                                <h3 class="lang-en-only">Both Taiwan–Matsu cables go down</h3>
-                                <p class="lang-en-only">Both Taiwan–Matsu cables, TM-2 and TM-3, went down. Chunghwa Telecom requested a repair slot, but repair ships are scheduled through a maintenance consortium queue, and crew on the assigned ship then caught COVID-19 and were quarantined, so the repair slipped again and again. It was the first clear lesson that when a cable breaks, a repair ship does not simply appear.</p>
-                <div class="tag-row"><span class="s-tag lang-en-only">Cause not disclosed</span></div>
-            </article>
-
-            <article class="story-card kind-human" id="ev-2023-02-02">
-                <div class="card-date">2023-02-02</div>
-                                <h3 class="lang-en-only">TM-2 damaged, a Chinese fishing boat suspected</h3>
-                                <p class="lang-en-only">The TM-2 cable off Matsu was damaged, assessed at the time as probably caused by a Chinese fishing boat. Matsu was left with a single cable, TM-3, for its outside communications.</p>
-                <div class="tag-row"><span class="s-tag human lang-en-only">Suspected external damage</span></div>
-            </article>
-
-            <article class="story-card kind-human" id="ev-2023-02-08">
-                <div class="card-date">2023-02-08</div>
-                                <h3 class="lang-en-only">Six days later, TM-3 goes too</h3>
-                                <p class="lang-en-only">TM-3 broke, assessed as probably hooked by a Chinese freighter's anchor. With both cables gone, Matsu fell back on microwave links with a fraction of the capacity, hitting daily life and tourism hard.</p>
-                <span class="big-num">≈50 <small class="lang-en-only" style="font-size:16px">days</small></span>
-                <div class="tag-row"><span class="s-tag human lang-en-only">Suspected anchor drag</span></div>
-            </article>
-
-            <article class="story-card" id="ev-2023-03">
-                <div class="card-date">2023-03</div>
-                                <h3 class="lang-en-only">Fifty days for one cable, nearly five months for the other</h3>
-                                <p class="lang-en-only">After lobbying for an earlier slot, TM-3 was repaired at the end of March, ending roughly 50 days of outage. TM-2 took far longer — four months and 23 days — as the work was harassed by China Coast Guard ships and the Korean contractor that had won the job withdrew because the site lay within waters China claims as its economic zone, forcing a new tender.</p>
-                <div class="tag-row"><span class="s-tag lang-en-only">Repair</span></div>
-            </article>
-
-            <article class="story-card kind-human" id="ev-2025-01-03">
-                <div class="card-date">2025-01-03</div>
-                                <h3 class="lang-en-only">International cable TPE damaged off Keelung</h3>
-                                <p class="lang-en-only">The trans-Pacific TPE cable, linking the US and Japan, was damaged north-east of Yehliu, about 7 nautical miles off Keelung — suspected to have been dragged by the anchor of the Cameroon-flagged freighter SHUNXIN-39, crewed by Chinese nationals. The authorities were notified only about three hours after the break. Chunghwa Telecom rerouted traffic over other cables and service recovered quickly; a Japanese cable ship finished the repair on 20 January. Keelung prosecutors opened an investigation, but the evidence was not yet conclusive.</p>
-                <div class="tag-row"><span class="s-tag human lang-en-only">Suspected anchor drag</span><span class="s-tag lang-en-only">Flag of convenience</span></div>
-            </article>
-
-            <article class="story-card kind-aging" id="ev-2025-01-15">
-                <div class="card-date">2025-01-15 / 01-22</div>
-                                <h3 class="lang-en-only">Matsu's cables fail again — this time from age</h3>
-                                <p class="lang-en-only">On 15 January every fibre in TM-3 failed, and on 22 January TM-2 failed as well — both assessed as ageing fibre, not human action. TM-2 was completed in 2000 and had served more than 20 years, against a typical cable life of 20 to 25 years. Microwave backup had been expanded greatly after 2023, so this time there was no large-scale outage.</p>
-                <div class="tag-row"><span class="s-tag aging lang-en-only">Ageing</span></div>
-            </article>
-
-            <article class="story-card kind-human" id="ev-2025-02-25">
-                <div class="card-date">2025-02-25</div>
-                                <h3 class="lang-en-only">Hong Tai 58: zig-zagging in a no-anchor zone</h3>
-                                <p class="lang-en-only">Before dawn the Togo-flagged freighter Hong Tai 58 dropped anchor about 5 nautical miles off Tainan, inside a government-designated no-anchoring zone, and zig-zagged over the cable, cutting the Taiwan–Penghu No. 3 cable. The ship had sailed under other names and was crewed by Chinese nationals. After Chunghwa Telecom raised the alarm, the Coast Guard boarded it and escorted it to Anping port, bringing the captain and seven crew in for questioning.</p>
-                <div class="tag-row"><span class="s-tag human lang-en-only">Anchor drag</span><span class="s-tag lang-en-only">No-anchor zone</span><span class="s-tag lang-en-only">Flag of convenience</span></div>
-            </article>
-
-            <article class="story-card kind-law" id="ev-2025-04">
-                <div class="card-date">2025-04</div>
-                                <h3 class="lang-en-only">Taiwan's first indictment for cable damage</h3>
-                                <p class="lang-en-only">Tainan prosecutors indicted the Hong Tai 58's captain under Article 72(1) of the Telecommunications Management Act — the first indictment in Taiwan for damaging a submarine cable; the seven crew were not charged for lack of evidence and were deported. Prosecutors did not use the aggravated clause for intent to endanger national security, as a directing hand could not be proven. Jurisdiction has limits too: the law's criminal reach stops at the 12-nautical-mile territorial sea, and the Hong Tai 58 break, at 5 miles, fell inside it.</p>
-                <div class="tag-row"><span class="s-tag law lang-en-only">Legal</span></div>
-            </article>
-
-            <article class="story-card kind-law" id="ev-2025-06-11">
-                <div class="card-date">2025-06-11</div>
-                                <h3 class="lang-en-only">Three years at first instance</h3>
-                                <p class="lang-en-only">The Tainan District Court sentenced the captain to three years in prison at first instance (open to appeal), finding indirect intent: he knew the chart marked the cable, still anchored there, and let the ship drift about with its anchor down. Chunghwa Telecom's repair bill exceeded NT$17 million.</p>
-                <span class="big-num">3 <small class="lang-en-only" style="font-size:16px">years</small></span>
-                <div class="tag-row"><span class="s-tag law lang-en-only">Verdict</span></div>
-            </article>
-
-            <article class="story-card" id="ev-now">
-                <div class="card-date">NOW</div>
-                                <h3 class="lang-en-only">Seven or eight breaks a year, and few ships to fix them</h3>
-                                <p class="lang-en-only">Taiwan's National Security Bureau counts seven to eight cable breaks a year around Taiwan recently, from ageing fibre, sand dredging that exposes cables, trawling, large freighters' anchors, and cover activity by flag-of-convenience ships; the National Audit Office counted 36 cases of external damage from 2019 to 2023, 12 of them in 2023 alone. Only a few dozen ships worldwide can repair cables, averaging over 25 years old, and about six can be called to Taiwan.</p>
-                <span class="big-num">7–8 <small class="lang-en-only" style="font-size:16px">a year</small></span>
-                                <p class="lang-en-only">Accountability after the fact matters, but seeing it coming is better. This site's <a href="blog-cable-approach-warning.html" style="color:var(--accent-cyan)">cable approach warning</a> uses past tracks to predict which ships will slow beside a cable, and <a href="../dark-vessels.html" style="color:var(--accent-cyan)">dark-vessel detection</a> uses satellite radar to find ships not broadcasting AIS.</p>
-            </article>
-        </div>
-    </div>
+                <p class="sx-foot lang-en-only">Accountability after the fact matters, but seeing it coming is better. This site's <a href="blog-cable-approach-warning.html">cable approach warning</a> uses past tracks to predict which ships will slow beside a cable, and <a href="../dark-vessels.html">dark-vessel detection</a> uses satellite radar to find ships not broadcasting AIS.</p>
+    </section>
 
     <div class="story-outro">
         <section class="intro-section">
                         <div class="lang-en-only">
                 <h2>Data Limitations &amp; Disclaimer</h2>
                 <div class="alert-box">
-                    <ul style="margin:0;padding-left:18px;line-height:2">
+                    <ul style="margin:0;padding-left:18px">
                         <li>"Suspected" reflects official or press assessments at the time, not legal or factual findings; apart from the court ruling, this page accuses no named ship or person.</li>
                         <li>Legal developments are as publicly reported up to June 2025; later appeals are not included.</li>
+                        <li>Event locations and cable routes on the map are approximate, not exact coordinates.</li>
                     </ul>
                 </div>
             </div>
@@ -260,7 +387,7 @@
                     <li><a href="https://www.twreporter.org/a/damaged-undersea-cables-raises-alarm-in-taiwan" target="_blank" rel="noopener noreferrer">The Reporter (報導者): Taiwan's response to the undersea-cable crisis (2025, with follow-up updates) →</a></li>
                     <li><a href="https://www.iscpc.org/" target="_blank" rel="noopener noreferrer">International Cable Protection Committee (ICPC) →</a></li>
                 </ul>
-                <p style="font-size:11px;color:var(--text-secondary)">Event details are summarised from the report above; statistics are attributed (National Security Bureau, National Audit Office, Ministry of Digital Affairs, ICPC) as given in that report.</p>
+                <p style="font-size:15px;color:var(--text-secondary)">Event details are summarised from the report above; statistics are attributed (National Security Bureau, National Audit Office, Ministry of Digital Affairs, ICPC) as given in that report. Map: Natural Earth (public domain) and this site's cable layer.</p>
             </div>
         </section>
     </div>
@@ -283,39 +410,166 @@
     </footer>
     <script>
     (function () {
-        var cards = Array.prototype.slice.call(document.querySelectorAll('.story-card'));
-        var items = Array.prototype.slice.call(document.querySelectorAll('.rail-item'));
-        var progress = document.getElementById('railProgress');
-        var list = document.getElementById('railList');
+        var KIND = { human: ['#ff5d5d', '外力', 'External damage'], aging: ['#9fb3c8', '老化', 'Ageing'],
+                     law: ['#b48cff', '司法', 'Legal'], other: ['#38d6e8', '修復與其他', 'Repairs & other'] };
+        var steps = Array.prototype.slice.call(document.querySelectorAll('.sx-step'));
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // /en/ 鏡像頁在子目錄，fetch 路徑不會被產生器改寫，自己補 ../
+        var BASE = /\/en\//.test(location.pathname) ? '../' : '';
+        var NS = 'http://www.w3.org/2000/svg';
+        function en() { return document.body.classList.contains('lang-en'); }
+        function el(tag, attrs, parent) {
+            var n = document.createElementNS(NS, tag);
+            for (var k in attrs) n.setAttribute(k, attrs[k]);
+            if (parent) parent.appendChild(n);
+            return n;
+        }
+
+        // 等距圓柱投影（以 24°N 的 cos 校正經度），1° 緯度 = 100 單位
+        var K = 100, COSL = Math.cos(24 * Math.PI / 180);
+        function px(lon) { return (lon - 110) * K * COSL; }
+        function py(lat) { return (32 - lat) * K; }
+        function pathOf(geom) {
+            var polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+            var lines = geom.type === 'LineString' ? [geom.coordinates] : geom.type === 'MultiLineString' ? geom.coordinates : [];
+            var d = '';
+            polys.forEach(function (poly) { poly.forEach(function (ring) {
+                d += ring.map(function (c, i) { return (i ? 'L' : 'M') + px(c[0]).toFixed(1) + ' ' + py(c[1]).toFixed(1); }).join('') + 'Z';
+            }); });
+            lines.forEach(function (ln) {
+                d += ln.map(function (c, i) { return (i ? 'L' : 'M') + px(c[0]).toFixed(1) + ' ' + py(c[1]).toFixed(1); }).join('');
+            });
+            return d;
+        }
+        function viewOf(s) {
+            var v = s.split(',').map(Number);   // w,s,e,n
+            return [px(v[0]), py(v[3]), px(v[2]) - px(v[0]), py(v[1]) - py(v[3])];
+        }
+
+        // 年份 / 日期 / 類型 / 地名
+        var yearEl = document.getElementById('sxYear'), dateEl = document.getElementById('sxDate'),
+            kindEl = document.getElementById('sxKind'), placeEl = document.getElementById('sxPlace'),
+            ticker = document.getElementById('sxTicker'), bar = document.getElementById('sxBar');
+        var ticks = steps.map(function (s, i) {
+            var b = document.createElement('button');
+            b.className = 'sx-tick'; b.type = 'button'; b.tabIndex = -1;
+            b.style.setProperty('--c', KIND[s.dataset.kind][0]);
+            var prevYear = i ? steps[i - 1].dataset.year : null;
+            if (s.dataset.year !== prevYear) { var y = document.createElement('span'); y.className = 'y'; y.textContent = s.dataset.year; b.appendChild(y); }
+            b.onclick = function () { s.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); };
+            ticker.appendChild(b);
+            return b;
+        });
+
+        var svg = null, cableLayer = null, markLayer = null, curView = null, anim = null, cur = -1, cableEls = [];
+        function setView(target) {
+            if (!svg) return;
+            if (!curView || reduce) { curView = target; svg.setAttribute('viewBox', target.join(' ')); return; }
+            var from = curView.slice(), t0 = performance.now(), D = 1100;
+            if (anim) cancelAnimationFrame(anim);
+            (function frame(now) {
+                var t = Math.min(1, (now - t0) / D), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                curView = from.map(function (a, i) { return a + (target[i] - a) * e; });
+                svg.setAttribute('viewBox', curView.join(' '));
+                if (t < 1) anim = requestAnimationFrame(frame);
+            })(t0);
+        }
+        function drawMarks(i) {
+            if (!markLayer) return;
+            markLayer.innerHTML = '';
+            var w = curView ? curView[2] : 400, r = Math.max(4, w / 90);
+            steps.forEach(function (s, j) {
+                if (j > i || !s.dataset.lat) return;
+                var x = px(+s.dataset.lon), y = py(+s.dataset.lat), c = KIND[s.dataset.kind][0];
+                if (j === i) {
+                    var ring = el('circle', { cx: x, cy: y, r: r, fill: 'none', stroke: c, 'stroke-width': r / 3 }, markLayer);
+                    if (!reduce) {
+                        el('animate', { attributeName: 'r', from: r, to: r * 4, dur: '1.8s', repeatCount: 'indefinite' }, ring);
+                        el('animate', { attributeName: 'opacity', from: 1, to: 0, dur: '1.8s', repeatCount: 'indefinite' }, ring);
+                    }
+                    el('circle', { cx: x, cy: y, r: r * 1.1, fill: c, stroke: '#fff', 'stroke-width': r / 3 }, markLayer);
+                } else {
+                    el('circle', { cx: x, cy: y, r: r * .7, fill: c, opacity: .75 }, markLayer);
+                }
+            });
+        }
+        function setStep(i) {
+            if (i === cur) return;
+            cur = i;
+            var s = steps[i], k = KIND[s.dataset.kind];
+            if (yearEl.textContent !== s.dataset.year) {
+                yearEl.classList.add('swap');
+                setTimeout(function () { yearEl.textContent = s.dataset.year; yearEl.classList.remove('swap'); }, reduce ? 0 : 220);
+            }
+            dateEl.textContent = s.dataset.date;
+            kindEl.textContent = en() ? k[2] : k[1];
+            kindEl.style.color = k[0];
+            placeEl.textContent = en() ? s.dataset.placeEn : s.dataset.placeZh;
+            ticks.forEach(function (t, j) { t.classList.toggle('on', j === i); t.classList.toggle('past', j < i); });
+            bar.style.width = (ticks.length > 1 ? (i / (ticks.length - 1)) * (ticker.clientWidth - 12) : 0) + 'px';
+            var want = s.dataset.cables === '*' ? null : s.dataset.cables.split(',');
+            cableEls.forEach(function (c) {
+                var on = want === null || want.indexOf(c.slug) >= 0;
+                c.node.setAttribute('stroke', on ? (want === null ? '#38d6e8' : k[0]) : 'rgba(120,150,180,.22)');
+                c.node.setAttribute('stroke-width', on && want !== null ? 4 : 1.4);
+                c.node.setAttribute('opacity', on ? 1 : .8);
+                if (on && want !== null) c.node.parentNode.appendChild(c.node);
+            });
+            setView(viewOf(s.dataset.view));
+            setTimeout(function () { drawMarks(i); }, reduce ? 0 : 700);
+        }
+
+        function buildMap(land, cables) {
+            var host = document.getElementById('sxMap');
+            svg = el('svg', { preserveAspectRatio: 'xMidYMid meet', role: 'img' });
+            host.insertBefore(svg, host.firstChild);
+            el('rect', { x: -2000, y: -2000, width: 6000, height: 6000, fill: '#0b1524' }, svg);
+            var g = el('g', {}, svg);
+            (land.features || []).forEach(function (f) {
+                if (f.geometry) el('path', { d: pathOf(f.geometry), fill: '#1c2c42', stroke: '#2f4560', 'stroke-width': .6 }, g);
+            });
+            cableLayer = el('g', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+            (cables.features || []).forEach(function (f) {
+                if (!f.geometry) return;
+                var n = el('path', { d: pathOf(f.geometry), stroke: 'rgba(120,150,180,.22)', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke' }, cableLayer);
+                cableEls.push({ slug: (f.properties || {}).slug, node: n });
+            });
+            markLayer = el('g', {}, svg);
+            // 封面也用同一份底圖：全台海纜淡淡地亮著
+            var hero = document.getElementById('heroMap');
+            if (hero) {
+                var hs = svg.cloneNode(true);
+                hs.setAttribute('viewBox', viewOf('115.5,20.5,125.5,28.5').join(' '));
+                hs.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+                hs.querySelector('rect').setAttribute('fill', 'transparent');
+                Array.prototype.forEach.call(hs.querySelectorAll('g:nth-of-type(2) path'), function (p) {
+                    p.setAttribute('stroke', 'rgba(56,214,232,.45)'); p.setAttribute('stroke-width', 1);
+                });
+                hero.appendChild(hs);
+            }
+            var c = cur; cur = -1; setStep(Math.max(0, c));
+        }
+
+        Promise.all([
+            fetch(BASE + 'data/land_basemap.geojson').then(function (r) { return r.json(); }),
+            fetch(BASE + 'taiwan_cables.json').then(function (r) { return r.json(); })
+        ]).then(function (d) { buildMap(d[0], d[1]); })
+          .catch(function (e) { console.warn('story map unavailable', e); });
+
         if (!('IntersectionObserver' in window)) {
-            cards.forEach(function (c) { c.classList.add('is-visible'); });
+            steps.forEach(function (s) { s.classList.add('is-visible'); });
+            setStep(0);
             return;
         }
         var reveal = new IntersectionObserver(function (entries) {
             entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-visible'); });
-        }, { rootMargin: '0px 0px -15% 0px', threshold: 0.15 });
-        cards.forEach(function (c) { reveal.observe(c); });
-
-        function setActive(id) {
-            var idx = -1;
-            cards.forEach(function (c, i) { var on = c.id === id; c.classList.toggle('is-active', on); if (on) idx = i; });
-            items.forEach(function (it, i) {
-                it.classList.toggle('is-active', i === idx);
-                it.classList.toggle('is-past', i < idx);
-            });
-            if (idx >= 0 && progress && list) {
-                var it = items[idx];
-                progress.style.height = Math.max(0, it.offsetTop + 16 - 6) + 'px';
-                var rail = list.parentNode;
-                if (rail.scrollHeight > rail.clientHeight) {
-                    rail.scrollTop = Math.max(0, it.offsetTop - rail.clientHeight / 2);
-                }
-            }
-        }
+        }, { rootMargin: '0px 0px -20% 0px', threshold: 0.1 });
         var active = new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
-        }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
-        cards.forEach(function (c) { active.observe(c); });
+            entries.forEach(function (e) { if (e.isIntersecting) setStep(steps.indexOf(e.target)); });
+        }, { rootMargin: '-48% 0px -48% 0px', threshold: 0 });
+        steps.forEach(function (s) { reveal.observe(s); active.observe(s); });
+        setStep(0);
+        window.addEventListener('langchange', function () { var c = cur; cur = -1; setStep(Math.max(0, c)); });
     })();
     </script>
     <script defer src="../js/i18n.js"></script>
