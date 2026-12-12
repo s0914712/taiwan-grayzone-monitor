@@ -1,0 +1,327 @@
+/* =============================================================================
+   editorial.css — 深度文章的「長篇報導」版型（與 blog-story-cable-breaks.html 同一套視覺）
+   套用方式：<body class="theme-reading editorial">，並在 reading.css 之後載入本檔。
+   選擇器一律 body.theme-reading.editorial（3 個 class），蓋過 reading.css 與各頁內嵌 <style>。
+   - 全幅深藍封面（台灣海纜底圖 img/hero-cables.svg）＋ 襯線大標
+   - 米白紙面、760px 閱讀欄、20–21px 內文、襯線小標
+   - 引言、數字、時間軸、法條卡、FAQ、表格全部放大並統一配色
+   ============================================================================= */
+
+body.theme-reading.editorial {
+    --ed-ink: #0b1524;
+    --ed-paper: #f6f3ec;
+    --ed-text: #262626;
+    --ed-mute: #5f5f5f;
+    --ed-rule: rgba(0, 0, 0, 0.12);
+    --ed-accent: #c8102e;          /* 紙面上的強調色（報紙紅） */
+    --ed-amber: #ffb547;           /* 深色面上的強調色 */
+    --ed-teal: #17789c;
+    --ed-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+    --accent-cyan: #17789c;
+    background: var(--ed-paper);
+    color: var(--ed-text);
+}
+
+/* ── 閱讀進度條（支援 scroll-timeline 的瀏覽器才顯示） ── */
+@supports (animation-timeline: scroll()) {
+    body.theme-reading.editorial::after {
+        content: '';
+        position: fixed; top: 0; left: 0; z-index: 200;
+        width: 100%; height: 3px;
+        background: var(--ed-accent);
+        transform-origin: 0 50%;
+        animation: ed-progress linear both;
+        animation-timeline: scroll(root);
+    }
+    @keyframes ed-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* ── 封面 ── */
+body.theme-reading.editorial .intro-hero {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    min-height: min(78vh, 760px);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 max(6vw, 24px) 8vh;
+    color: #fff;
+    text-align: left;
+    overflow: hidden;
+    background:
+        linear-gradient(180deg, rgba(11, 21, 36, 0) 40%, rgba(6, 12, 22, 0.85) 100%),
+        url('../img/hero-cables.svg') 70% 40% / cover no-repeat,
+        radial-gradient(120% 90% at 80% 20%, #16365a 0%, #0b1524 55%, #060c16 100%);
+    border: 0;
+}
+body.theme-reading.editorial .intro-hero::before {
+    content: '深度文章 · DEEP DIVE';
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px; letter-spacing: 0.3em;
+    color: var(--ed-amber);
+    margin-bottom: 22px;
+}
+body.lang-en.theme-reading.editorial .intro-hero::before,
+html[lang="en"] body.theme-reading.editorial .intro-hero::before { content: 'DEEP DIVE'; }
+body.theme-reading.editorial .intro-hero h1 {
+    font-family: var(--ed-serif);
+    font-weight: 900;
+    font-size: clamp(44px, 6.6vw, 96px);
+    line-height: 1.12;
+    letter-spacing: 0.01em;
+    color: #fff;
+    max-width: 1100px;
+    margin: 0;
+    text-shadow: none;
+}
+body.theme-reading.editorial .intro-hero .subtitle {
+    font-family: var(--ed-serif);
+    font-size: clamp(19px, 1.9vw, 26px);
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    color: #cfdae7;
+    max-width: 900px;
+    margin: 26px 0 0;
+}
+
+/* ── 本頁重點：封面下的導讀框 ── */
+body.theme-reading.editorial .ai-summary {
+    max-width: 760px;
+    margin: 64px auto 24px;
+    padding: 28px 32px;
+    background: #fff;
+    border: 0;
+    border-top: 4px solid var(--ed-ink);
+    border-radius: 0;
+    box-shadow: 0 1px 0 var(--ed-rule);
+    color: var(--ed-text);
+}
+body.theme-reading.editorial .ai-summary h2 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ed-accent);
+    margin: 0 0 14px;
+}
+body.theme-reading.editorial .ai-summary p,
+body.theme-reading.editorial .ai-summary li {
+    font-size: 19px; line-height: 1.95; color: #2b2b2b;
+}
+
+/* ── 正文欄 ── */
+body.theme-reading.editorial .intro-section {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+body.theme-reading.editorial .intro-section p,
+body.theme-reading.editorial .intro-section li,
+body.theme-reading.editorial .intro-section ul[style] li {
+    font-size: 20.5px;
+    line-height: 2;
+    color: var(--ed-text);
+}
+body.theme-reading.editorial .intro-section p { margin: 0 0 1.15em; }
+body.theme-reading.editorial .intro-section h2 {
+    font-family: var(--ed-serif);
+    font-weight: 900;
+    font-size: clamp(30px, 3vw, 40px);
+    line-height: 1.35;
+    color: #111;
+    margin: 72px 0 24px;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--ed-ink);
+    border-bottom: 0;
+    letter-spacing: 0.01em;
+}
+body.theme-reading.editorial .intro-section h2::before { display: none; }
+body.theme-reading.editorial .intro-section h3 {
+    font-family: var(--ed-serif);
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 1.45;
+    color: #1a1a1a;
+    margin: 40px 0 12px;
+}
+body.theme-reading.editorial .intro-section a { color: var(--ed-teal); text-underline-offset: 3px; }
+body.theme-reading.editorial .intro-section strong { color: #111; }
+
+/* 延伸閱讀膠囊 */
+body.theme-reading.editorial .series-nav { margin: 8px 0 28px; gap: 10px; }
+body.theme-reading.editorial .series-nav > span { font-size: 13px !important; color: #888 !important; letter-spacing: .15em; }
+body.theme-reading.editorial .series-chip {
+    font-family: inherit; font-size: 15px;
+    padding: 7px 15px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--ed-rule); color: #333;
+}
+body.theme-reading.editorial .series-chip:hover,
+body.theme-reading.editorial .series-chip.active { border-color: var(--ed-ink); color: #fff; background: var(--ed-ink); }
+
+/* ── 引言（pull quote） ── */
+body.theme-reading.editorial .story-hook {
+    font-family: var(--ed-serif);
+    font-style: normal;
+    font-weight: 700;
+    font-size: clamp(23px, 2.3vw, 29px);
+    line-height: 1.75;
+    color: #141414;
+    background: transparent;
+    border: 0;
+    border-left: 5px solid var(--ed-accent);
+    border-radius: 0;
+    padding: 6px 0 6px 28px;
+    margin: 36px 0;
+}
+
+/* ── 重點框／注意框 ── */
+body.theme-reading.editorial .fact-box,
+body.theme-reading.editorial .alert-box {
+    font-size: 18px; line-height: 1.95;
+    color: #333;
+    background: #fff;
+    border: 0;
+    border-left: 4px solid var(--ed-teal);
+    border-radius: 0;
+    padding: 22px 26px;
+    margin: 28px 0;
+    box-shadow: 0 1px 0 var(--ed-rule);
+}
+body.theme-reading.editorial .alert-box { border-left-color: var(--ed-accent); }
+body.theme-reading.editorial .fact-box li,
+body.theme-reading.editorial .alert-box li { font-size: 18px; line-height: 1.95; }
+body.theme-reading.editorial .fact-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; letter-spacing: 0.18em;
+    color: var(--ed-teal);
+    margin-bottom: 10px;
+}
+body.theme-reading.editorial .fact-box strong { color: #111; }
+
+/* ── 數字 ── */
+body.theme-reading.editorial .stat-grid {
+    gap: 0; margin: 40px 0;
+    border-top: 3px solid var(--ed-ink);
+}
+body.theme-reading.editorial .stat-callout {
+    text-align: left;
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    padding: 20px 18px 16px 0;
+}
+body.theme-reading.editorial .stat-number,
+body.theme-reading.editorial .stat-callout .stat-number {
+    font-family: var(--ed-serif);
+    font-weight: 900;
+    font-size: clamp(42px, 4.4vw, 60px);
+    line-height: 1.05;
+    color: var(--ed-accent) !important;
+}
+body.theme-reading.editorial .stat-label { font-size: 16px; line-height: 1.6; color: var(--ed-mute); margin-top: 10px; }
+
+/* ── 時間軸 ── */
+body.theme-reading.editorial .tl-list { list-style: none; padding: 0 0 0 30px; margin: 30px 0; position: relative; }
+body.theme-reading.editorial .tl-list::before {
+    content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--ed-ink);
+}
+body.theme-reading.editorial .tl-list > li { position: relative; padding: 0 0 30px; font-size: 19px; line-height: 1.9; }
+body.theme-reading.editorial .tl-list > li::before {
+    content: ''; position: absolute; left: -30px; top: 6px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--ed-paper); border: 3px solid var(--ed-accent); box-sizing: border-box;
+}
+body.theme-reading.editorial .tl-year {
+    font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 600;
+    letter-spacing: 0.08em; color: var(--ed-accent);
+}
+body.theme-reading.editorial .incident-card { background: transparent; border: 0; padding: 0; box-shadow: none; }
+body.theme-reading.editorial .incident-name { font-family: var(--ed-serif); font-size: 22px; font-weight: 700; color: #111; }
+body.theme-reading.editorial .incident-body { font-size: 18.5px; line-height: 1.9; color: #333; }
+
+/* ── 法條／案例卡、缺口卡、圖層、管線步驟 ── */
+body.theme-reading.editorial .law-card,
+body.theme-reading.editorial .gap-card,
+body.theme-reading.editorial .intl-card,
+body.theme-reading.editorial .hub-card {
+    background: #fff; border: 0; border-radius: 0;
+    border-top: 3px solid var(--ed-ink);
+    box-shadow: 0 1px 0 var(--ed-rule);
+    padding: 22px 26px; margin: 22px 0;
+}
+body.theme-reading.editorial .law-ref,
+body.theme-reading.editorial .gap-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.12em; color: var(--ed-accent);
+}
+body.theme-reading.editorial .law-title { font-family: var(--ed-serif); font-size: 23px; font-weight: 700; line-height: 1.45; color: #111; margin: 8px 0; }
+body.theme-reading.editorial .law-body,
+body.theme-reading.editorial .gap-body { font-size: 18px; line-height: 1.95; color: #333; }
+body.theme-reading.editorial .dark-reason { gap: 16px; padding: 14px 0; border-bottom: 1px dashed var(--ed-rule); }
+body.theme-reading.editorial .dark-reason-icon { font-size: 28px; }
+body.theme-reading.editorial .dark-reason-text { font-size: 19px; line-height: 1.9; color: #2b2b2b; }
+body.theme-reading.editorial .cable-layer { font-size: 18px; }
+body.theme-reading.editorial .layer-name { font-family: var(--ed-serif); font-size: 21px; }
+body.theme-reading.editorial .layer-desc { font-size: 17.5px; line-height: 1.85; }
+body.theme-reading.editorial .pipeline-step .step-title { font-family: var(--ed-serif); font-size: 22px; }
+body.theme-reading.editorial .pipeline-step .step-desc { font-size: 18px; line-height: 1.9; }
+body.theme-reading.editorial .glossary-item .g-term { font-family: var(--ed-serif); font-size: 22px; }
+body.theme-reading.editorial .glossary-item .g-def { font-size: 18px; line-height: 1.9; }
+
+/* ── 表格 ── */
+body.theme-reading.editorial .intro-section table { font-size: 17px; border-collapse: collapse; width: 100%; }
+body.theme-reading.editorial .intro-section table th {
+    background: transparent; color: #111; font-size: 15px; letter-spacing: 0.04em;
+    border-bottom: 2px solid var(--ed-ink); text-align: left; padding: 10px 12px;
+}
+body.theme-reading.editorial .intro-section table td { padding: 12px; border-bottom: 1px solid var(--ed-rule); color: #2b2b2b; line-height: 1.7; }
+
+/* ── FAQ ── */
+body.theme-reading.editorial .faq-item { background: transparent; border: 0; border-bottom: 1px solid var(--ed-rule); border-radius: 0; box-shadow: none; }
+body.theme-reading.editorial .faq-item summary { font-family: var(--ed-serif); font-size: 21px; font-weight: 700; padding: 18px 0; }
+body.theme-reading.editorial .faq-answer { font-size: 18.5px; line-height: 1.95; color: #333; padding: 0 0 20px; }
+
+/* ── 參考資料、行動按鈕、主題叢集 ── */
+body.theme-reading.editorial .src-list,
+body.theme-reading.editorial .src-list li { font-size: 17px; line-height: 1.9; }
+body.theme-reading.editorial .intro-cta { margin: 56px auto; }
+body.theme-reading.editorial .intro-cta a { font-size: 17px; padding: 12px 24px; border-radius: 999px; }
+body.theme-reading.editorial .topic-cluster { background: var(--ed-ink); color: #fff; max-width: none; padding: 56px 6vw; margin-top: 72px; }
+body.theme-reading.editorial .topic-cluster h2 { font-family: var(--ed-serif); font-size: 28px; color: #fff; }
+body.theme-reading.editorial .topic-cluster a {
+    font-size: 16px; background: transparent; color: #d4deea;
+    border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 8px 16px;
+}
+body.theme-reading.editorial .topic-cluster a:hover { background: var(--ed-amber); border-color: var(--ed-amber); color: var(--ed-ink); }
+body.theme-reading.editorial .site-footer { background: var(--ed-ink); color: #93a4ba; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+body.theme-reading.editorial .site-footer a { color: var(--ed-amber); }
+
+
+/* ── 各頁專屬元件：統一放大（避免殘留 11–13px 的內嵌樣式） ── */
+body.theme-reading.editorial :is(.threat-tier,.island-card,.compare-col,.flow-step,.intl-card,.cable-row) {
+    font-size: 18px; line-height: 1.9;
+}
+body.theme-reading.editorial :is(.threat-title,.island-title,.compare-col h3,.intl-org,.flow-step strong,.step-title,.risk-label) {
+    font-family: var(--ed-serif); font-size: 21px; line-height: 1.5;
+}
+body.theme-reading.editorial :is(.threat-tier,.island-body,.intl-body,.compare-col ul,.compare-col li,.step-desc,.hub-card p,.gap-body,.cable-route,.flow-step) {
+    font-size: 18px; line-height: 1.9;
+}
+body.theme-reading.editorial .threat-tier { padding: 20px 24px; }
+body.theme-reading.editorial :is(.cable-name,.g-term .g-zh) { font-size: 20px; }
+body.theme-reading.editorial :is(.step-code,.flow-step .step-no,.layer-num,.risk-score,.glossary-toc .toc-label) { font-size: 14px; }
+body.theme-reading.editorial .glossary-toc a { font-size: 16px; }
+body.theme-reading.editorial :is(.cw-table,.score-table,.mult-table,.ais-data-table) { font-size: 17px; }
+body.theme-reading.editorial :is(.cw-table,.score-table,.mult-table,.ais-data-table) :is(th,td) { font-size: inherit; }
+body.theme-reading.editorial .intro-section table td:first-child { font-family: inherit; font-size: inherit; }
+
+/* ── 手機 ── */
+@media (max-width: 600px) {
+    body.theme-reading.editorial .intro-hero { min-height: 64vh; padding: 0 22px 9vh; }
+    body.theme-reading.editorial .intro-hero::before { font-size: 13px; }
+    body.theme-reading.editorial .ai-summary { margin: 40px 14px 16px; padding: 22px 20px; }
+    body.theme-reading.editorial .intro-section { padding: 8px 20px; }
+    body.theme-reading.editorial .intro-section p,
+    body.theme-reading.editorial .intro-section li { font-size: 18.5px; line-height: 1.95; }
+    body.theme-reading.editorial .intro-section h2 { font-size: 28px; margin-top: 52px; }
+    body.theme-reading.editorial .intro-section h3 { font-size: 22px; }
+    body.theme-reading.editorial .story-hook { font-size: 21px; padding-left: 18px; }
+}

@@ -31,10 +31,11 @@
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-M82X8QBL');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
     <link rel="stylesheet" href="../css/main.css">
     <link rel="stylesheet" href="../css/reading.css">
+    <link rel="stylesheet" href="../css/editorial.css">
     <link rel="manifest" href="../manifest.json">
     <meta name="theme-color" content="#ffffff">
     <style>
@@ -81,7 +82,7 @@
     {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why move the data pipeline onto a local machine?","acceptedAnswer":{"@type":"Answer","text":"The Port Bureau's AIS endpoint blocks foreign IP addresses, so GitHub Actions can only reach it through proxies, which have been blocked outright for days at a time; GitHub also drops many scheduled events, stretching the real snapshot gap to 3–4 hours. An always-on workstation in Taiwan now fetches directly every hour and pushes to the repo, with Actions kept as a backup."}},{"@type":"Question","name":"What is open-set ship recognition?","acceptedAnswer":{"@type":"Answer","text":"An ordinary classifier always picks one of the classes it was trained on, even for a ship type it has never seen. Open-set recognition separates the known classes (cargo, tanker, fishing) and also outputs an \"unknown score\"; past a threshold it answers \"I don't recognise this\", instead of calling a tug, work boat or government ship a cargo ship."}},{"@type":"Question","name":"How accurate is the model?","acceptedAnswer":{"@type":"Answer","text":"On 1,671 ships neither model version had seen, the current version reaches 0.64 known-class accuracy, 0.61 balanced accuracy and 0.84 AUROC for unknown types. It does clearly worse on this site's own samples from around Taiwan, so predictions in Taiwan's waters are leads only for now."}},{"@type":"Question","name":"Why is it worse around Taiwan?","acceptedAnswer":{"@type":"Answer","text":"The residual dark vessels around Taiwan are mostly small: the median chip peak is about 16 dB against about 29 dB in the public datasets. The local labels also come from automatically pairing detections with an AIS ship within 3 km, which is noisy. Different data characteristics and few local labels are the main limits today."}},{"@type":"Question","name":"How are the gray-zone indicator lights calculated?","acceptedAnswer":{"@type":"Answer","text":"Each daily indicator gets a z-score over a rolling 24-month window and a five-level light by historical percentile; indicators are combined within each domain with entropy weights, and the tangible domains form GZI-T. Indicators with less than 24 months of history are flagged short-history and their lights are indicative only. Only Tier 1 and 2 events count toward indicators."}}]}
     </script>
 </head>
-<body class="theme-reading lang-en">
+<body class="theme-reading editorial lang-en">
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="header" style="position:sticky;top:0;z-index:100">
         <h1 data-i18n="title.index">🛰️ Taiwan Gray Zone &amp; Submarine Cable Monitor</h1>
