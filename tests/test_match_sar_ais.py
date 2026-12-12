@@ -6,6 +6,7 @@ committed data files. The CI test env has no scipy, which also exercises the
 greedy-assignment fallback path.
 """
 import math
+from datetime import datetime, timezone
 
 import pytest
 
@@ -317,3 +318,28 @@ def test_pass_candidates_prefers_exact_timestamp():
     rec2 = {'date': '2026-07-10'}
     labels = [c[0] for c in m.pass_candidates(rec2)]
     assert labels == ['ascending', 'descending']
+
+
+# --- 光學（Sentinel-2）來源 ---
+
+def test_optical_source_uses_s2_overpass_not_s1():
+    rec = {'lat': 23.0, 'lon': 121.0, 'date': '2026-12-01'}
+    cands = m.pass_candidates(rec, None, m.S2_PASS_TIMES_UTC)
+    assert [lbl for lbl, _ in cands] == ['s2']
+    t = datetime.fromtimestamp(cands[0][1], tz=timezone.utc)
+    assert (t.hour, t.minute) == (2, 25)
+    # 預設仍是 Sentinel-1 兩個過境窗
+    assert len(m.pass_candidates(rec)) == 2
+
+
+def test_sources_keep_separate_files():
+    sar, opt = m.SOURCES['sar'], m.SOURCES['optical']
+    assert sar['output'] == m.OUTPUT_PATH and sar['history'] == m.DETECTION_HISTORY_PATH
+    for k in ('detections', 'history', 'output'):
+        assert sar[k] != opt[k]
+    assert not opt['use_pass_table']   # CMR 表是 Sentinel-1 的時刻
+
+
+def test_load_dark_detections_optical_has_no_dark_vessels_fallback(tmp_path):
+    recs, src = m.load_dark_detections(tmp_path / 'missing_optical.json')
+    assert recs == [] and src == 'none'

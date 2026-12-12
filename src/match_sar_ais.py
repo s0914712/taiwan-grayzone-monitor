@@ -89,6 +89,32 @@ S1_PASS_TIMES_UTC = (
     ('descending', 21, 55),
 )
 
+# Sentinel-2（光學，--source optical）：太陽同步降交點 10:30 LST；台灣緯度約 10:25 LST
+# → ~02:25 UTC。只有白天這一個過境，沒有 CMR 實際時刻表可查。
+S2_PASS_TIMES_UTC = (
+    ('s2', 2, 25),
+)
+
+# --source 對應的輸入／輸出（SAR 是預設，維持原檔名）
+SOURCES = {
+    'sar': {
+        'detections': DATA_DIR / 'sar_detections.json',
+        'history': DATA_DIR / 'sar_detection_history.json',
+        'output': DATA_DIR / 'sar_ais_matches.json',
+        'fixed_passes': S1_PASS_TIMES_UTC,
+        'use_pass_table': True,
+        'label': 'SAR（Sentinel-1）',
+    },
+    'optical': {
+        'detections': DATA_DIR / 'optical_detections.json',
+        'history': DATA_DIR / 'optical_detection_history.json',
+        'output': DATA_DIR / 'optical_ais_matches.json',
+        'fixed_passes': S2_PASS_TIMES_UTC,
+        'use_pass_table': False,
+        'label': '光學（Sentinel-2）',
+    },
+}
+
 # 誤差模型（公里）
 SAR_POS_ERROR_KM = 0.5        # Sentinel-1 幾何定位誤差（數百公尺級）
 GRID_QUANT_ERROR_KM = 0.8     # 4wings HIGH（0.01°）網格中心量化誤差（半格對角）
@@ -251,20 +277,22 @@ def estimate_position(points, t_epoch):
 # 資料載入
 # =============================================================================
 
-def load_dark_detections():
+def load_dark_detections(path=None):
     """載入 GFW 標為 unmatched 的偵測點。
 
     優先讀全量 sar_detections.json；缺檔時退回 dark_vessels.json 的
     dark_details（僅 400 筆樣本、座標 0.01° 捨入 — 標記 degraded）。
     回傳 (records, source_label)。
     """
-    data = load_json(SAR_DETECTIONS_PATH, None, expect_type=dict)
+    data = load_json(path or SAR_DETECTIONS_PATH, None, expect_type=dict)
     if data and isinstance(data.get('dark_detections'), list):
         recs = [r for r in data['dark_detections']
                 if isinstance(r, dict) and r.get('date')
                 and r.get('lat') is not None and r.get('lon') is not None]
-        return recs, 'sar_detections'
+        return recs, Path(path or SAR_DETECTIONS_PATH).stem
 
+    if path is not None and Path(path) != SAR_DETECTIONS_PATH:
+        return [], 'none'      # 光學沒有 dark_vessels.json 那種降級樣本
     fallback = load_json(DARK_VESSELS_PATH, None, expect_type=dict)
     if fallback:
         details = ((fallback.get('regions') or {}).get('taiwan_region') or {}) \
@@ -525,7 +553,7 @@ def load_s1_pass_table(path=S1_PASS_TIMES_PATH):
     return table
 
 
-def pass_candidates(rec, pass_table=None):
+def pass_candidates(rec, pass_table=None, fixed_passes=S1_PASS_TIMES_UTC):
     """一筆偵測的候選成像時刻 [(pass_label, t_epoch)]。
 
     優先序：記錄自帶 timestamp > 該日期的 CMR 實際過境時刻
@@ -541,7 +569,7 @@ def pass_candidates(rec, pass_table=None):
         if real:
             return list(real)
     out = []
-    for label, hh, mm in S1_PASS_TIMES_UTC:
+    for label, hh, mm in fixed_passes:
         t = parse_ts(f"{rec['date']}T{hh:02d}:{mm:02d}:00+00:00")
         if t is not None:
             out.append((label, t))
@@ -782,7 +810,8 @@ def build_zone_series(all_dark, screened):
 # =============================================================================
 
 def run_matching(dark_records, tracks, static_mask=(), profiles=None,
-                 pass_table=None, recurring_cells=None, motion_params=None):
+                 pass_table=None, recurring_cells=None, motion_params=None,
+                 fixed_passes=S1_PASS_TIMES_UTC):
     """核心比對流程（純函式，便於測試）。回傳輸出 dict（不含 updated_at）。
 
     pass_table: {date: [(label, t_epoch)]} 實際過境時刻（CMR），
@@ -815,7 +844,7 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
     groups = defaultdict(list)   # (date, pass_label, t_epoch) -> [det_idx]
     in_coverage = set()
     for idx, r in enumerate(work_recs):
-        for label, t in pass_candidates(r, pass_table):
+        for label, t in pass_candidates(r, pass_table, fixed_passes):
             if coverage_start is not None and t < coverage_start - 3600 * MAX_DT_HOURS:
                 continue
             in_coverage.add(idx)
@@ -895,6 +924,9 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
 
     zone_series = build_zone_series(dark_records, residual)
     density = build_density_grid(residual)
+    # 輸出只留前 MAX_RESIDUAL_DETAILS 筆 → 先把最新的排前面（光學一個月有數萬筆，
+    # 不排序的話截到的是 API 回傳順序，地圖上看到的會是任意舊日期）
+    residual.sort(key=lambda e: e.get('date') or '', reverse=True)
 
     dark_total = len(dark_records)
     summary = {
@@ -950,7 +982,7 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
                if motion_params else {}),
             'infra_min_dates': INFRA_MIN_DATES,
             's1_pass_times_utc': [f"{h:02d}:{m:02d}" for _, h, m in
-                                  S1_PASS_TIMES_UTC],
+                                  fixed_passes],
         },
         'summary': summary,
         'rematched': rematched[:MAX_REMATCH_DETAILS],
@@ -963,13 +995,20 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
     }
 
 
-def main():
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--source', choices=sorted(SOURCES), default='sar',
+                    help='sar = Sentinel-1（預設）；optical = Sentinel-2 光學偵測')
+    args = ap.parse_args(argv)
+    cfg = SOURCES[args.source]
+
     print("=" * 70)
-    print("🛰️  SAR × 本地 AIS 重比對 — GFW 暗船去偽")
+    print(f"🛰️  {cfg['label']} × 本地 AIS 重比對 — GFW 暗船去偽")
     print(f"執行時間: {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC")
     print("=" * 70)
 
-    dark_records, source = load_dark_detections()
+    dark_records, source = load_dark_detections(cfg['detections'])
     if not dark_records:
         print("⚠️ 沒有可用的暗船偵測資料（先跑 fetch_gfw_data.py），跳過")
         return 0
@@ -985,18 +1024,21 @@ def main():
     if static_mask:
         print(f"🏗️ 靜態固定設施遮罩: {len(static_mask)} 點")
 
-    pass_table = load_s1_pass_table()
-    if pass_table:
+    pass_table = load_s1_pass_table() if cfg['use_pass_table'] else {}
+    if not cfg['use_pass_table']:
+        print("🛰️ 光學：使用 Sentinel-2 固定過境時刻 " +
+              ", ".join(f"{h:02d}:{m:02d}" for _, h, m in cfg['fixed_passes']) + " UTC")
+    elif pass_table:
         n = sum(len(v) for v in pass_table.values())
         print(f"🛰️ Sentinel-1 實際過境時刻: {len(pass_table)} 天、{n} 次過境（CMR）")
     else:
         print("ℹ️ 無 s1_pass_times.json — 使用固定過境窗（可跑 fetch_s1_passes.py 取得實際時刻）")
 
     # 跨執行偵測歷史：併入當下偵測 → 重現格才是可靠的固定設施訊號
-    history = load_json(DETECTION_HISTORY_PATH, {}, expect_type=dict)
+    history = load_json(cfg['history'], {}, expect_type=dict)
     now_epoch = datetime.now(timezone.utc).timestamp()
     history = update_detection_history(history, dark_records, now_epoch)
-    atomic_write_json(DETECTION_HISTORY_PATH, history, compact=True)
+    atomic_write_json(cfg['history'], history, compact=True)
     recurring_cells = recurring_cells_from_history(history)
     n_days = sum(len(v) for v in history.get('cells', {}).values())
     print(f"🗂️ 偵測歷史: {len(history.get('cells', {}))} 格、{n_days} 格·日"
@@ -1016,16 +1058,18 @@ def main():
 
     result = run_matching(dark_records, tracks, static_mask,
                           pass_table=pass_table, recurring_cells=recurring_cells,
-                          motion_params=motion_params)
+                          motion_params=motion_params,
+                          fixed_passes=cfg['fixed_passes'])
     result['updated_at'] = datetime.now(timezone.utc).isoformat() \
         .replace('+00:00', 'Z')
     result['source'] = source
+    result['sensor'] = args.source
 
-    atomic_write_json(OUTPUT_PATH, result, compact=True)
+    atomic_write_json(cfg['output'], result, compact=True)
 
     s = result['summary']
     print("\n" + "=" * 70)
-    print(f"✅ 已儲存: {OUTPUT_PATH}")
+    print(f"✅ 已儲存: {cfg['output']}")
     print(f"   暗偵測總數:      {s['dark_total']}")
     print(f"   固定設施過濾:    {s['infrastructure_filtered']} "
           f"（重現格 {s['infrastructure_cells_detected']}，來源 {s['infra_source']}）")

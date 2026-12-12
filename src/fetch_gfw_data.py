@@ -62,7 +62,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from io_utils import atomic_write_json, make_retry_session
+from io_utils import atomic_write_json, load_json, make_retry_session
 
 # =============================================================================
 # 設定
@@ -76,9 +76,15 @@ DATA_DIR.mkdir(exist_ok=True)
 OUTPUT_PATH = DATA_DIR / 'dark_vessels.json'
 # 全量暗船偵測點（完整精度，供 match_sar_ais.py 以本地 AIS 重比對）
 DETECTIONS_PATH = DATA_DIR / 'sar_detections.json'
+# Sentinel-2 光學偵測（白天、晴空；10m 解析度，可補 SAR 看不清的中小型船）
+OPTICAL_DETECTIONS_PATH = DATA_DIR / 'optical_detections.json'
+
+SAR_DATASET = "public-global-sar-presence:latest"
+OPTICAL_DATASET = "public-global-sentinel2-presence:latest"
 
 # 滾動資料窗口（天）
-DATA_RANGE_DAYS = 30
+# GFW_DATA_RANGE_DAYS 可暫時拉長（例如一次性回補暗船歷史缺口），預設 30
+DATA_RANGE_DAYS = int(os.environ.get('GFW_DATA_RANGE_DAYS') or 30)
 
 # 暗船座標樣本上限（供前端地圖顯示）
 MAX_DETAILS = 400
@@ -169,19 +175,24 @@ def get_headers():
     }
 
 
-def fetch_sar_data(region_geojson, start_date, end_date):
-    """呼叫 GFW /v3/4wings/report 取得 SAR 偵測記錄
+def fetch_sar_data(region_geojson, start_date, end_date, dataset=SAR_DATASET, matched=None):
+    """呼叫 GFW /v3/4wings/report 取得偵測記錄（SAR 或 Sentinel-2 光學）
+
+    matched: None = 不篩；True/False = 只取 GFW 有／沒有配到 AIS 的偵測，
+    並在每筆記錄標上 `_matched`。
 
     回傳：扁平化後的 record 列表；None 表示請求失敗
     """
     params = {
-        "datasets[0]": "public-global-sar-presence:latest",
+        "datasets[0]": dataset,
         "date-range": f"{start_date},{end_date}",
         "temporal-resolution": "DAILY",
         "spatial-resolution": "HIGH",
         "spatial-aggregation": "false",
         "format": "JSON",
     }
+    if matched is not None:
+        params["filters[0]"] = f"matched='{'true' if matched else 'false'}'"
 
     try:
         resp = make_retry_session().post(
@@ -211,7 +222,35 @@ def fetch_sar_data(region_geojson, start_date, end_date):
         for key, values in entry.items():
             if isinstance(values, list):
                 records.extend(values)
+    if matched is not None:
+        for r in records:
+            r['_matched'] = bool(matched)
     return records
+
+
+def fetch_split(region_geojson, start_date, end_date, dataset=SAR_DATASET):
+    """分兩次查詢（matched=false／true）再合併，每筆帶 `_matched`。
+
+    為什麼不再看 vesselId：report 端點現在回的是逐格聚合列
+    （date/lat/lon/detections/vesselIDs），沒有逐船的 vesselId 欄位，舊判斷
+    `not r.get('vesselId')` 因此把每一筆都當成暗船（2026-12 實測 37,323 筆
+    全部 dark、dark_ratio 100%、matched 0）。改用 API 的 matched 篩選。
+    任一次失敗回傳 None（不要拿半套資料覆寫既有檔案）。
+    """
+    dark = fetch_sar_data(region_geojson, start_date, end_date, dataset, matched=False)
+    if dark is None:
+        return None
+    lit = fetch_sar_data(region_geojson, start_date, end_date, dataset, matched=True)
+    if lit is None:
+        return None
+    return dark + lit
+
+
+def is_dark_record(r):
+    """GFW 沒配到 AIS 的偵測。有 `_matched` 標記時以它為準；舊資料退回 vesselId。"""
+    if '_matched' in r:
+        return not r['_matched']
+    return not r.get('vesselId')
 
 
 # =============================================================================
@@ -242,7 +281,7 @@ def build_region_summary(records):
         date_str = (r.get('date') or '')[:10]
         if date_str:
             total_by_date[date_str] += 1
-        is_dark = not r.get('vesselId')
+        is_dark = is_dark_record(r)
 
         lat = r.get('lat', r.get('latitude'))
         lon = r.get('lon', r.get('longitude'))
@@ -366,7 +405,7 @@ def build_dark_detection_records(records):
     """
     dark = []
     for r in records:
-        if r.get('vesselId'):
+        if not is_dark_record(r):
             continue
         lat = r.get('lat', r.get('latitude'))
         lon = r.get('lon', r.get('longitude'))
@@ -390,6 +429,45 @@ def build_dark_detection_records(records):
         dark.append(rec)
     drop_flattened_timestamps(dark)
     return dark
+
+
+def fetch_optical(geojson, start_str, end_str, bbox):
+    """Sentinel-2 光學偵測 → data/optical_detections.json（與 sar_detections.json 同結構）。
+
+    光學只在白天、無雲時有效，與 SAR（全天候）互補。失敗不影響 SAR 主流程，
+    也不覆寫既有檔案；0 筆且既有檔案有資料時同樣不覆寫。
+    """
+    print("\n📷 Sentinel-2 光學偵測（matched=false／true 各一次）...")
+    records = fetch_split(geojson, start_str, end_str, OPTICAL_DATASET)
+    if records is None:
+        print("   ⚠️ 光學偵測抓取失敗，保留既有 optical_detections.json")
+        return None
+    if not records:
+        prev = load_json(OPTICAL_DETECTIONS_PATH, {}, expect_type=dict) or {}
+        if prev.get('total_detections'):
+            print("   ⚠️ 光學偵測回傳 0 筆，視為上游暫時性異常，不覆寫")
+            return None
+    summary = build_region_summary(records)
+    dark_records = build_dark_detection_records(records)
+    out = {
+        'updated_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+        'dataset': OPTICAL_DATASET,
+        'sensor': 'sentinel-2',
+        'data_range': {'start': start_str, 'end': end_str},
+        'bbox': bbox,
+        'total_detections': summary['total_detections'],
+        'matched_vessels': summary['matched_vessels'],
+        'dark_vessels': summary['dark_vessels'],
+        'dark_ratio': summary['dark_ratio'],
+        'dark_by_date': summary['dark_by_date'],
+        'total_by_date': summary['total_by_date'],
+        'dark_detections': dark_records,
+    }
+    atomic_write_json(OPTICAL_DETECTIONS_PATH, out, compact=True)
+    print(f"   ✅ {OPTICAL_DETECTIONS_PATH}: 總 {summary['total_detections']}、"
+          f"暗 {summary['dark_vessels']}（{summary['dark_ratio']}%）、"
+          f"成像日 {len(summary['total_by_date'])} 天")
+    return out
 
 
 # =============================================================================
@@ -417,8 +495,8 @@ def main():
     )
 
     geojson = bbox_to_geojson(TAIWAN_BBOX)
-    print("📡 單次呼叫 /v3/4wings/report ...")
-    records = fetch_sar_data(geojson, start_str, end_str)
+    print("📡 呼叫 /v3/4wings/report（SAR，matched=false／true 各一次）...")
+    records = fetch_split(geojson, start_str, end_str, SAR_DATASET)
 
     if records is None:
         print("\n❌ API 請求失敗，保留既有 dark_vessels.json（不覆寫）")
@@ -475,6 +553,8 @@ def main():
     }, compact=True)
     print(f"\n✅ 已儲存全量暗船偵測點: {DETECTIONS_PATH} ({len(dark_records)} 筆，"
           f"{timestamped} 筆帶實際成像時刻)")
+
+    fetch_optical(geojson, start_str, end_str, TAIWAN_BBOX)
 
     print("\n" + "=" * 70)
     print(f"✅ 已儲存: {OUTPUT_PATH}")

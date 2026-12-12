@@ -92,6 +92,12 @@ jobs:
           python src/match_sar_ais.py
         continue-on-error: true
 
+      # Sentinel-2 光學偵測（fetch_gfw_data.py 同一次寫出 data/optical_detections.json）
+      - name: Re-match GFW optical (Sentinel-2) detections against local AIS
+        run: |
+          python src/match_sar_ais.py --source optical
+        continue-on-error: true
+
       # 取證清單：東部＋西南殘餘暗船 × Sentinel-1 產品涵蓋（CDSE OData，匿名）
       - name: Build SAR chip-retrieval worklist
         run: |
