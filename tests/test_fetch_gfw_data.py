@@ -148,3 +148,81 @@ def test_drop_flattened_keeps_genuinely_single_date_batches():
             {'date': '2026-09-09', 'timestamp': '2026-09-09T09:52:29Z'}]
     assert g.drop_flattened_timestamps(dark) == 2
     assert all('timestamp' in r for r in dark)
+
+
+# --- matched 篩選（report 端點已不回 vesselId，舊判斷會把全部當暗船） ---
+
+def test_matched_flag_decides_darkness_over_missing_vessel_id():
+    lit = {'lat': 23.0, 'lon': 121.0, 'date': '2026-12-01', '_matched': True}
+    dark = {'lat': 23.1, 'lon': 121.1, 'date': '2026-12-01', '_matched': False}
+    assert g.is_dark_record(dark) and not g.is_dark_record(lit)
+    s = g.build_region_summary([lit, dark])
+    assert (s['total_detections'], s['dark_vessels'], s['matched_vessels']) == (2, 1, 1)
+    assert [r['lat'] for r in g.build_dark_detection_records([lit, dark])] == [23.1]
+
+
+def test_legacy_vessel_id_rule_still_applies_without_flag():
+    assert not g.is_dark_record({'vesselId': 'abc'})
+    assert g.is_dark_record({})
+
+
+class _Resp:
+    def __init__(self, rows):
+        self.status_code = 200
+        self._rows = rows
+        self.text = ''
+
+    def json(self):
+        return {'entries': [{'ds': self._rows}]}
+
+
+def test_fetch_split_tags_rows_and_sends_filter(monkeypatch):
+    seen = []
+
+    class _S:
+        def post(self, url, params, **kw):
+            seen.append((params['datasets[0]'], params.get('filters[0]')))
+            m = params.get('filters[0]') == "matched='true'"
+            return _Resp([{'lat': 1 if m else 2, 'lon': 1, 'date': '2026-12-01'}])
+
+    monkeypatch.setattr(g, 'make_retry_session', lambda: _S())
+    rows = g.fetch_split({}, 'a', 'b', g.OPTICAL_DATASET)
+    assert seen == [(g.OPTICAL_DATASET, "matched='false'"), (g.OPTICAL_DATASET, "matched='true'")]
+    assert [(r['lat'], r['_matched']) for r in rows] == [(2, False), (1, True)]
+
+
+def test_fetch_split_fails_whole_if_either_half_fails(monkeypatch):
+    calls = []
+
+    class _S:
+        def post(self, url, params, **kw):
+            calls.append(1)
+            r = _Resp([])
+            if len(calls) == 2:
+                r.status_code = 500
+            return r
+
+    monkeypatch.setattr(g, 'make_retry_session', lambda: _S())
+    assert g.fetch_split({}, 'a', 'b') is None
+
+
+def test_fetch_optical_keeps_existing_file_on_empty_response(tmp_path, monkeypatch):
+    path = tmp_path / 'optical_detections.json'
+    path.write_text(json.dumps({'total_detections': 5}), encoding='utf-8')
+    monkeypatch.setattr(g, 'OPTICAL_DETECTIONS_PATH', path)
+    monkeypatch.setattr(g, 'fetch_split', lambda *a, **k: [])
+    assert g.fetch_optical({}, 'a', 'b', {}) is None
+    assert json.loads(path.read_text(encoding='utf-8')) == {'total_detections': 5}
+
+
+def test_fetch_optical_writes_dark_records(tmp_path, monkeypatch):
+    path = tmp_path / 'optical_detections.json'
+    monkeypatch.setattr(g, 'OPTICAL_DETECTIONS_PATH', path)
+    monkeypatch.setattr(g, 'fetch_split', lambda *a, **k: [
+        {'lat': 23.0, 'lon': 121.0, 'date': '2026-12-01', '_matched': False},
+        {'lat': 23.5, 'lon': 121.5, 'date': '2026-12-01', '_matched': True}])
+    out = g.fetch_optical({}, '2026-11-01', '2026-12-01', {})
+    saved = json.loads(path.read_text(encoding='utf-8'))
+    assert out['sensor'] == saved['sensor'] == 'sentinel-2'
+    assert (saved['total_detections'], saved['dark_vessels']) == (2, 1)
+    assert [d['lat'] for d in saved['dark_detections']] == [23.0]

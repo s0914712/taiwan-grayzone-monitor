@@ -16,6 +16,9 @@ data/track_commercial_delta.jsonl
 # ~17 次），只作 aggregate_highrisk.py 的累積來源，不進 git；
 # 累積後的 data/highrisk_accumulator.json 才是提交的那份。
 data/highrisk_snapshot.json
+# Sentinel-2 光學偵測原始點（~2.5MB，同一個 job 內 fetch_gfw_data → match_sar_ais 就用完；
+# 跨執行要保留的是 optical_detection_history.json 與 optical_ais_matches.json）
+data/optical_detections.json
 
 # 流量異常偵測輸出：cloudflare-radar.yml 每 2 小時重寫一次，只提交 docs/ 那一份
 # （兩份會讓 repo 成長速度翻倍）。generate_dashboard 找不到這個檔會退回讀 docs/。

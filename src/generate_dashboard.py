@@ -80,6 +80,38 @@ DARK_HISTORY_PATH = DATA_DIR / 'dark_vessel_history.json'
 DARK_HISTORY_MAX_DAYS = 365
 
 
+def repair_all_dark_entries(history, min_total=10):
+    """修掉 GFW 不再回 vesselId 那段期間寫進歷史的「暗船數 = 總偵測數」。
+
+    2026-11 上旬起 report 端點不再回逐船 vesselId，fetch_gfw_data 舊判斷因此把
+    每一筆偵測都當暗船（dark_ratio 100%），30 天視窗內的日期全被覆寫成 dark == total。
+    fetch_gfw_data 改用 matched 篩選後，視窗內日期會拿到正確值，但：
+      - 首次看到就已經是壞值的日期（first_dark == first_total）沒有可信的首次觀測值，
+        留著會讓 summarize_dark_revision 把修正當成一次巨大的「回溯下修」→ 整筆刪掉，
+        視窗內的由本輪重建，視窗外的變成缺口（比錯的數字誠實）；
+      - 壞掉之前就看過的日期，first_dark 是當時正確的值 → 退回它、修訂次數歸零。
+    真實資料暗船比例約 20~40%，total ≥ min_total 還剛好 100% 的日期不會是真的。
+    就地更新，回傳 (刪除數, 退回數)。冪等。
+    """
+    removed = restored = 0
+    for d in list(history):
+        e = history[d]
+        if not isinstance(e, dict) or not e.get('total_is_measured'):
+            continue
+        dark, total = e.get('dark_vessels'), e.get('total_detections')
+        if not isinstance(total, int) or total < min_total or dark != total:
+            continue
+        fd, ft = e.get('first_dark'), e.get('first_total')
+        if isinstance(fd, int) and isinstance(ft, int) and fd < ft:
+            e['dark_vessels'], e['total_detections'] = fd, ft
+            e['revisions'] = 0
+            restored += 1
+        else:
+            del history[d]
+            removed += 1
+    return removed, restored
+
+
 def merge_dark_history(history, dark_by_date, total_by_date, observed_on):
     """把本輪的逐日暗船／總偵測數併進持久歷史，並保留「首次觀測到的值」。
 
@@ -217,6 +249,11 @@ def refresh_vessel_monitoring_daily(vessel_data, dark_vessels_data):
                 'dark_vessels': dark,
                 'total_detections': entry.get('total_detections', dark),
             }
+
+    removed, restored = repair_all_dark_entries(history)
+    if removed or restored:
+        print(f"🩹 暗船歷史：移除 {removed} 筆、退回首次觀測值 {restored} 筆"
+              "「暗船數 = 總偵測數」的壞值（GFW vesselId 消失期間）")
 
     # 3. 併入本輪：最新值為權威值，但保留首次觀測值以偵測 GFW 的回溯修訂
     if dark_vessels_data:
@@ -635,6 +672,12 @@ def main():
     if sar_ais_path.exists():
         shutil.copy2(sar_ais_path, DOCS_DIR / 'sar_ais_matches.json')
         print(f"🎯 已複製 SAR×AIS 重比對結果至 docs/sar_ais_matches.json")
+
+    # Sentinel-2 光學 × AIS 重比對（dark-vessels.html 的光學殘餘暗船圖層）
+    optical_path = DATA_DIR / 'optical_ais_matches.json'
+    if optical_path.exists():
+        shutil.copy2(optical_path, DOCS_DIR / 'optical_ais_matches.json')
+        print(f"📷 已複製光學×AIS 重比對結果至 docs/optical_ais_matches.json")
 
     # 複製流量異常全檔至 docs（network-traffic.html 要畫時間序列，
     # 而 data.json 裡的 network_anomalies 已把原始陣列剝掉）

@@ -71,7 +71,7 @@ assert(!html.includes('/api/'), 'no calls to the local-only FastAPI endpoints');
 
 function pageFns(lang) {
     const c = makeCtx(lang);
-    vm.runInContext(inline + '\n;globalThis.__f = { aisFeatures, matrixHtml, calendarHtml, evHtml, esc };', c,
+    vm.runInContext(inline + '\n;globalThis.__f = { aisFeatures, opticalFeatures, matrixHtml, calendarHtml, evHtml, esc };', c,
         { filename: 'dark-vessels.html' });
     return c.__f;
 }
@@ -106,5 +106,15 @@ const pop = F.evHtml({ event_type: 'suspicious_vessel', evidence_tier: 3, actor:
     occurred_at: '2026-12-12T12:05:00', probability: 3, impact: 4, source: 'x' });
 assert(!pop.includes('<img'), 'actor is escaped');
 assert(pop.includes('高風險船'));
+
+// 光學層：只取最新成像日往回 14 天、缺檔（null）給空集合
+assert.strictEqual(F.opticalFeatures(null).features.length, 0);
+const opt = F.opticalFeatures({ residual_dark: [
+    { lat: 23.1, lon: 121.5, date: '2026-12-09', detections: 2 },
+    { lat: 23.2, lon: 121.6, date: '2026-11-26' },     // 恰好第 14 天 → 保留
+    { lat: 23.3, lon: 121.7, date: '2026-11-25' },     // 第 15 天 → 丟
+    { lat: null, lon: 121.7, date: '2026-12-09' }] });
+assert.strictEqual(opt.features.map(f => f.properties.date).join(), '2026-12-09,2026-11-26');
+assert.strictEqual(opt.features[0].geometry.coordinates.join(), '121.5,23.1', 'GeoJSON is [lon, lat]');
 
 console.log('✅ dark-vessels smoke test passed');

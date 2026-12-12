@@ -254,6 +254,7 @@
                 <label><input type="checkbox" data-l="ais" checked><span class="gz-sw" style="background:#5b6b80"></span><span class="lang-zh-only">AIS 船位</span><span class="lang-en-only">AIS positions</span></label>
                 <label><input type="checkbox" data-l="gov" checked><span class="gz-sw" style="background:#ff4d6d"></span><span class="lang-zh-only">中國公務船／critical</span><span class="lang-en-only">PRC gov. vessels / critical</span></label>
                 <label><input type="checkbox" data-l="dark" checked><span class="gz-sw" style="background:#ffd166"></span><span class="lang-zh-only">SAR 殘餘暗船（14 天）</span><span class="lang-en-only">SAR residual dark (14 d)</span></label>
+                <label><input type="checkbox" data-l="optical" checked><span class="gz-sw" style="background:#f15bb5"></span><span class="lang-zh-only">光學殘餘暗船（Sentinel-2，14 天）</span><span class="lang-en-only">Optical residual dark (Sentinel-2, 14 d)</span></label>
                 <label><input type="checkbox" data-l="events" checked><span class="gz-sw ring" style="border-color:#4cc9f0"></span><span class="lang-zh-only">事件（Tier 1/2）</span><span class="lang-en-only">Events (Tier 1/2)</span></label>
                 <label><input type="checkbox" data-l="events3"><span class="gz-sw ring" style="border-color:#7a6ff0"></span><span class="lang-zh-only">事件 Tier 3（推估）</span><span class="lang-en-only">Events Tier 3 (inferred)</span></label>
                 <label><input type="checkbox" data-l="cables" checked><span class="gz-sw" style="background:#2ec4b6"></span><span class="lang-zh-only">海纜</span><span class="lang-en-only">Cables</span></label>
@@ -362,6 +363,18 @@
         function fmt(x, d) { return x == null ? '—' : (+x).toFixed(d == null ? 2 : d); }
 
         // data.json 的 ais_snapshot.vessels → 地圖 GeoJSON（kind：prc_gov / gov / critical / 船型）
+        // 光學（Sentinel-2）殘餘暗船：optical_ais_matches.json 的 residual_dark，
+        // 只取最新成像日往回 days 天（與 SAR 圖層同為 14 天），轉成 GeoJSON
+        function opticalFeatures(m, days = 14) {
+            const rows = ((m && m.residual_dark) || []).filter(r => r && r.date && r.lat != null && r.lon != null);
+            if (!rows.length) return { type: 'FeatureCollection', features: [] };
+            const latest = rows.reduce((a, r) => r.date > a ? r.date : a, '');
+            const cut = new Date(Date.parse(latest + 'T00:00:00Z') - (days - 1) * 864e5).toISOString().slice(0, 10);
+            return { type: 'FeatureCollection', features: rows.filter(r => r.date >= cut).map(r => ({ type: 'Feature',
+                geometry: { type: 'Point', coordinates: [+r.lon, +r.lat] },
+                properties: { date: r.date, detections: r.detections || 1, zone: r.zone || '' } })) };
+        }
+
         function aisFeatures(vessels, criticalMmsi) {
             const crit = new Set(criticalMmsi || []);
             const feats = [];
@@ -425,7 +438,7 @@
     <script>
         // ── 頁面渲染（資料：docs/gz_dashboard.json 由本機管線每小時匯出；AIS 讀 data.json） ──
         const $ = s => document.querySelector(s);
-        let GZ = null, AISN = 0, AIS_AT = null, mxMode = 'tier12', map = null;
+        let GZ = null, OPT = { type: 'FeatureCollection', features: [] }, AISN = 0, AIS_AT = null, mxMode = 'tier12', map = null;
 
         function renderSide() {
             if (!GZ) return;
@@ -481,8 +494,8 @@
             if (!GZ) return;
             const at = (AIS_AT || '').slice(0, 16).replace('T', ' ');
             $('#legend').textContent = isZh()
-                ? `AIS ${AISN.toLocaleString()} 艘（${at} UTC）· 暗船 ${GZ.dark.features.length} 點 · 事件 ${GZ.events.features.length}`
-                : `AIS ${AISN.toLocaleString()} vessels (${at} UTC) · dark ${GZ.dark.features.length} pts · events ${GZ.events.features.length}`;
+                ? `AIS ${AISN.toLocaleString()} 艘（${at} UTC）· SAR 暗船 ${GZ.dark.features.length} 點 · 光學暗船 ${OPT.features.length} 點 · 事件 ${GZ.events.features.length}`
+                : `AIS ${AISN.toLocaleString()} vessels (${at} UTC) · SAR dark ${GZ.dark.features.length} pts · optical dark ${OPT.features.length} pts · events ${GZ.events.features.length}`;
         }
 
         function popup(e, html) { new maplibregl.Popup({ closeButton: false }).setLngLat(e.lngLat).setHTML(html).addTo(map); }
@@ -496,7 +509,7 @@
                              { id: 'coast', type: 'line', source: 'land', paint: { 'line-color': '#3a4656', 'line-width': .6 } }] }
             });
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-            const LAYERS = { ais: ['ais-pt'], gov: ['gov-pt'], dark: ['dark-pt'], events: ['ev-pt'], events3: ['ev3-pt'], cables: ['cable-ln'] };
+            const LAYERS = { ais: ['ais-pt'], gov: ['gov-pt'], dark: ['dark-pt'], optical: ['opt-pt'], events: ['ev-pt'], events3: ['ev3-pt'], cables: ['cable-ln'] };
             document.querySelectorAll('#layers input').forEach(cb => cb.onchange = () => {
                 (LAYERS[cb.dataset.l] || []).forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', cb.checked ? 'visible' : 'none'));
             });
@@ -513,6 +526,9 @@
                 map.addSource('dark', { type: 'geojson', data: GZ.dark });
                 map.addLayer({ id: 'dark-pt', type: 'circle', source: 'dark', paint: { 'circle-radius': 3.2, 'circle-color': '#ffd166', 'circle-opacity': .85,
                     'circle-stroke-width': .6, 'circle-stroke-color': '#3d2f00' } });
+                map.addSource('optical', { type: 'geojson', data: OPT });
+                map.addLayer({ id: 'opt-pt', type: 'circle', source: 'optical', paint: { 'circle-radius': 2.6, 'circle-color': '#f15bb5', 'circle-opacity': .75,
+                    'circle-stroke-width': .5, 'circle-stroke-color': '#3d0028' } }, 'dark-pt');
                 const withGeo = GZ.events.features.filter(f => f.geometry);
                 map.addSource('ev', { type: 'geojson', data: { type: 'FeatureCollection', features: withGeo.filter(f => f.properties.evidence_tier <= 2) } });
                 map.addLayer({ id: 'ev-pt', type: 'circle', source: 'ev', paint: { 'circle-radius': ['+', 4, ['*', 1.2, ['get', 'impact']]],
@@ -526,8 +542,12 @@
                     popup(e, isZh()
                         ? `<b>SAR 殘餘暗船</b><br>${esc(p.date)} · 偵測 ${esc(p.detections)}<br><span class="gz-sub">無對應 AIS（GFW SAR × 航港局 AIS）</span>`
                         : `<b>SAR residual dark vessel</b><br>${esc(p.date)} · detections ${esc(p.detections)}<br><span class="gz-sub">No matching AIS (GFW SAR × MPB AIS)</span>`); });
+                map.on('click', 'opt-pt', e => { const p = e.features[0].properties;
+                    popup(e, isZh()
+                        ? `<b>光學殘餘暗船</b><br>${esc(p.date)} · 偵測 ${esc(p.detections)}<br><span class="gz-sub">Sentinel-2 白天晴空影像，~02:25 UTC 成像；無對應 AIS（GFW × 航港局 AIS）</span>`
+                        : `<b>Optical residual dark vessel</b><br>${esc(p.date)} · detections ${esc(p.detections)}<br><span class="gz-sub">Sentinel-2 daytime clear-sky image, ~02:25 UTC; no matching AIS (GFW × MPB AIS)</span>`); });
                 for (const id of ['ev-pt', 'ev3-pt']) map.on('click', id, e => popup(e, evHtml(e.features[0].properties)));
-                for (const id of ['ais-pt', 'gov-pt', 'dark-pt', 'ev-pt', 'ev3-pt']) {
+                for (const id of ['ais-pt', 'gov-pt', 'dark-pt', 'opt-pt', 'ev-pt', 'ev3-pt']) {
                     map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
                     map.on('mouseleave', id, () => map.getCanvas().style.cursor = '');
                 }
@@ -544,9 +564,11 @@
             const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
             try {
                 const bust = '?' + Date.now();
-                const [gz, data, cables, land] = await Promise.all([
-                    j('gz_dashboard.json' + bust), j('data.json' + bust), j('taiwan_cables.json'), j('data/land_basemap.geojson')]);
+                const [gz, data, cables, land, opt] = await Promise.all([
+                    j('gz_dashboard.json' + bust), j('data.json' + bust), j('taiwan_cables.json'), j('data/land_basemap.geojson'),
+                    j('optical_ais_matches.json' + bust).catch(() => null)]);   // 光學層缺檔不影響其他圖層
                 GZ = gz;
+                OPT = opticalFeatures(opt);
                 const snap = data.ais_snapshot || {};
                 const ais = aisFeatures(snap.vessels, gz.critical_mmsi);
                 AISN = ais.features.length; AIS_AT = snap.updated_at;
