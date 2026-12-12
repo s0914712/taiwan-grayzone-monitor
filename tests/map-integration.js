@@ -217,12 +217,23 @@ MM.toggleLayer('darkVessels', false);
 MM.toggleLayer('darkVessels', true);
 
 // ── 7. focus helpers ─────────────────────────────────────────────────────
-MM.focusPosition(24.5, 120.0, 11);
-assert.strictEqual(map.getZoom(), 11, 'focusPosition sets zoom');
-MM.focusVessel('412345678', result.vessels);
+// focusPosition uses map.flyTo(), which animates whenever Leaflet detects CSS
+// 3D transforms (L.Browser.any3d). jsdom ≥31.1 reports them, so the zoom only
+// lands when the animation ends — wait for moveend instead of asserting at once.
+function settle(action) {
+    return new Promise(resolve => {
+        const timer = setTimeout(resolve, 10000);
+        map.once('moveend', () => { clearTimeout(timer); resolve(); });
+        action();
+    });
+}
+
+(async () => {
+    await settle(() => MM.focusPosition(24.5, 120.0, 11));
+    assert.strictEqual(map.getZoom(), 11, 'focusPosition sets zoom');
+    MM.focusVessel('412345678', result.vessels);
 
 // ── 8. route loading via stubbed fetch ───────────────────────────────────
-(async () => {
     await MM.loadVesselRoute('412345678');
     assert(fetchLog.some(u => u.includes('/rest/v1/vessel_routes') && u.includes('mmsi=eq.412345678')),
         'route fetched from Supabase');
