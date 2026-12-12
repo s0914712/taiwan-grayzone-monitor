@@ -59,6 +59,7 @@ STATIC_PAGES = [
     "blog-global-cable-industry.html",
     "blog-cable-approach-warning.html",
     "blog-sar-ship-recognition.html",
+    "blog-story-cable-breaks.html",
 ]
 EN_SET = set(STATIC_PAGES)
 
@@ -211,6 +212,12 @@ EN_META = {
         "social": "What Kind of Ship Is the Dark Vessel?",
         "desc": "The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.",
         "kw": "SAR ship classification, open-set recognition, Sentinel-1, OpenSARShip, dark vessel, AIS, gray-zone indicators, evidence tiers, Taiwan Strait, deep learning",
+    },
+    "blog-story-cable-breaks.html": {
+        "title": f"Cable Breaks: A Timeline of Taiwan's Submarine-Cable Incidents 2022–2025 | {SITE}",
+        "social": "Cable Breaks: A Timeline",
+        "desc": "A scroll-driven timeline of Taiwan's submarine-cable incidents from the 2022 Matsu outage and the 50-day 2023 Matsu blackout to the SHUNXIN-39 and Hong Tai 58 cases, with repairs, legal outcomes and the PLA aircraft and ship counts reported on each day.",
+        "kw": "submarine cable, cable cut, Matsu outage, Taiwan-Matsu cable, Taiwan-Penghu cable, Hong Tai 58, Shunxin 39, PLA incursions, gray zone, timeline",
     },
 }
 
@@ -490,6 +497,7 @@ EN_BREADCRUMB_LAST = {
     "blog-global-cable-industry.html": "The Global Cable Industry",
     "blog-cable-approach-warning.html": "Cable Approach Early Warning",
     "blog-sar-ship-recognition.html": "SAR Ship Recognition",
+    "blog-story-cable-breaks.html": "Cable Breaks Timeline",
     "intro.html": "About",
     "research-submarine-cable-legal.html": "Research",
 }
@@ -552,6 +560,9 @@ EN_TEXT = {
     "旁靠 STS": "STS",
     "暗船是什麼": "What Is a Dark Vessel",
     "海纜接近預警": "Cable Approach Warning",
+    "台灣海纜基礎設施": "Taiwan Cable Infrastructure",
+    "故事": "Story",
+    "時間線": "Timeline",
     "SAR 切片取證": "SAR Chip Forensics",
     "船型辨識": "Ship Recognition",
     # blog-index filter buttons
