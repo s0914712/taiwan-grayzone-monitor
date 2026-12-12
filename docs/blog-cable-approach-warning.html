@@ -29,10 +29,11 @@
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-M82X8QBL');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/reading.css">
+    <link rel="stylesheet" href="css/editorial.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#ffffff">
     <style>
@@ -79,7 +80,7 @@
     {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"海纜接近預警在預測什麼？","acceptedAnswer":{"@type":"Answer","text":"預測一艘目前在海纜 5 公里外的船，未來 6、12、24 小時內會不會出現在海纜 5 公里內、航速低於 5 節、且不在港內。這與本站威脅評分的海纜鄰近與低速門檻完全相同，差別在於評分要等事件發生才看得到，預警則提前。"}},{"@type":"Question","name":"為什麼不用直線外插航跡？","acceptedAnswer":{"@type":"Answer","text":"船在海纜旁通常是減速、轉向進港或下錨，直線外插抓不到這種行為。測試期 12 小時預測中，用外插路徑最近距離排序的 AUC 是 0.71，比只看現在距離的 0.74 還差；歷史行為表則是 0.84。"}},{"@type":"Question","name":"被列入預警就代表那艘船可疑嗎？","acceptedAnswer":{"@type":"Answer","text":"不代表。預警的高分區集中在淡水／台北港外、馬祖福澳、澎湖馬公、金門料羅灣等海纜登陸點旁的候泊水域，大量是例行等待進港的船。預警只回答「會不會靠近」，是否可疑要搭配威脅評分與意外入區分數判讀。"}},{"@type":"Question","name":"什麼是「意外入區」？","acceptedAnswer":{"@type":"Answer","text":"已經在海纜 5 公里內低速、而 3 到 12 小時前還在區外的船，回看當時模型給它的入區機率。機率越低，代表那次接近越不像常態候泊。測試期最不尋常的案例包括數小時前還在 20–130 公里外高速航行、突然在金門與廈門間海纜旁減速的船，以及在馬祖海纜 4.8 公里內減速的中國海警船。"}},{"@type":"Question","name":"這套預警準不準？","acceptedAnswer":{"@type":"Answer","text":"以非漁船 12 小時預警為例，測試期的基準率約 0.96%，警示門檻下精確度 18.4%、召回 33.9%，約為基準率的 19 倍；前 1% 高分的精確度為 23.5%。也就是說每 5 則警示約有 1 則真的在 12 小時內低速入區，仍需人工研判。"}}]}
     </script>
 </head>
-<body class="theme-reading">
+<body class="theme-reading editorial">
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="header" style="position:sticky;top:0;z-index:100">
         <h1 data-i18n="title.index">🛰️ 台灣灰色地帶與海底電纜監測</h1>

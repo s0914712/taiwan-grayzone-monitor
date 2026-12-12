@@ -29,10 +29,11 @@
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-M82X8QBL');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/reading.css">
+    <link rel="stylesheet" href="css/editorial.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#ffffff">
     <style>
@@ -79,7 +80,7 @@
     {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"為什麼要把資料管線搬回本機？","acceptedAnswer":{"@type":"Answer","text":"航港局 AIS 端點擋國外 IP，GitHub Actions 只能經代理商連線，而代理曾整段被封鎖；GitHub 也會丟掉大量排程事件，實際快照間隔常拉長到 3–4 小時。改由台灣的一台常開工作站每小時直接抓取並推回 repo，Actions 保留為備援。"}},{"@type":"Question","name":"什麼是開放集（open-set）船型辨識？","acceptedAnswer":{"@type":"Answer","text":"一般分類器只能在訓練過的類別中挑一個答案，遇到沒看過的船型也會硬選。開放集辨識除了分出已知類別（貨輪、油輪、漁船），還會輸出一個「未知分數」，分數過門檻就回答「不認得」，避免把拖船、工作船或公務船誤判成貨輪。"}},{"@type":"Question","name":"模型準不準？","acceptedAnswer":{"@type":"Answer","text":"在 1,671 艘兩版模型都沒看過的船上，現行版本的已知類準確率 0.64、類別平衡準確率 0.61、未知船型辨識 AUROC 0.84。但在台灣周邊自建樣本上表現明顯較差，台灣海域的預測目前只能當線索。"}},{"@type":"Question","name":"為什麼台灣海域的表現比較差？","acceptedAnswer":{"@type":"Answer","text":"台灣周邊殘餘暗船多是小型船，切片的亮點中位數約 16 dB，公開資料集約 29 dB；自建標註又是以 3 公里內的 AIS 船自動配對，帶有雜訊。資料特性差距大、在地標註少，是目前最主要的限制。"}},{"@type":"Question","name":"灰色地帶指標的燈號怎麼算？","acceptedAnswer":{"@type":"Answer","text":"每個每日指標以滾動 24 個月窗計算 z 分數，再依歷史百分位分成五級燈號；同一領域內以熵權法合成，有形領域合成為 GZI-T。歷史不足 24 個月的指標會標記為短歷史，燈號僅供參考。只有證據等級 Tier 1、2 的事件計入指標。"}}]}
     </script>
 </head>
-<body class="theme-reading">
+<body class="theme-reading editorial">
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="header" style="position:sticky;top:0;z-index:100">
         <h1 data-i18n="title.index">🛰️ 台灣灰色地帶與海底電纜監測</h1>
