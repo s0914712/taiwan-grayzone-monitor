@@ -500,12 +500,29 @@ const App = (function () {
         return Math.round(hours / 24) + (t('unit.day') === 'unit.day' ? 'd' : t('unit.day'));
     }
 
-    /** 進行中的公務船編隊橫幅（護航科考優先） */
+    /** 進行中的公務船編隊橫幅（護航科考優先）＋ 伴航船（非公務船跟著公務船） */
     function formationBannerHtml() {
         const t = typeof i18n !== 'undefined' ? i18n.t.bind(i18n) : k => k;
         const active = (govFormationsData && govFormationsData.active_formations) || [];
-        if (!active.length) return '';
-        return active.slice(0, 3).map((f) => {
+        const companions = (govFormationsData && govFormationsData.active_companions) || [];
+        const companionHtml = companions.slice(0, 3).map((c) => {
+            const dark = c.max_dark_gap_hours > 0
+                ? ' · ' + t('idx.gov_companion_dark', Math.round(c.max_dark_gap_hours))
+                : '';
+            return '<div class="gov-formation sev-high" ' +
+                'onclick="App.focusSuspicious(' + Number(c.last_lat) + ', ' +
+                    Number(c.last_lon) + ')">' +
+                '<span class="gov-formation-title">' + t('idx.gov_companion') + '</span>' +
+                '<span class="gov-formation-desc">' +
+                    escapeHtml(String(c.name || c.mmsi).substring(0, 16)) + ' → ' +
+                    escapeHtml(String(c.anchor_name || c.anchor_mmsi).substring(0, 16)) +
+                    ' · ' + t('idx.gov_companion_desc', c.observations, c.duration_hours) +
+                    dark +
+                '</span>' +
+            '</div>';
+        }).join('');
+        if (!active.length) return companionHtml;
+        return companionHtml + active.slice(0, 3).map((f) => {
             const label = f.escorted_research
                 ? t('idx.gov_formation_escort')
                 : t('idx.gov_formation');
@@ -756,61 +773,6 @@ const App = (function () {
         }
     }
 
-    // 各資料源新鮮度狀態表（data.json 的 data_sources）
-    let dataSources = null;
-
-    /**
-     * Classify a source's freshness: ok / late / stale / unknown.
-     * late = age > 1.5×interval, stale = age > 3×interval.
-     */
-    function sourceStatus(updatedAt, intervalHours) {
-        if (!updatedAt) return { key: 'unknown', ageH: null };
-        const ts = parseTs(updatedAt).getTime();
-        if (isNaN(ts)) return { key: 'unknown', ageH: null };
-        const ageH = (Date.now() - ts) / 3600000;
-        const iv = intervalHours || 24;
-        let key = 'ok';
-        if (ageH > iv * 3) key = 'stale';
-        else if (ageH > iv * 1.5) key = 'late';
-        return { key: key, ageH: ageH };
-    }
-
-    function intervalLabel(h) {
-        const t = (k, v) => typeof i18n !== 'undefined' ? i18n.t(k).replace('{0}', v) : ('' + v);
-        if (h % 24 === 0 && h >= 24) return t('freshness.every_d', h / 24);
-        return t('freshness.every_h', h);
-    }
-
-    /**
-     * Render the per-source data-health table into #dataFreshnessBody.
-     * Computed client-side so status stays accurate long after build time.
-     */
-    function renderDataSources() {
-        const body = document.getElementById('dataFreshnessBody');
-        if (!body) return;
-        const panel = body.closest('.data-health');
-        if (!dataSources || !dataSources.length) {
-            if (panel) panel.style.display = 'none';
-            return;
-        }
-        if (panel) panel.style.display = '';
-        const lang = (typeof i18n !== 'undefined' && i18n.getLang) ? i18n.getLang() : 'zh';
-        const tt = (k) => typeof i18n !== 'undefined' ? i18n.t(k) : k;
-        body.innerHTML = dataSources.map(function (s) {
-            const st = sourceStatus(s.updated_at, s.interval_hours);
-            const name = (lang === 'en' && s.label_en) ? s.label_en : s.label;
-            const fresh = s.updated_at ? formatFreshness(s.updated_at) : { label: tt('common.unknown') };
-            const ago = fresh.label || tt('common.unknown');
-            return '<tr>'
-                + '<td>' + name + '</td>'
-                + '<td>' + ago + '</td>'
-                + '<td>' + intervalLabel(s.interval_hours) + '</td>'
-                + '<td><span class="fresh-badge fresh-' + st.key + '">'
-                + tt('freshness.' + st.key) + '</span></td>'
-                + '</tr>';
-        }).join('');
-    }
-
     /**
      * Load data from JSON
      */
@@ -832,18 +794,14 @@ const App = (function () {
 
             latestData = data;
             lastUpdatedAt = data.updated_at;
-            dataSources = data.data_sources || null;
             refreshFreshness();
-            renderDataSources();
             if (!freshnessTimer) {
                 freshnessTimer = setInterval(function () {
                     refreshFreshness();
-                    renderDataSources();
                     updateBriefAndMetrics();
                 }, 60000);
                 window.addEventListener('langchange', function () {
                     refreshFreshness();
-                    renderDataSources();
                     updateBriefAndMetrics();
                 });
             }
@@ -952,17 +910,20 @@ const App = (function () {
 
             const listEl = document.getElementById('cableFaultList');
             if (listEl && faults.length > 0) {
+                const en = i18n.getLang() === 'en';
                 listEl.innerHTML = faults.map(f => {
+                    const alt = (en && f.alt_route_en) || f.alt_route;
                     const repairInfo = f.estimated_repair
                         ? '<br><span class="cable-fault-repair">⏱ ' + t('cable.est_repair') + ' ' + f.estimated_repair + '</span>'
                         : '';
-                    const altInfo = f.alt_route
-                        ? '<br><span class="cable-fault-alt">↔ ' + f.alt_route + '</span>'
+                    const altInfo = alt
+                        ? '<br><span class="cable-fault-alt">↔ ' + alt + '</span>'
                         : '';
                     return '<div class="cable-fault-row">' +
                         '<span class="cable-fault-name">⚠ ' + f.segment + '</span> ' +
-                        '<span style="opacity:0.7">' + (f.name_zh || '') + '</span><br>' +
-                        '<span class="cable-fault-meta">' + f.fault_date + ' | ' + (f.location_zh || '') + '</span>' +
+                        '<span style="opacity:0.7">' + ((en ? f.name_en : f.name_zh) || f.name_zh || '') + '</span><br>' +
+                        '<span class="cable-fault-meta">' + f.fault_date + ' | ' +
+                        ((en && f.description_en) || f.location_zh || '') + '</span>' +
                         repairInfo + altInfo +
                         '</div>';
                 }).join('');

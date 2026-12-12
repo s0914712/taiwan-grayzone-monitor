@@ -211,117 +211,23 @@
             <nav class="header-nav" aria-label="主要導覽 Primary">
                 <a href="index.html" class="active" data-i18n="nav.grayzone">灰色地帶監測</a>
                 <a href="dark-vessels.html" data-i18n="nav.dark_vessels">暗船偵測</a>
+                <a href="sar-ais-match.html"><span class="lang-zh-only">SAR×AIS 比對</span><span class="lang-en-only">SAR×AIS Match</span></a>
+                <a href="ship-transfers.html" data-i18n="nav.transfers">旁靠偵測</a>
+                <a href="identity-history.html" data-i18n="nav.identity">身分追蹤</a>
+                <a href="cn-fishing-animation.html" data-i18n="nav.cn_fishing">大陸漁船</a>
                 <a href="statistics.html" data-i18n="nav.statistics">統計分析</a>
+                <a href="weekly-report.html"><span class="lang-zh-only">週報</span><span class="lang-en-only">Weekly</span></a>
                 <a href="ais-animation.html" data-i18n="nav.animation">軌跡動畫</a>
-                <details class="nav-more">
-                    <summary><span class="lang-zh-only">更多</span><span class="lang-en-only">More</span> ▾</summary>
-                    <div class="nav-more-menu">
-                        <a href="network-traffic.html"><span class="lang-zh-only">網路流量</span><span class="lang-en-only">Network Traffic</span></a>
-                        <a href="sar-ais-match.html"><span class="lang-zh-only">SAR×AIS 比對</span><span class="lang-en-only">SAR×AIS Match</span></a>
-                        <a href="cn-fishing-animation.html" data-i18n="nav.cn_fishing">大陸漁船</a>
-                        <a href="ship-transfers.html" data-i18n="nav.transfers">旁靠偵測</a>
-                        <a href="identity-history.html" data-i18n="nav.identity">身分追蹤</a>
-                        <a href="research-submarine-cable-legal.html" data-i18n="nav.research">研究報告</a>
-                        <a href="blog.html" data-i18n="nav.blog">深度文章</a>
-                        <a href="intro.html"><span class="lang-zh-only">關於本站</span><span class="lang-en-only">About</span></a>
-                    </div>
-                </details>
+                <a href="network-traffic.html"><span class="lang-zh-only">網路流量</span><span class="lang-en-only">Network Traffic</span></a>
+                <a href="blog.html" data-i18n="nav.blog">深度文章</a>
+                <a href="research-submarine-cable-legal.html" data-i18n="nav.research">研究報告</a>
+                <a href="intro.html"><span class="lang-zh-only">關於本站</span><span class="lang-en-only">About</span></a>
             </nav>
             <div class="header-info">
                 <button id="langToggle" onclick="i18n.toggle()" aria-label="切換語言 / Switch language" style="font-size:13px;color:var(--accent-cyan);background:var(--bg-card);border:1px solid var(--accent-cyan);border-radius:4px;padding:3px 8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-weight:600">EN</button>
                 <div class="data-status" id="dataStatus" data-i18n="common.loading">⏳ 載入中...</div>
             </div>
         </header>
-
-        <!-- 今日態勢 — one-line situation brief (desktop). Populated by app.js -->
-        <section class="today-brief" aria-labelledby="briefTitle">
-            <div class="brief-main">
-                <div class="brief-heading">
-                    <h2 id="briefTitle" data-i18n="brief.title">今日態勢</h2>
-                    <span class="brief-badge" id="briefBadge" data-i18n="brief.level_loading">● 判定中</span>
-                </div>
-                <p class="brief-summary" id="briefSummary" data-i18n="brief.loading">彙整海纜狀態與可疑船舶資料中…</p>
-            </div>
-            <span class="brief-updated" id="briefUpdated"></span>
-        </section>
-
-        <!-- 今日關鍵指標 — 4 tiles. Hover (or click to pin) slides the matching
-             detail panel out below the row. Values populated by app.js. -->
-        <section class="metrics-row" aria-label="今日關鍵指標 Key metrics">
-            <button type="button" class="metric-card" data-panel="cable" aria-expanded="false" aria-controls="panel-cable">
-                <span class="metric-label" data-i18n="metric.cable">海纜狀況</span>
-                <span class="metric-value" id="metricCable">--</span>
-                <span class="metric-sub" id="metricCableSub"></span>
-                <span class="metric-chevron" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="metric-card" data-panel="suspicious" aria-expanded="false" aria-controls="panel-suspicious">
-                <span class="metric-label" data-i18n="metric.suspicious">可疑船舶</span>
-                <span class="metric-value alert" id="metricSuspicious">--</span>
-                <span class="metric-sub" id="metricSuspiciousSub"></span>
-                <span class="metric-chevron" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="metric-card" data-panel="gov" aria-expanded="false" aria-controls="panel-gov">
-                <span class="metric-label" data-i18n="metric.gov">中國公務／科研船</span>
-                <span class="metric-value" id="metricGov">--</span>
-                <span class="metric-sub" id="metricGovSub"></span>
-                <span class="metric-chevron" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="metric-card" data-panel="dark" aria-expanded="false" aria-controls="panel-dark">
-                <span class="metric-label" data-i18n="metric.dark">SAR 暗船</span>
-                <span class="metric-value" id="metricDark">--</span>
-                <span class="metric-sub" id="metricDarkSub"></span>
-                <span class="metric-chevron" aria-hidden="true"></span>
-            </button>
-        </section>
-
-        <!-- Detail panels — the old right-hand sidebar, merged into the tiles above.
-             One open at a time; ids are unchanged so app.js keeps filling them. -->
-        <div class="metric-panels" id="metricPanels">
-            <section class="metric-panel" id="panel-cable" role="region" aria-hidden="true" aria-label="海纜狀態 Cable status">
-                <div class="metric-panel-inner">
-                    <div class="metric-panel-body" id="cableStatusSection">
-                        <div class="section-title" data-i18n="cable.status_title">🔌 海纜狀態</div>
-                        <div class="cable-status-summary" id="cableStatusSummary"></div>
-                        <div class="cable-fault-list" id="cableFaultList"></div>
-                        <div class="panel-source">
-                            <a href="https://moda.gov.tw/major-policies/subseacable/fault/1749" target="_blank" rel="noopener" data-i18n="cable.source_link">資料來源：數位發展部</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="metric-panel" id="panel-suspicious" role="region" aria-hidden="true" aria-label="可疑船隻 Suspicious vessels">
-                <div class="metric-panel-inner">
-                    <div class="metric-panel-body">
-                        <div class="section-title"><span data-i18n="idx.suspicious_title">🔍 可疑船隻（海纜威脅偵測）</span><span class="section-count" id="suspiciousCount">0</span></div>
-                        <div class="suspicious-list" id="suspiciousList">
-                            <div class="panel-empty" data-i18n="idx.suspicious_wait">累積觀測資料中...</div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="metric-panel" id="panel-gov" role="region" aria-hidden="true" aria-label="中國公務／科研船 China gov / research vessels">
-                <div class="metric-panel-inner">
-                    <div class="metric-panel-body" id="govVesselSection">
-                        <div class="section-title" data-i18n="idx.gov_title">🛡️ 中國公務／科研船追蹤</div>
-                        <div class="suspicious-list" id="govVesselList"></div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="metric-panel" id="panel-dark" role="region" aria-hidden="true" aria-label="SAR 暗船 SAR dark vessels">
-                <div class="metric-panel-inner">
-                    <div class="metric-panel-body">
-                        <div class="section-title" data-i18n="panel.dark_title">🛰️ SAR×AIS 比對結果</div>
-                        <div class="dark-funnel" id="darkFunnel"></div>
-                        <div class="panel-source">
-                            <a href="dark-vessels.html" data-i18n="dark.view_page">查看暗船偵測頁 →</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </div>
 
         <div class="main-grid">
         <section class="map-pane" aria-labelledby="mapPaneTitle">
@@ -337,8 +243,8 @@
             <div id="map"></div>
 
             <div class="route-search" role="search">
-                <input type="text" id="mmsiSearchInput" placeholder="MMSI 查詢航跡..." aria-label="MMSI 查詢航跡 / Search vessel route by MMSI" maxlength="9" inputmode="numeric" pattern="[0-9]*">
-                <button onclick="MapModule.searchVesselRoute()" aria-label="查詢航跡 / Search route">查詢</button>
+                <input type="text" id="mmsiSearchInput" placeholder="MMSI 查詢航跡..." data-i18n-placeholder="app.mmsi_search_ph" aria-label="MMSI 查詢航跡 / Search vessel route by MMSI" maxlength="9" inputmode="numeric" pattern="[0-9]*">
+                <button onclick="MapModule.searchVesselRoute()" aria-label="查詢航跡 / Search route" data-i18n="app.search">查詢</button>
             </div>
 
             <div class="layer-toggles" id="layerToggles">
@@ -403,48 +309,106 @@
                 資料更新時間: --
             </div>
         </section>
+
+        <!-- 右欄：4 張關鍵指標卡（點/hover 展開明細面板）。桌機專用；
+             ≤900px 由 .metrics-row / .metric-panels 的既有規則隱藏，
+             手機仍走 map-first + bottom sheet。 -->
+        <aside class="metrics-rail" aria-label="今日關鍵指標 Key metrics">
+            <!-- 今日態勢 — situation brief, top of the right rail (desktop). Populated by app.js -->
+            <section class="today-brief" aria-labelledby="briefTitle">
+                <div class="brief-main">
+                    <div class="brief-heading">
+                        <h2 id="briefTitle" data-i18n="brief.title">今日態勢</h2>
+                        <span class="brief-badge" id="briefBadge" data-i18n="brief.level_loading">● 判定中</span>
+                    </div>
+                    <p class="brief-summary" id="briefSummary" data-i18n="brief.loading">彙整海纜狀態與可疑船舶資料中…</p>
+                </div>
+                <span class="brief-updated" id="briefUpdated"></span>
+            </section>
+
+            <!-- 今日關鍵指標 — 4 tiles. Hover (or click to pin) slides the matching
+                 detail panel out below the row. Values populated by app.js. -->
+            <section class="metrics-row">
+                <button type="button" class="metric-card" data-panel="cable" aria-expanded="false" aria-controls="panel-cable">
+                    <span class="metric-label" data-i18n="metric.cable">海纜狀況</span>
+                    <span class="metric-value" id="metricCable">--</span>
+                    <span class="metric-sub" id="metricCableSub"></span>
+                    <span class="metric-chevron" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="metric-card" data-panel="suspicious" aria-expanded="false" aria-controls="panel-suspicious">
+                    <span class="metric-label" data-i18n="metric.suspicious">可疑船舶</span>
+                    <span class="metric-value alert" id="metricSuspicious">--</span>
+                    <span class="metric-sub" id="metricSuspiciousSub"></span>
+                    <span class="metric-chevron" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="metric-card" data-panel="gov" aria-expanded="false" aria-controls="panel-gov">
+                    <span class="metric-label" data-i18n="metric.gov">中國公務／科研船</span>
+                    <span class="metric-value" id="metricGov">--</span>
+                    <span class="metric-sub" id="metricGovSub"></span>
+                    <span class="metric-chevron" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="metric-card" data-panel="dark" aria-expanded="false" aria-controls="panel-dark">
+                    <span class="metric-label" data-i18n="metric.dark">SAR 暗船</span>
+                    <span class="metric-value" id="metricDark">--</span>
+                    <span class="metric-sub" id="metricDarkSub"></span>
+                    <span class="metric-chevron" aria-hidden="true"></span>
+                </button>
+            </section>
+
+            <!-- Detail panels — the old right-hand sidebar, merged into the tiles above.
+                 One open at a time; ids are unchanged so app.js keeps filling them. -->
+            <div class="metric-panels" id="metricPanels">
+                <section class="metric-panel" id="panel-cable" role="region" aria-hidden="true" aria-label="海纜狀態 Cable status">
+                    <div class="metric-panel-inner">
+                        <div class="metric-panel-body" id="cableStatusSection">
+                            <div class="section-title" data-i18n="cable.status_title">🔌 海纜狀態</div>
+                            <div class="cable-status-summary" id="cableStatusSummary"></div>
+                            <div class="cable-fault-list" id="cableFaultList"></div>
+                            <div class="panel-source">
+                                <a href="https://moda.gov.tw/major-policies/subseacable/fault/1749" target="_blank" rel="noopener" data-i18n="cable.source_link">資料來源：數位發展部</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="metric-panel" id="panel-suspicious" role="region" aria-hidden="true" aria-label="可疑船隻 Suspicious vessels">
+                    <div class="metric-panel-inner">
+                        <div class="metric-panel-body">
+                            <div class="section-title"><span data-i18n="idx.suspicious_title">🔍 可疑船隻（海纜威脅偵測）</span><span class="section-count" id="suspiciousCount">0</span></div>
+                            <div class="suspicious-list" id="suspiciousList">
+                                <div class="panel-empty" data-i18n="idx.suspicious_wait">累積觀測資料中...</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="metric-panel" id="panel-gov" role="region" aria-hidden="true" aria-label="中國公務／科研船 China gov / research vessels">
+                    <div class="metric-panel-inner">
+                        <div class="metric-panel-body" id="govVesselSection">
+                            <div class="section-title" data-i18n="idx.gov_title">🛡️ 中國公務／科研船追蹤</div>
+                            <div class="suspicious-list" id="govVesselList"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="metric-panel" id="panel-dark" role="region" aria-hidden="true" aria-label="SAR 暗船 SAR dark vessels">
+                    <div class="metric-panel-inner">
+                        <div class="metric-panel-body">
+                            <div class="section-title" data-i18n="panel.dark_title">🛰️ SAR×AIS 比對結果</div>
+                            <div class="dark-funnel" id="darkFunnel"></div>
+                            <div class="panel-source">
+                                <a href="dark-vessels.html" data-i18n="dark.view_page">查看暗船偵測頁 →</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </aside>
         </div>
     </div>
 
-    <!-- AI / GEO summary — visible, quotable abstract for answer engines -->
-    <section class="ai-summary" aria-label="頁面摘要 Page summary">
-        <h2 class="lang-zh-only">本頁重點</h2>
-        <h2 class="lang-en-only">What this page shows</h2>
-        <p class="lang-zh-only">
-            本站整合 AIS 船位、SAR 衛星暗船偵測、可疑船隻評分、旁靠（船對船轉運）偵測與海底電纜狀態，
-            用於觀察台灣周邊海域（約 20–28°N、112–128°E）的灰色地帶活動。可疑分數是風險排序，並非法律認定。
-        </p>
-        <p class="lang-en-only">
-            This dashboard monitors maritime gray-zone activity around Taiwan (roughly 20–28°N, 112–128°E)
-            by combining AIS vessel positions, SAR satellite dark-vessel detections, suspicious-vessel
-            scoring, ship-to-ship transfer detection, and submarine-cable status. Threat scores are a
-            risk ranking, not a legal determination.
-        </p>
-        <ul>
-            <li class="lang-zh-only">AIS 船位每 2 小時更新；SAR 暗船分析每 12 小時更新。</li>
-            <li class="lang-en-only">AIS vessel positions update every 2 hours; SAR dark-vessel analysis every 12 hours.</li>
-            <li class="lang-zh-only">方法論參考 CSIS「Signals in the Swarm」報告。</li>
-            <li class="lang-en-only">Methodology references the CSIS "Signals in the Swarm" report.</li>
-            <li class="lang-zh-only">開源（MIT 授權），資料與評分邏輯皆公開於 GitHub。</li>
-            <li class="lang-en-only">Open-source (MIT); data and scoring logic are public on GitHub.</li>
-        </ul>
-    </section>
-
-    <!-- Data freshness / health (populated by app.js from data.json data_sources) -->
-    <section class="data-health" aria-label="資料健康 Data health">
-        <h2 data-i18n="freshness.title">🩺 資料健康</h2>
-        <table class="freshness-table">
-            <thead>
-                <tr>
-                    <th data-i18n="freshness.source">資料源</th>
-                    <th data-i18n="freshness.updated">最新更新</th>
-                    <th data-i18n="freshness.interval">預期頻率</th>
-                    <th data-i18n="freshness.status">狀態</th>
-                </tr>
-            </thead>
-            <tbody id="dataFreshnessBody"></tbody>
-        </table>
-    </section>
+    <!-- 首頁刻意不放「本頁重點」摘要與「資料健康」狀態表 — 互動地圖才是主角。
+         GEO 摘要留在各子頁；管線新鮮度仍寫在 data.json 的 data_sources（無 UI 消費者）。 -->
 
     <!-- Project background moved to intro.html; keep a one-line pointer -->
     <section class="about-teaser">

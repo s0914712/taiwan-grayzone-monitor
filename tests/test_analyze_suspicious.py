@@ -699,3 +699,288 @@ def test_vessel_type_falls_back_to_track_when_profile_empty():
         p['name'] = 'MINDONGYU63179'
     result = asus.classify_vessel({'mmsi': '412446718'}, track)
     assert result['survey_pattern'] is False
+
+
+# =========================================================================
+# 徘徊事件擷取（loiter_events / loiter_avg_speed_kn — 週報彙整來源）
+# =========================================================================
+
+def _dt(day, hour):
+    from datetime import datetime, timezone
+    return datetime(2026, 7, day, hour, 0, tzinfo=timezone.utc)
+
+
+def test_split_loiter_runs_breaks_on_gap():
+    """相鄰點間隔 > LOITER_MAX_GAP_HOURS 即斷開為兩個 run。"""
+    pts = [(_dt(1, 0), 22.8, 120.27, 2.0),
+           (_dt(1, 2), 22.8, 120.27, 2.0),
+           (_dt(1, 12), 22.8, 120.27, 2.0),   # gap 10h > 4h
+           (_dt(1, 14), 22.8, 120.27, 2.0)]
+    runs = asus.split_loiter_runs(pts)
+    assert len(runs) == 2
+    assert [len(r) for r in runs] == [2, 2]
+
+
+def test_split_loiter_runs_sorts_unordered_input():
+    pts = [(_dt(1, 4), 22.8, 120.27, 2.0),
+           (_dt(1, 0), 22.8, 120.27, 2.0),
+           (_dt(1, 2), 22.8, 120.27, 2.0)]
+    runs = asus.split_loiter_runs(pts)
+    assert len(runs) == 1
+    assert [p[0].hour for p in runs[0]] == [0, 2, 4]
+
+
+def test_build_loiter_events_min_hours_and_speeds():
+    """只收 ≥3h 的 run；avg/min speed 正確；<3h 的 run 不出事件。"""
+    long_run = [(_dt(1, h), 22.8 + h * 0.001, 120.27, s)
+                for h, s in [(0, 1.0), (2, 2.0), (4, 3.0)]]  # 跨度 4h
+    short_run = [(_dt(2, 0), 23.5, 121.0, 2.0),
+                 (_dt(2, 2), 23.5, 121.0, 2.0)]              # 跨度 2h
+    events = asus.build_loiter_events([long_run, short_run])
+    assert len(events) == 1
+    ev = events[0]
+    assert ev['hours'] == 4.0
+    assert ev['avg_speed_kn'] == 2.0
+    assert ev['min_speed_kn'] == 1.0
+    assert ev['points'] == 3
+    assert abs(ev['center_lat'] - 22.802) < 1e-6
+    assert ev['start'].startswith('2026-07-01T00')
+
+
+def test_build_loiter_events_cap_and_order():
+    """事件依時數降冪、cap 5。"""
+    runs = []
+    for i in range(7):
+        span = 3 + i  # 3..9 小時
+        runs.append([(_dt(1 + i, 0), 22.8, 120.27, 2.0),
+                     (_dt(1 + i, span), 22.8, 120.27, 2.0)])
+    events = asus.build_loiter_events(runs)
+    assert len(events) == 5
+    assert [e['hours'] for e in events] == [9.0, 8.0, 7.0, 6.0, 5.0]
+
+
+def test_cable_proximity_emits_loiter_events():
+    """check_cable_proximity 現在輸出事件與均速，且與 loiter_slow_hours 一致。"""
+    pts = _near_cable_track(hours=6, speed=2.0)
+    _, details = asus.check_cable_proximity(pts)
+    assert details['loiter_triggered'] is True
+    assert details['loiter_avg_speed_kn'] == 2.0
+    assert len(details['loiter_events']) == 1
+    ev = details['loiter_events'][0]
+    assert ev['hours'] == details['loiter_slow_hours']
+    assert 22.7 < ev['center_lat'] < 22.9
+
+
+def test_cable_proximity_no_loiter_no_events():
+    """高速過境：無合格徘徊段 → 事件空、均速 None。"""
+    pts = _near_cable_track(hours=6, speed=7.5)
+    _, details = asus.check_cable_proximity(pts)
+    assert details['loiter_events'] == []
+    assert details['loiter_avg_speed_kn'] is None
+
+
+# =========================================================================
+# compact_highrisk_row（highrisk_snapshot.json 的列格式）
+# =========================================================================
+
+def test_compact_highrisk_row_fields():
+    c = {
+        'mmsi': '412345678', 'names': ['SHIP A', 'SHIP B'],
+        'vessel_type': 'cargo', 'risk_score': 11, 'risk_level': 'high',
+        'non_top10_flag': True, 'sanctioned': False,
+        'cable_loitering': True, 'offshore_loitering': False,
+        'cable_details': {
+            'loiter_slow_hours': 4.0, 'loiter_avg_speed_kn': 1.8,
+            'cables_nearby': ['a', 'b', 'c', 'd'],
+            'loiter_events': [
+                {'center_lat': 24.1234, 'center_lon': 121.5678,
+                 'hours': 4.0, 'avg_speed_kn': 1.8,
+                 'start': '2026-07-01T00:00:00+00:00'}]},
+        'offshore_loiter_details': {'loiter_days': 0.0},
+        'last_lat': 24.1, 'last_lon': 121.5,
+        'last_seen': '2026-07-01T06:00:00+00:00',
+        'geofence': {'zone': 'eez'},
+    }
+    row = asus.compact_highrisk_row(c)
+    assert row['mmsi'] == '412345678'
+    assert row['name'] == 'SHIP A'
+    assert row['loiter_h'] == 4.0
+    assert row['loiter_kn'] == 1.8
+    assert row['cables'] == ['a', 'b', 'c']          # cap 3
+    assert row['ev'] == [[24.1234, 121.5678, 4.0, 1.8, '2026-07-01']]
+    assert row['zone'] == 'eez'
+
+
+def test_compact_highrisk_row_tolerates_missing_fields():
+    """冷啟動/舊格式：缺 details 不噴例外。"""
+    row = asus.compact_highrisk_row({'mmsi': '9', 'risk_score': 8})
+    assert row['name'] == ''
+    assert row['ev'] == []
+    assert row['loiter_kn'] is None
+    assert row['zone'] is None
+
+
+def test_names_fall_back_to_track_when_profile_empty():
+    """profile 是 Actions 快取備援的，冷啟動時可能空白 —— 船名要退回航跡點，
+    否則整份週報的船名欄全空（船型早已有同樣的 fallback）。"""
+    pts = make_track([(23.8, 122.5)] * 3, speed=4.0, name='TRACK NAME')
+    profile = {'mmsi': '412000099', 'names_seen': [], 'types_seen': ['cargo'],
+               'total_snapshots': 3}
+    result = asus.classify_vessel(profile, pts)
+    assert result['names'] == ['TRACK NAME']
+
+
+def test_profile_names_win_over_track_names():
+    pts = make_track([(23.8, 122.5)] * 3, speed=4.0, name='TRACK NAME')
+    profile = {'mmsi': '412000098', 'names_seen': ['PROFILE NAME'],
+               'types_seen': ['cargo'], 'total_snapshots': 3}
+    result = asus.classify_vessel(profile, pts)
+    assert result['names'] == ['PROFILE NAME']
+
+
+# =========================================================================
+# 伴航船 + 同名分身（2026-08 閩福鼎漁07902 事件）
+# =========================================================================
+
+COMPANION_REC = {
+    'count': 1,
+    'anchors': [{'mmsi': '413701510', 'name': 'XIANG YANG HONG 03',
+                 'category': 'research'}],
+    'max_duration_hours': 93.7, 'max_observations': 16,
+    'max_travel_km': 396.9, 'max_dark_gap_hours': 56.9,
+    'research_anchor': True, 'companion_ids': ['GC-x'],
+}
+
+
+def _fishing_profile(mmsi, name='MINFUDINGYU07902'):
+    return {'mmsi': mmsi, 'names_seen': [name],
+            'types_seen': ['fishing'], 'total_snapshots': 5}
+
+
+def test_companion_scores_unmultiplied_with_dark_bonus():
+    """漁船的 ×0.2 不能把伴航訊號抹掉。"""
+    base = asus.classify_vessel(_fishing_profile('412450186'), [])
+    result = asus.classify_vessel(_fishing_profile('412450186'), [],
+                                  companion_record=COMPANION_REC)
+    assert result['gov_companion'] is True
+    assert (result['risk_score'] - base['risk_score']
+            == asus.GOV_COMPANION_RESEARCH_SCORE + asus.GOV_COMPANION_DARK_SCORE)
+    assert any('伴航' in f for f in result['flags'])
+
+
+def test_companion_without_dark_gap_gets_base_score_only():
+    rec = dict(COMPANION_REC, max_dark_gap_hours=0.0, research_anchor=False)
+    base = asus.classify_vessel(_fishing_profile('412450186'), [])
+    result = asus.classify_vessel(_fishing_profile('412450186'), [],
+                                  companion_record=rec)
+    assert result['risk_score'] - base['risk_score'] == asus.GOV_COMPANION_SCORE
+
+
+def test_name_alias_index_normalizes_and_skips_beacons():
+    idx = asus.build_name_alias_index({
+        '412450186': ['MINFUDINGYU07902'],
+        '400449914': ['MIN FU DING YU 07902'],
+        '901498040': ['MINFUDINGYU07902'],          # 漁網信標沿用母船名
+        '412000001': ['ZHONGHUAN'],                 # 無船號，不建索引
+        '412000002': ['ZHONGHUAN'],
+    })
+    assert set(idx) == {'412450186', '400449914'}
+    assert idx['412450186']['aliases'] == [{'mmsi': '400449914', 'invalid': True}]
+    assert idx['400449914']['aliases'] == [{'mmsi': '412450186', 'invalid': False}]
+
+
+def test_invalid_mid_with_valid_alias_is_analyzed_not_excluded():
+    """400 開頭（MID 未指配）原本整艘被排除；與有效船同名 → 照常分析並計分。"""
+    profile = _fishing_profile('400449914', 'MIN FU DING YU 07902')
+    excluded = asus.classify_vessel(profile, [])
+    assert excluded['excluded'] is True
+
+    alias = {'names': ['MINFUDINGYU07902'],
+             'aliases': [{'mmsi': '412450186', 'invalid': False}]}
+    result = asus.classify_vessel(profile, [], alias_record=alias)
+    assert result['excluded'] is False
+    assert [r['id'] for r in result['exclusion_overridden']] == ['mmsi_unassigned_mid']
+    assert result['identity_alias'] is True
+    assert result['risk_score'] >= asus.IDENTITY_ALIAS_SCORE
+
+
+def test_invalid_mid_companion_is_analyzed_not_excluded():
+    profile = _fishing_profile('400449914', 'MIN FU DING YU 07902')
+    result = asus.classify_vessel(profile, [], companion_record=COMPANION_REC)
+    assert result['excluded'] is False
+    assert result['gov_companion'] is True
+
+
+def test_invalid_mid_gov_vessel_is_analyzed_not_excluded():
+    """CHINACOASTGUARD14528 播 MID 400（未指配），在馬祖外活動 —— 公務船本身不得因
+    MMSI 無效就整艘消失。"""
+    profile = _fishing_profile('400014528', 'CHINACOASTGUARD14528')
+    pts = [{'timestamp': '2026-10-24T00:00:00+00:00', 'lat': 26.2, 'lon': 119.8,
+            'speed': 8.0, 'heading': 90.0, 'gov': 'coastguard',
+            'name': 'CHINACOASTGUARD14528'}]
+    assert asus.classify_vessel(profile, [dict(pts[0], gov=None)])['excluded'] is True
+    result = asus.classify_vessel(profile, pts)
+    assert result['excluded'] is False
+    assert [r['id'] for r in result['exclusion_overridden']] == ['mmsi_unassigned_mid']
+
+
+def test_alias_does_not_rescue_beacons():
+    """信標類排除（9 開頭等）不在安全閥範圍內。"""
+    profile = _fishing_profile('901498040', 'MINFUDINGYU07902')
+    alias = {'names': ['MINFUDINGYU07902'],
+             'aliases': [{'mmsi': '412450186', 'invalid': False}]}
+    result = asus.classify_vessel(profile, [], alias_record=alias,
+                                  companion_record=COMPANION_REC)
+    assert result['excluded'] is True
+
+
+def test_valid_side_of_alias_is_flagged_but_not_scored():
+    alias = {'names': ['MINFUDINGYU07902'],
+             'aliases': [{'mmsi': '400449914', 'invalid': True}]}
+    base = asus.classify_vessel(_fishing_profile('412450186'), [])
+    result = asus.classify_vessel(_fishing_profile('412450186'), [],
+                                  alias_record=alias)
+    assert result['identity_alias'] is False
+    assert result['name_aliases'] == alias['aliases']
+    assert result['risk_score'] == base['risk_score']
+
+
+def test_companion_bypasses_taiwan_flag_exclusion():
+    """偽冒 416 的船若在伴航公務船，不能被台灣船排除規則放過。"""
+    profile = _fishing_profile('416999999')
+    assert asus.classify_vessel(profile, [])['excluded'] is True
+    result = asus.classify_vessel(profile, [], companion_record=COMPANION_REC)
+    assert result['excluded'] is False
+
+
+def test_flags_en_aligned_and_english_only():
+    """英文介面讀 flags_en：每一筆 flags 都要有對應英文，且英文不得夾中文。"""
+    import re
+    profile = {'mmsi': '572000001',
+               'names_seen': ['SHIP A', 'SHIP B', 'SHIP C'],
+               'types_seen': ['cargo', 'tanker'], 'total_snapshots': 5,
+               'last_seen_timestamps': ['2026-10-01T00:00:00+00:00',
+                                        '2026-10-03T00:00:00+00:00']}
+    result = asus.classify_vessel(
+        profile, [],
+        identity_events=[{'changes': [{'field': 'name', 'old': 'A', 'new': 'B'}]}],
+        sanctions_match={'source': 'blacklist', 'programs': ['OFAC'],
+                         'flag': 'Panama', 'name': 'OTHER NAME', 'matched_by': 'imo'},
+        formation_record={'count': 2, 'max_duration_hours': 7.5,
+                          'escorted_research': True},
+        companion_record=COMPANION_REC,
+        alias_record={'names': ['SHIPA01'],
+                      'aliases': [{'mmsi': '400000001', 'invalid': True}]},
+        sts_record={'count': 3, 'suspicious': True})
+    assert len(result['flags']) >= 8
+    assert len(result['flags_en']) == len(result['flags'])
+    for f in result['flags_en']:
+        assert not re.search(r'[一-鿿＀-￯]', f), f
+
+    excluded = asus.classify_vessel({'mmsi': '900000001', 'names_seen': ['BUOY 1']}, [])
+    assert excluded['flags_en'] and excluded['flags_en'][0].startswith('Excluded:')
+
+
+def test_cable_display_name_uses_committed_names():
+    assert 'TPKM3' in asus.cable_display_name('taiwan-penghu-kinmen-matsu-no-3-tpkm3')
+    assert asus.cable_display_name('unknown-cable-x') == 'Unknown Cable X'

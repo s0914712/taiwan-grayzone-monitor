@@ -16,6 +16,7 @@ from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 
 from io_utils import atomic_write_json, load_json
+from trajectory_core import compact_rt
 
 # 船隻 profile 保留天數：最近 N 天未再出現即剔除，避免檔案無限成長
 VESSEL_PROFILE_RETENTION_DAYS = 90
@@ -57,6 +58,11 @@ AIS_TRACK_MAX_ENTRIES = 168
 AIS_TRACK_ANIMATION_DAYS = 7
 # 商船軌跡歷史：同 28 天
 AIS_TRACK_COMMERCIAL_MAX_ENTRIES = 336
+# 筆數上限之外再加時間上限：只靠筆數時，AIS 斷線期間（例：09-07→09-17 零筆）
+# 不會新增 entry，舊 entry 就一直留著 —— tier-2 曾留到 39 天前的資料，
+# 一段 8 月的海纜徘徊因此連續 20 天把同一艘船推上 LINE 日報。
+AIS_TRACK_MAX_DAYS = 14
+AIS_TRACK_COMMERCIAL_MAX_DAYS = 28
 
 MPB_URL = "https://mpbais.motcmpb.gov.tw/aismpb/tools/geojsonais.ashx"
 MPB_HEADERS = {
@@ -172,8 +178,36 @@ def is_cn_fishing_vessel(name):
 # 從環境變數 POOL 或 PROXY_LIST 讀取代理清單
 # 格式: 每行一筆 host:port:user:pass（POOL 用換行分隔，PROXY_LIST 用逗號分隔）
 
-# 嘗試連線的代理數量上限
-MAX_PROXY_ATTEMPTS = 10
+# 代理 scheme —— 這一行決定 AIS 端點會不會被代理商擋掉：
+#   socks5h  DNS 由「代理端」解析，SOCKS CONNECT 送出的是**主機名**
+#            （mpbais.motcmpb.gov.tw）
+#   socks5   DNS 由「本機」先解析，代理只看得到一個**IP**
+# 2026-09 AIS 連續十天抓不到（ais_snapshot 停在 09-07），代理商 Byteful 客服
+# 回覆：「This looks to be as you are accessing it via the IP address rather
+# than the hostname」—— 也就是他們的黑/白名單是比對主機名，requests 預設的
+# socks5:// 先在本機解析成 IP，名單比不到就落進黑名單。因此主要方案固定用
+# socks5h，socks5 只留作後備（少數代理不支援 domain ATYP 時才用得上）。
+# 可用環境變數 PROXY_SCHEME 覆寫（逗號分隔，依序嘗試）以便臨時驗證。
+PROXY_SCHEMES = ('socks5h', 'socks5')
+
+# 總嘗試次數上限。兩種 scheme **交錯**進行（見 build_proxy_attempts），所以
+# 12 次 = 6 個代理 × 2 種 scheme。
+#
+# 為什麼不再是「先掃完主要 scheme 再退回後備」：2026-09-17 15:0x 的那輪，前 30 次
+# socks5h 全部 0x05（代理端解析不出主機名），第 31 次 socks5 一次就成功、抓回
+# 6840 筆。分段式讓當下唯一能通的路排在最後順位，前面 30 次全是白費的 3 分鐘；
+# 若當時 fallback 只剩 1 次，整輪就會直接失敗。兩種 scheme 誰能通會隨代理商的
+# 規則與 DNS 狀態變動，所以不要賭順序，交錯試。
+MAX_PROXY_ATTEMPTS = 16
+
+# 代理端 DNS 解析失敗的 REP code。Byteful 對解析不出的主機名回 0x04（2026-11
+# 實測，連不存在的網域也是 0x04）或 0x05（2026-09 實測）。這是代理商**全網**的
+# resolver 狀態，不是單一出口的問題 —— 2026-11-30 proxy-diagnose 三個出口的
+# socks5h 全部 0x04，同一輪 socks5（IP 形式）卻有兩個出口回 200、3.4MB。
+# 所以 socks5h 第一次撞到這個碼，本輪剩下的嘗試就全部留給其他 scheme。
+# 反之 IP 形式的 0x02 是**逐出口**不同（同一輪 8386 擋、8502/8769 通），
+# 不能據此停用 socks5，只能多換幾個出口。
+PROXY_RESOLVER_FAILURE_RE = re.compile(r'\b0x0[45]\b')
 
 
 def _parse_proxy_line(line):
@@ -208,6 +242,145 @@ def get_proxy_list():
     print("  ❌ 未設定 POOL 或 PROXY_LIST 環境變數 — 無法透過代理擷取 AIS。"
           "請設定 secrets.POOL（每行一筆 host:port:user:pass）")
     return []
+
+
+def get_proxy_schemes():
+    """代理 scheme 順序；PROXY_SCHEME 環境變數可覆寫（逗號分隔）。"""
+    override = os.environ.get('PROXY_SCHEME', '').strip()
+    if override:
+        schemes = tuple(x.strip() for x in override.split(',') if x.strip())
+        if schemes:
+            return schemes
+    return PROXY_SCHEMES
+
+
+def build_proxy_url(proxy, scheme='socks5h'):
+    """組出 requests 用的代理 URL。scheme 決定 DNS 在哪一端解析。"""
+    return f"{scheme}://{proxy['user']}:{proxy['pass']}@{proxy['host']}:{proxy['port']}"
+
+
+def iter_proxy_attempts(proxy_list, schemes=PROXY_SCHEMES,
+                        max_attempts=MAX_PROXY_ATTEMPTS, dead_schemes=None):
+    """逐一產生 (proxy, scheme)：每個代理把所有 scheme 都試過才換下一個。
+
+    交錯（而非先掃完一種 scheme 再退回另一種）的理由見 MAX_PROXY_ATTEMPTS 的
+    註解——分段式會把當下唯一能通的 scheme 排到最後順位。
+
+    dead_schemes 是呼叫端在迴圈中途可以加入的 set（見
+    is_proxy_resolver_failure）：被停用的 scheme 之後不再產生，省下的次數
+    全部讓給還活著的 scheme。總次數仍以 max_attempts 為界。
+    """
+    if not proxy_list or not schemes:
+        return
+    dead = dead_schemes if dead_schemes is not None else set()
+    made = 0
+    for proxy in proxy_list:
+        for scheme in schemes:
+            if scheme in dead:
+                continue
+            yield proxy, scheme
+            made += 1
+            if made >= max_attempts:
+                return
+
+
+def build_proxy_attempts(proxy_list, schemes=PROXY_SCHEMES,
+                         max_attempts=MAX_PROXY_ATTEMPTS):
+    """iter_proxy_attempts 的靜態版（沒有中途停用 scheme）。"""
+    return list(iter_proxy_attempts(proxy_list, schemes, max_attempts))
+
+
+def is_proxy_resolver_failure(scheme, error_text):
+    """socks5h 的失敗是不是代理端 DNS 解析不出來（→ 本輪停用 socks5h）。"""
+    return scheme == 'socks5h' and bool(
+        PROXY_RESOLVER_FAILURE_RE.search(error_text or ''))
+
+
+def fetch_via_proxies(proxy_list, schemes, url=None, headers=None,
+                      max_attempts=MAX_PROXY_ATTEMPTS, get=None, on_success=None):
+    """透過代理池抓 url。回傳 (resp, json, 嘗試次數, 最後錯誤, 停用的 scheme)。
+
+    成功時最後錯誤為 None；全部失敗時 resp/json 為 None。get 可注入（測試用）；
+    on_success(proxy, scheme) 在成功時呼叫一次（用來記住這次通的出口）。
+    """
+    get = get or requests.get
+    url = url or MPB_URL
+    headers = headers if headers is not None else MPB_HEADERS
+    dead = set()
+    made = 0
+    last_error = None
+    for p, scheme in iter_proxy_attempts(proxy_list, schemes, max_attempts, dead):
+        made += 1
+        proxy_url = build_proxy_url(p, scheme)
+        try:
+            print(f"  🔄 嘗試代理 #{made} (port {p['port']}, {scheme})...")
+            resp = get(url, headers=headers,
+                       proxies={"http": proxy_url, "https": proxy_url},
+                       timeout=60, verify=False)
+            resp.raise_for_status()
+            data = resp.json()
+            print(f"  ✅ 代理連線成功 (port {p['port']}, {scheme})")
+            if on_success:
+                try:
+                    on_success(p, scheme)
+                except Exception as e:  # 記不住偏好不該讓已抓到的資料作廢
+                    print(f"  ⚠️ 無法記錄成功的出口：{e}")
+            return resp, data, made, None, dead
+        except (requests.RequestException, ValueError) as e:
+            last_error = str(e)
+            print(f"  ❌ 代理 #{made} ({scheme}) 失敗: {last_error}")
+            alive = [s for s in schemes if s not in dead and s != scheme]
+            if alive and is_proxy_resolver_failure(scheme, last_error):
+                dead.add(scheme)
+                print(f"  ⏭️  {scheme} 代理端解析不出主機名（全網狀態，非單一出口）"
+                      f"→ 本輪剩餘嘗試全改用 {', '.join(alive)}")
+    return None, None, made, last_error, dead
+
+
+# --- 優先使用上次成功的出口 ---
+# Byteful 住宅代理的每個 port 對應一個出口；哪些出口通航港局會隨時間變（11-30 通的
+# 8502，12-02 就 0x04）。所以不釘死某個 port，而是「上次成功的 port + scheme 排第一，
+# 失敗就照常輪替」：它還通就一次成功，不通也只多花一次嘗試。
+# 檔案只記 port 與 scheme —— repo 與 Actions log 都是公開的，代理 host／帳密不落地。
+# PROXY_PREFER_PORT 環境變數可手動指定（覆寫檔案）。
+PROXY_PREFERENCE_FILE = os.path.join(DATA_DIR, 'proxy_preference.json')
+
+
+def load_proxy_preference(path=None):
+    """回傳 {'port': int, 'scheme': str|None} 或 None。"""
+    override = os.environ.get('PROXY_PREFER_PORT', '').strip()
+    if override.isdigit():
+        return {'port': int(override), 'scheme': None}
+    pref = load_json(path or PROXY_PREFERENCE_FILE, default=None)
+    if isinstance(pref, dict) and isinstance(pref.get('port'), int):
+        scheme = pref.get('scheme')
+        return {'port': pref['port'],
+                'scheme': scheme if scheme in ('socks5', 'socks5h') else None}
+    return None
+
+
+def apply_proxy_preference(proxy_list, schemes, pref):
+    """把偏好的 port 移到最前面、偏好的 scheme 排第一。不改其他順序，回傳新的 (list, tuple)。"""
+    if not pref:
+        return list(proxy_list), tuple(schemes)
+    preferred = [p for p in proxy_list if p.get('port') == pref['port']]
+    rest = [p for p in proxy_list if p.get('port') != pref['port']]
+    scheme = pref.get('scheme')
+    if scheme in schemes:
+        schemes = (scheme,) + tuple(s for s in schemes if s != scheme)
+    return preferred + rest, tuple(schemes)
+
+
+def save_proxy_preference(proxy, scheme, path=None, now=None):
+    """記住這次成功的 port/scheme；跟上次相同就不寫（避免每輪都產生 git diff）。"""
+    path = path or PROXY_PREFERENCE_FILE
+    old = load_json(path, default=None)
+    if isinstance(old, dict) and old.get('port') == proxy['port'] and old.get('scheme') == scheme:
+        return False
+    now = now or datetime.now(timezone.utc)
+    atomic_write_json(path, {'port': proxy['port'], 'scheme': scheme,
+                             'since': now.isoformat(timespec='seconds')})
+    return True
 
 
 # --- LNG / 天然氣船偵測 ---
@@ -266,6 +439,46 @@ KNOWN_GOV_MMSI = {
     '413875010': 'coastguard',  # 海警1401 — 2026-07-11 廣播 CHINACOASTGUARD1401
     '413875052': 'coastguard',  # 海警2102 — 廣播 CHINACOASTGUARD2102
     '413875186': 'coastguard',  # 海警13601 — 廣播 CHINACOASTGUARD13601
+    # 以下 2026-12-04 SeaVision（AIS 船種 55 執法＋船名 COASTGUARD 檢索）逐艘比對船名廣播：
+    '412023518': 'coastguard',  # 海警23518 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23518
+    '412528615': 'coastguard',  # 海警21614 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21614
+    '413023515': 'coastguard',  # 海警23515 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23515
+    '413875033': 'coastguard',  # 海警2301 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD2301
+    '413875036': 'coastguard',  # 海警2304 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD2304
+    '413875054': 'coastguard',  # 海警2504 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD2504
+    '413875308': 'coastguard',  # 海警14531 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD14531
+    '413875341': 'coastguard',  # 海警3502 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD3502
+    '413875348': 'coastguard',  # 海警3101 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD3101
+    '413875373': 'coastguard',  # 海警4303 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD4303
+    '413875374': 'coastguard',  # 海警4304 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD4304
+    '413875404': 'coastguard',  # 海警5204 — 2026-12-04 SeaVision 廣播 CHINA COASTGUARD5204
+    '413875411': 'coastguard',  # 海警5901 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD5901
+    '413875429': 'coastguard',  # 海警21579 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21579
+    '413875432': 'coastguard',  # 海警21584 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21584
+    '413875435': 'coastguard',  # 海警21587 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21587
+    '413875551': 'coastguard',  # 海警21506 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21506
+    '413875553': 'coastguard',  # 海警21508 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21508
+    '413875561': 'coastguard',  # 海警21516 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21516
+    '413875569': 'coastguard',  # 海警21524 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21524
+    '413875582': 'coastguard',  # 海警21537 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21537
+    '413875583': 'coastguard',  # 海警21538 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21538
+    '413875591': 'coastguard',  # 海警21546 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21546
+    '413875610': 'coastguard',  # 海警21606 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21606
+    '413875612': 'coastguard',  # 海警21608 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21608
+    '413875617': 'coastguard',  # 海警613 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD613
+    '413875618': 'coastguard',  # 海警614 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD614
+    '413875624': 'coastguard',  # 海警21559 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21559
+    '413875626': 'coastguard',  # 海警21561 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21561
+    '413875627': 'coastguard',  # 海警21562 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21562
+    '413875631': 'coastguard',  # 海警21567 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21567
+    '413875632': 'coastguard',  # 海警21568 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21568
+    '413875636': 'coastguard',  # 海警21572 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21572
+    '413875637': 'coastguard',  # 海警21573 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD21573
+    '413875679': 'coastguard',  # 海警22515 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD22515
+    '413875699': 'coastguard',  # 海警23512 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23512
+    '413875711': 'coastguard',  # 海警23602 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23602
+    '413875742': 'coastguard',  # 海警31519 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD31519
+    '413875743': 'coastguard',  # 海警23517 — 2026-12-04 SeaVision 廣播 CHINACOASTGUARD23517
 }
 
 # 純數字船名（3-5 位，如「1401」）＋中國 MID → 公務船「候選」旗標。
@@ -273,6 +486,19 @@ KNOWN_GOV_MMSI = {
 # （例：MINXIAYU01401 閩夏漁01401 是漁船），必須是「整個船名就是數字」才算。
 _PURE_DIGIT_NAME_RE = re.compile(r'^\d{3,5}$')
 _CN_MIDS = ('412', '413', '414')
+
+# 「HAI JING」單獨出現時也是台灣常見船名「海景」的拼音（實測 MID 416、花蓮外海的
+# HAI JING）。台灣 MID 的船只有在明確寫出 COAST GUARD／CCG／海警 時才算海警。
+_CCG_EXPLICIT_RE = re.compile(r'COAST\s*GUARD|\bCCG\d*\b|海警|CHINA\s*COAST', re.I)
+
+# 地方海上執法船（漁政／海監／交通執法／公安）與 AIS 船種 35（軍事行動）、55（執法）。
+# 不屬於上面四個子類別，也不會被船名漁船規則或商船分層收進航跡 —— 實測快照裡
+# 中国海监8027（金門外）、CMS8001（馬祖外）、中国渔政 33411 等每輪都在，卻從未累積航跡。
+# 只標候選旗標、保留 tier-1，不自動歸類。HAI JIAN(?!G) 避開 HAI JIANG（海江）。
+_ENFORCEMENT_NAME_RE = re.compile(
+    r'HAI\s*JIAN(?!G)|YU\s*ZHENG|ZHI\s*FA|GONG\s*AN\b|\bCMS\s*\d|'
+    r'海监|海監|渔政|漁政|执法|執法|公安', re.I)
+_ENFORCEMENT_TYPE_CODES = (35, 55)
 
 
 def classify_gov_vessel(name, mmsi=None):
@@ -283,18 +509,27 @@ def classify_gov_vessel(name, mmsi=None):
     if name:
         for category, pat in _GOV_VESSEL_PATTERNS:
             if pat.search(name):
+                if (category == 'coastguard' and str(mmsi or '').startswith('416')
+                        and not _CCG_EXPLICIT_RE.search(name)):
+                    continue
                 return category
     if mmsi:
         return KNOWN_GOV_MMSI.get(str(mmsi))
     return None
 
 
-def is_gov_candidate(name, mmsi):
-    """純數字船名＋中國 MID → 疑似公務/軍公船候選（不自動歸類，只標旗）。"""
-    if not name or not mmsi:
+def is_gov_candidate(name, mmsi, type_code=None):
+    """中國 MID ＋（純數字船名／地方執法船名／AIS 船種 35、55）→ 公務船候選
+    （不自動歸類，只標旗、保留 tier-1 航跡供人工檢視）。"""
+    if not mmsi or str(mmsi)[:3] not in _CN_MIDS:
         return False
-    return bool(_PURE_DIGIT_NAME_RE.match(name.replace(' ', ''))) and \
-        str(mmsi)[:3] in _CN_MIDS
+    if name and (_PURE_DIGIT_NAME_RE.match(name.replace(' ', ''))
+                 or _ENFORCEMENT_NAME_RE.search(name)):
+        return True
+    try:
+        return int(type_code) in _ENFORCEMENT_TYPE_CODES
+    except (TypeError, ValueError):
+        return False
 
 
 def is_coast_guard_vessel(name, mmsi=None):
@@ -315,28 +550,26 @@ def collect_ais_data():
             # 無代理可用：回傳空 dict，main 會保留上次快照（CI 沿用舊資料）
             return {}
         random.shuffle(proxy_list)
-        geojson = None
-        last_error = None
+        schemes = get_proxy_schemes()
+        pref = load_proxy_preference()
+        if pref and any(p['port'] == pref['port'] for p in proxy_list):
+            print(f"  ⭐ 先試上次成功的出口 port {pref['port']}"
+                  f"（{pref['scheme'] or '依預設 scheme 順序'}）")
+            proxy_list, schemes = apply_proxy_preference(proxy_list, schemes, pref)
+        resp, geojson, made, last_error, dead = fetch_via_proxies(
+            proxy_list, schemes, on_success=save_proxy_preference)
 
-        for attempt, p in enumerate(proxy_list[:MAX_PROXY_ATTEMPTS]):
-            proxy_url = f"socks5://{p['user']}:{p['pass']}@{p['host']}:{p['port']}"
-            proxies = {"http": proxy_url, "https": proxy_url}
-            try:
-                print(f"  🔄 嘗試代理 #{attempt+1} (port {p['port']})...")
-                resp = requests.get(MPB_URL, headers=MPB_HEADERS, proxies=proxies,
-                                    timeout=60, verify=False)
-                resp.raise_for_status()
-                geojson = resp.json()
-                print(f"  ✅ 代理連線成功 (port {p['port']})")
-                last_error = None
-                break
-            except requests.RequestException as e:
-                last_error = str(e)
-                print(f"  ❌ 代理 #{attempt+1} 失敗: {last_error}")
-                continue
-
-        if last_error or geojson is None:
-            print(f"❌ 所有代理皆失敗")
+        if geojson is None:
+            print(f"❌ 所有代理皆失敗（{made} 次嘗試）")
+            if 'socks5h' in dead:
+                print("  💡 socks5h：代理端解析不出 mpbais.motcmpb.gov.tw；"
+                      "socks5（IP 形式）換了這麼多出口也全數失敗 —— "
+                      "用 proxy-diagnose.yml 看控制組 example.com 是否也被擋")
+            if last_error and '0x04' in last_error:
+                # IP 形式（socks5）的 0x04 不是 DNS 問題：Byteful 後台記為 8213
+                # 「No node found for given parameters」（2026-12-08 實測）
+                print("  💡 IP 形式回 0x04 = Byteful 8213「找不到符合帳號參數的節點」"
+                      "—— 檢查 POOL 使用者名稱的參數（國家／城市／ISP／session）或聯絡 Byteful")
             return {}
     else:
         print(f"🚀 正在直接從航港局擷取 AIS 資料（本機模式）...")
@@ -403,7 +636,7 @@ def collect_ais_data():
         is_coast_guard = gov_type == 'coastguard'
         if gov_type:
             type_name = gov_type
-        gov_candidate = not gov_type and is_gov_candidate(ship_name, mmsi)
+        gov_candidate = not gov_type and is_gov_candidate(ship_name, mmsi, type_code)
 
         vessels[mmsi] = {
             'mmsi': mmsi,
@@ -512,9 +745,39 @@ def detect_identity_changes(vessels, profiles):
 
 # --- 儲存 ---
 
+def trim_track_history(history, max_entries, max_days, now=None):
+    """保留最後 max_entries 筆，且丟掉早於 max_days 天的 entry。
+
+    時間戳無法解析的 entry 保留（交給筆數上限處理），避免格式意外把整檔清空。
+    """
+    history = history[-max_entries:]
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=max_days)
+    kept = []
+    for entry in history:
+        try:
+            ts = datetime.fromisoformat(str(entry.get('timestamp', '')).replace('Z', '+00:00'))
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+        except ValueError:
+            kept.append(entry)
+            continue
+        if ts >= cutoff:
+            kept.append(entry)
+    return kept
+
+
+def _rt_field(v, now_epoch):
+    """航跡點的 `rt`（定位時刻落後快照幾秒）。只在移動船、落後 ≥1 分鐘時寫入，
+    其餘回傳空 dict —— tier-1 是瀏覽器下載的大檔。規則見 trajectory_core.compact_rt。"""
+    rt = compact_rt(v.get('record_time'), now_epoch, v.get('speed'))
+    return {'rt': rt} if rt is not None else {}
+
+
 def save_all(vessels, stats):
     """統一儲存入口，確保輸出檔案格式一致"""
-    now_str = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now_str = now_dt.isoformat()
+    now_epoch = now_dt.timestamp()
     os.makedirs(DATA_DIR, exist_ok=True)
     os.makedirs(DOCS_DIR, exist_ok=True)
 
@@ -689,6 +952,8 @@ def save_all(vessels, stats):
             **({'gov': v['gov_type']} if v.get('gov_type') else {}),
             # 公務船候選（純數字船名＋中國MID）— 保留航跡以累積人工檢視證據
             **({'cand': 1} if v.get('gov_candidate') else {}),
+            # 定位時刻落後快照的秒數（航跡預測/SAR 比對用；見 trajectory_core）
+            **_rt_field(v, now_epoch),
         }
         for v in vessel_list
         if is_cn_fishing_vessel(v.get('name')) or v.get('suspicious')
@@ -705,7 +970,8 @@ def save_all(vessels, stats):
     track_history = load_json(AIS_TRACK_FILE, [], expect_type=list)
 
     track_history.append(track_entry)
-    track_history = track_history[-AIS_TRACK_MAX_ENTRIES:]
+    track_history = trim_track_history(track_history, AIS_TRACK_MAX_ENTRIES,
+                                       AIS_TRACK_MAX_DAYS)
     # Compact JSON: file is large, whitespace adds ~40% overhead
     atomic_write_json(AIS_TRACK_FILE, track_history, compact=True)
     print(f"  🎬 軌跡歷史已更新: {AIS_TRACK_FILE} ({len(track_history)} 筆, {len(track_vessels)} 艘船)")
@@ -747,6 +1013,7 @@ def save_all(vessels, stats):
             'heading': v['heading'],
             'type_name': v['type_name'],
             **({'anc': 1} if str(v.get('nav_status', '')) in ('1', '5') else {}),
+            **_rt_field(v, now_epoch),
         }
         for v in vessel_list
         if v['mmsi'] not in tier1_mmsis
@@ -764,7 +1031,9 @@ def save_all(vessels, stats):
     commercial_history = load_json(AIS_TRACK_COMMERCIAL_FILE, [], expect_type=list)
 
     commercial_history.append(commercial_entry)
-    commercial_history = commercial_history[-AIS_TRACK_COMMERCIAL_MAX_ENTRIES:]
+    commercial_history = trim_track_history(commercial_history,
+                                            AIS_TRACK_COMMERCIAL_MAX_ENTRIES,
+                                            AIS_TRACK_COMMERCIAL_MAX_DAYS)
     # Compact JSON (see tier-1 note)
     atomic_write_json(AIS_TRACK_COMMERCIAL_FILE, commercial_history, compact=True)
     print(f"  🚢 商船軌跡已更新: {AIS_TRACK_COMMERCIAL_FILE} ({len(commercial_history)} 筆, {len(commercial_vessels)} 艘船)")

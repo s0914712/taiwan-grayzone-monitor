@@ -45,6 +45,9 @@ IDENTITY_EVENTS_FILE = DATA_DIR / "identity_events.json"
 SANCTIONS_FILE = DATA_DIR / "un_sanctions_vessels.json"
 SANCTIONS_BLACKLIST_FILE = DATA_DIR / "sanctions_blacklist.json"  # 多機構影子船隊黑名單
 OUTPUT_FILE = DATA_DIR / "suspicious_vessels.json"
+# 完整高風險清單（suspicious 不截斷、compact 列）— aggregate_highrisk.py 的
+# 累積來源。gitignored：update-ais.yml 一天寫 ~17 次，不能進 git。
+HIGHRISK_SNAPSHOT_FILE = DATA_DIR / "highrisk_snapshot.json"
 ITU_MARS_CACHE = DATA_DIR / "itu_mars_cache.json"
 SHIP_TRANSFERS_FILE = DATA_DIR / "ship_transfers.json"
 GOV_FORMATIONS_FILE = DATA_DIR / "gov_formations.json"  # detect_gov_formation.py 產出
@@ -160,6 +163,27 @@ GOV_FORMATION_ESCORT_SCORE = 6       # 護航科考（科研 + 海警/海巡同�
 # 會系統性低估。上調至 1.0（不放大、只是不再打折）。
 GOV_INTENT_MULTIPLIER_FLOOR = 1.0
 
+# ── 伴航船（detect_gov_formation.track_companions 的輸出）──────────
+# 非公務船跟著公務船移動（2026-08 閩福鼎漁07902 跟隨向陽紅03 四天）。
+# 伴航船多半是漁船，×0.2 會把訊號抹平，因此同屬高威脅指標、不乘船型係數。
+GOV_COMPANION_SCORE = 5              # 伴航公務船（≥6 快照、位移 ≥20km）
+GOV_COMPANION_RESEARCH_SCORE = 6     # 伴航科研船（同編隊的「護航科考」6 vs 4）
+GOV_COMPANION_DARK_SCORE = 2         # 伴航期間自身關 AIS >18h（加在上面之外）
+
+# ── 同名分身（同一船名出現在多個 MMSI）────────────────────────
+# 07902 在航港局 AIS 是 412450186，另一來源卻是 400449914（MID 400 未指配）。
+# 無效 MMSI 原本整艘被 mmsi_unassigned_mid / mmsi_malformed 排除，偽造身分
+# 等於直接消失。安全閥：無效 MMSI 只要與有效 MMSI 同名、或本身就是伴航船，
+# 就不排除、照常分析，並以「身分分身」計分。
+IDENTITY_ALIAS_SCORE = 2             # 無效 MMSI 冒用有效船的船名
+ALIAS_OVERRIDABLE_RULES = ('mmsi_malformed', 'mmsi_unassigned_mid')
+# 公務船本身也走同一個安全閥：CHINACOASTGUARD14517／14528 播 MID 400、
+# 14513 播 MID 766（皆未指配），在馬祖、金門外活動，卻整艘被排除在評分之外。
+# 建立船名索引時略過的信標類規則 — 漁網信標常沿用母船船名
+ALIAS_BEACON_RULES = ('mmsi_9xx', 'mmsi_898', 'name_percent', 'name_buoy',
+                      'name_voltage_suffix', 'name_digit_percent_suffix')
+ALIAS_MIN_NAME_LEN = 6               # 正規化後船名至少 6 碼，且需同時含字母與數字
+
 # ── 船型威脅乘數 ──────────────────────────────────────────
 # 商船（cargo/tanker/lng）錨鍊長、噸位大，對海纜威脅高 → ×1.0
 # 漁船常態作業、體積小、危險性低 → ×0.2
@@ -219,6 +243,62 @@ TOP_10_FLAG_MIDS = {
     '416',
 }
 
+# ── 有效 MID（MMSI 前 3 碼須為 ITU 指配）────────────────────
+# 觀測到大量 MMSI 根本不是合法識別碼：'KKK' (106000000)、
+# 'HOSM AIS TEST SHIP' (100900000)、'00000000000000' (400000000)，
+# 以及數百個 8 碼以下的漁網信標（'2680005'、'66750010'…）。
+# 這些設備誤設/測試訊號會因「非前十大船旗 +1」「身分變更 +3」等條件
+# 長期佔據高風險榜首，卻沒有任何情報價值。
+MID_FLAGS_FILE = DATA_DIR / "mid_flags.json"
+# 測試/CLI 可能不在 repo 根目錄執行，DATA_DIR 是相對路徑 → 備援用檔案位置回推
+_MID_FLAGS_FALLBACK = Path(__file__).resolve().parent.parent / "data" / "mid_flags.json"
+_valid_mids_cache = None
+
+
+def load_valid_mids(path=None):
+    """ITU 已指配的 MID 集合（data/mid_flags.json 的鍵，與前端
+    docs/js/map-data.js 的 MID_FLAG_TABLE 由 tests/test_mid_flags.py 同步）。
+
+    載入失敗 → 回空集合，呼叫端據此**停用**排除規則：表壞掉時寧可全部照常
+    評分，也不要把整支船隊誤判成無效身分。
+    """
+    global _valid_mids_cache
+    if path is None and _valid_mids_cache is not None:
+        return _valid_mids_cache
+    mids = frozenset()
+    for candidate in ([path] if path else [MID_FLAGS_FILE, _MID_FLAGS_FALLBACK]):
+        try:
+            with open(candidate, 'r', encoding='utf-8') as f:
+                table = json.load(f)
+            mids = frozenset(
+                k for k in table if isinstance(k, str) and re.fullmatch(r'\d{3}', k)
+            )
+            if mids:
+                break
+        except Exception:
+            continue
+    if not mids:
+        print("⚠️ 無法載入 MID 表，無效 MMSI 排除規則停用")
+    if path is None:
+        _valid_mids_cache = mids
+    return mids
+
+
+def is_malformed_mmsi(mmsi):
+    """MMSI 不是 9 位純數字 → 格式無效（AIS 設備誤設或去零的岸台/AtoN）。"""
+    return not re.fullmatch(r'\d{9}', str(mmsi or ''))
+
+
+def has_unassigned_mid(mmsi, valid_mids=None):
+    """9 位 MMSI 的前 3 碼不在 ITU MID 表中 → 船籍碼無效。
+    MID 表載入失敗（空集合）時一律回 False，避免整批誤排除。"""
+    mids = load_valid_mids() if valid_mids is None else valid_mids
+    if not mids:
+        return False
+    s = str(mmsi or '')
+    return re.fullmatch(r'\d{9}', s) is not None and s[:3] not in mids
+
+
 # ── 排除規則 (Exclusion Rules) ──────────────────────────────
 # 符合任一規則的船隻/設備將被排除在可疑計算之外。
 # 新增規則只需在此列表加入一個 dict：
@@ -267,6 +347,16 @@ EXCLUSION_RULES = [
             for n in names if n
         ),
     },
+    {
+        'id': 'mmsi_malformed',
+        'label': '無效 MMSI (非 9 位數字)',
+        'check': lambda mmsi, names: is_malformed_mmsi(mmsi),
+    },
+    {
+        'id': 'mmsi_unassigned_mid',
+        'label': '無效 MMSI (MID 未經 ITU 指配)',
+        'check': lambda mmsi, names: has_unassigned_mid(mmsi),
+    },
 ]
 
 
@@ -291,6 +381,55 @@ def check_exclusion_rules(mmsi, names):
                 print(f"⚠️ 排除規則 {rule['id']} 檢查失敗: {e}")
             continue
     return len(matched) > 0, matched
+
+
+def normalize_ship_name(name):
+    """船名正規化：大寫、去掉空白與標點（'MIN FU DING YU 07902' ==
+    'MINFUDINGYU-07902' == 'MINFUDINGYU07902'）。"""
+    return re.sub(r'[^A-Z0-9]', '', str(name or '').upper())
+
+
+def is_invalid_mmsi(mmsi):
+    return is_malformed_mmsi(mmsi) or has_unassigned_mid(mmsi)
+
+
+def build_name_alias_index(names_by_mmsi):
+    """船名 → 多個 MMSI 的分身索引。
+
+    names_by_mmsi: {mmsi: [船名, ...]}
+    回傳: {mmsi: {'names': [正規化船名], 'aliases': [{'mmsi', 'invalid'}]}}，
+    只含至少有一個同名 MMSI 的船。
+
+    略過漁網信標（沿用母船船名，例 MINFUDINGYU01498-40）；船名需 ≥6 碼且同時
+    含字母與數字 —— 中國漁船船名都帶船號，純字母或純數字船名撞名太常見。
+    """
+    by_name = {}
+    for mmsi, names in names_by_mmsi.items():
+        names = [n for n in (names or []) if n]
+        _, rules = check_exclusion_rules(mmsi, names)
+        if any(r['id'] in ALIAS_BEACON_RULES for r in rules):
+            continue
+        for n in names:
+            key = normalize_ship_name(n)
+            if (len(key) >= ALIAS_MIN_NAME_LEN and re.search(r'[A-Z]', key)
+                    and re.search(r'\d', key)):
+                by_name.setdefault(key, set()).add(mmsi)
+
+    idx = {}
+    for key, mmsis in by_name.items():
+        if len(mmsis) < 2:
+            continue
+        for m in mmsis:
+            rec = idx.setdefault(m, {'names': [], 'aliases': {}})
+            rec['names'].append(key)
+            for other in mmsis - {m}:
+                rec['aliases'][other] = is_invalid_mmsi(other)
+    return {
+        m: {'names': sorted(r['names']),
+            'aliases': [{'mmsi': o, 'invalid': inv}
+                        for o, inv in sorted(r['aliases'].items())]}
+        for m, r in idx.items()
+    }
 
 
 # ── 台灣周邊 200m 等深線近似座標 ─────────────────────────
@@ -1057,6 +1196,55 @@ def check_offshore_loitering(track_points, vessel_type):
     }
 
 
+def split_loiter_runs(slow_points, max_gap_hours=LOITER_MAX_GAP_HOURS):
+    """把海纜旁低速點序列依時間間隔切成連續 runs（純函式，供單元測試）。
+
+    slow_points: [(datetime, lat, lon, speed_kn), ...]，未必已排序。
+    相鄰點間隔 > max_gap_hours 即斷開 — 船中途離開再回來不能累計成一段長徘徊。
+    回傳依時間排序的 run list（每個 run 是點的 list）。
+    """
+    if not slow_points:
+        return []
+    pts = sorted(slow_points, key=lambda p: p[0])
+    runs = [[pts[0]]]
+    for p in pts[1:]:
+        gap = (p[0] - runs[-1][-1][0]).total_seconds() / 3600
+        if gap > max_gap_hours:
+            runs.append([p])
+        else:
+            runs[-1].append(p)
+    return runs
+
+
+def build_loiter_events(runs, min_hours=CABLE_LOITER_HOURS, max_events=5):
+    """從 split_loiter_runs 的結果組出徘徊事件（純函式）。
+
+    只收跨度 ≥ min_hours 的 run；依時數降冪排序、cap max_events。
+    aggregate_highrisk.py 用事件的中心座標統計熱區、avg_speed_kn 統計
+    「海纜高風險滯留期間平均船速」— 這些資訊原本在此被丟棄。
+    """
+    events = []
+    for run in runs:
+        if len(run) < 2:
+            continue
+        hours = (run[-1][0] - run[0][0]).total_seconds() / 3600
+        if hours < min_hours:
+            continue
+        speeds = [p[3] for p in run if isinstance(p[3], (int, float))]
+        events.append({
+            'start': run[0][0].isoformat(),
+            'end': run[-1][0].isoformat(),
+            'hours': round(hours, 1),
+            'center_lat': round(sum(p[1] for p in run) / len(run), 4),
+            'center_lon': round(sum(p[2] for p in run) / len(run), 4),
+            'avg_speed_kn': round(sum(speeds) / len(speeds), 1) if speeds else None,
+            'min_speed_kn': round(min(speeds), 1) if speeds else None,
+            'points': len(run),
+        })
+    events.sort(key=lambda e: -e['hours'])
+    return events[:max_events]
+
+
 def check_cable_proximity(track_points):
     """
     檢查船隻航跡是否經過海纜附近
@@ -1090,7 +1278,7 @@ def check_cable_proximity(track_points):
     near_cables = set()
     min_dist = float('inf')
     near_count = 0
-    loiter_slow_timestamps = []  # 海纜鄰近且低速的時間戳
+    loiter_slow_points = []  # 海纜鄰近且低速的 (時間, lat, lon, speed)
 
     for pt in valid_pts:
         plat = pt['lat']
@@ -1115,37 +1303,35 @@ def check_cable_proximity(track_points):
             if is_near_cable:
                 break
 
-        # 記錄低速徘徊時間戳（海纜鄰近 + 速度 < 5 knots）
+        # 記錄低速徘徊點（海纜鄰近 + 速度 < 5 knots）
         if is_near_cable and pt.get('speed', 99) < CABLE_LOITER_MAX_KNOTS:
             ts = pt.get('t', '')
             if ts:
-                loiter_slow_timestamps.append(ts)
+                try:
+                    t = datetime.fromisoformat(ts.replace('Z', '+00:00'))
+                except (ValueError, AttributeError):
+                    t = None
+                if t is not None:
+                    loiter_slow_points.append((t, plat, plon, pt.get('speed')))
 
     # 從實際時間戳計算「最長連續」徘徊時數 —
     # 相鄰慢速時間戳間隔 > LOITER_MAX_GAP_HOURS 即斷開（船中途離開再回來
-    # 不能累計成一段長徘徊）
-    loiter_hours = 0.0
-    if len(loiter_slow_timestamps) >= 2:
-        parsed = []
-        for ts in loiter_slow_timestamps:
-            try:
-                parsed.append(datetime.fromisoformat(ts.replace('Z', '+00:00')))
-            except (ValueError, AttributeError):
-                continue
-        parsed.sort()
-        seg_start = None
-        prev = None
-        for t in parsed:
-            if seg_start is None:
-                seg_start = prev = t
-                continue
-            gap = (t - prev).total_seconds() / 3600
-            if gap > LOITER_MAX_GAP_HOURS:
-                seg_start = t  # 斷開，重新起算
-            else:
-                loiter_hours = max(
-                    loiter_hours, (t - seg_start).total_seconds() / 3600)
-            prev = t
+    # 不能累計成一段長徘徊）。loiter_slow_hours 與 loiter_events 由同一批
+    # runs 導出，兩者不會打架。
+    runs = split_loiter_runs(loiter_slow_points)
+    loiter_hours = max(
+        ((r[-1][0] - r[0][0]).total_seconds() / 3600
+         for r in runs if len(r) >= 2), default=0.0)
+    loiter_events = build_loiter_events(runs)
+    # 合格徘徊段（≥3h）全部點的 SOG 均值 — 週報「海纜滯留期間平均船速」
+    qual_speeds = [
+        p[3]
+        for r in runs
+        if len(r) >= 2
+        and (r[-1][0] - r[0][0]).total_seconds() / 3600 >= CABLE_LOITER_HOURS
+        for p in r if isinstance(p[3], (int, float))]
+    loiter_avg_speed = (round(sum(qual_speeds) / len(qual_speeds), 1)
+                        if qual_speeds else None)
     is_loitering = loiter_hours >= CABLE_LOITER_HOURS
 
     is_near = len(near_cables) > 0
@@ -1155,6 +1341,8 @@ def check_cable_proximity(track_points):
         'proximity_points': near_count,
         'loiter_slow_hours': round(loiter_hours, 1),
         'loiter_triggered': is_loitering,
+        'loiter_events': loiter_events,
+        'loiter_avg_speed_kn': loiter_avg_speed,
     }
 
 
@@ -1274,6 +1462,7 @@ def analyze_ais_anomalies(profile, identity_events=None):
         anomalies.append({
             'type': 'name_change',
             'description': f'使用 {name_count} 個不同船名',
+            'description_en': f'{name_count} different ship names',
             'names': profile['names_seen'],
             'severity': 'high' if name_count >= 5 else 'medium'
         })
@@ -1296,6 +1485,7 @@ def analyze_ais_anomalies(profile, identity_events=None):
         anomalies.append({
             'type': 'going_dark',
             'description': f'AIS 訊號消失 {dark_events} 次',
+            'description_en': f'AIS went dark {dark_events} times',
             'count': dark_events,
             'severity': 'high' if dark_events >= 3 else 'medium'
         })
@@ -1307,6 +1497,7 @@ def analyze_ais_anomalies(profile, identity_events=None):
         anomalies.append({
             'type': 'type_change',
             'description': f'船型變更: {" → ".join(real_types)}',
+            'description_en': f'Ship type changed: {" → ".join(real_types)}',
             'types': real_types,
             'severity': 'medium'
         })
@@ -1325,6 +1516,7 @@ def analyze_ais_anomalies(profile, identity_events=None):
             anomalies.append({
                 'type': 'identity_change',
                 'description': f'7 天內 {event_count} 次身分變更',
+                'description_en': f'{event_count} identity changes in 7 days',
                 'count': event_count,
                 'multi_field': has_multi,
                 'details': field_changes[:10],
@@ -1463,6 +1655,22 @@ def load_gov_formations():
     return idx
 
 
+def load_gov_companions():
+    """載入 gov_formations.json 的 companion_index → {mmsi: {...}}。
+    舊版檔案沒有這個欄位 → 回傳空 dict，伴航計分自動略過。"""
+    if not GOV_FORMATIONS_FILE.exists():
+        return {}
+    try:
+        with open(GOV_FORMATIONS_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
+    idx = data.get('companion_index', {}) or {}
+    dark = sum(1 for v in idx.values() if v.get('max_dark_gap_hours', 0) > 0)
+    print(f"🚤 伴航船: {len(idx)} 艘（{dark} 艘伴航中斷訊）")
+    return idx
+
+
 def load_itu_mars_cache():
     """
     載入 ITU MARS 快取資料（由 lookup_itu_mars.py 建立）。
@@ -1503,7 +1711,8 @@ def check_itu_mars_mismatch(profile, mars_record):
                 'field': 'ship_name',
                 'mars': mars_name,
                 'ais': ais_names,
-                'description': f'船名不符：登記 {mars_name}，AIS 使用 {", ".join(ais_names[:3])}'
+                'description': f'船名不符：登記 {mars_name}，AIS 使用 {", ".join(ais_names[:3])}',
+                'description_en': f'Name mismatch: registered {mars_name}, AIS uses {", ".join(ais_names[:3])}'
             })
 
     # 管理國 vs MMSI MID 比對
@@ -1523,7 +1732,8 @@ def check_itu_mars_mismatch(profile, mars_record):
             'field': 'imo_number',
             'mars': mars_imo,
             'ais': ais_imo,
-            'description': f'IMO不符：登記 {mars_imo}，AIS 回報 {ais_imo}'
+            'description': f'IMO不符：登記 {mars_imo}，AIS 回報 {ais_imo}',
+            'description_en': f'IMO mismatch: registered {mars_imo}, AIS reports {ais_imo}'
         })
 
     # 呼號比對
@@ -1534,7 +1744,8 @@ def check_itu_mars_mismatch(profile, mars_record):
             'field': 'call_sign',
             'mars': mars_cs,
             'ais': ais_cs,
-            'description': f'呼號不符：登記 {mars_cs}，AIS 回報 {ais_cs}'
+            'description': f'呼號不符：登記 {mars_cs}，AIS 回報 {ais_cs}',
+            'description_en': f'Call-sign mismatch: registered {mars_cs}, AIS reports {ais_cs}'
         })
 
     details['mismatches'] = mismatches
@@ -1629,21 +1840,62 @@ def annotate_port_points(track_points):
             pt['in_port'] = port
 
 
+def add_flag(classification, zh, en):
+    """flags（中文，LINE／Threads／週報沿用）與 flags_en（英文介面）逐筆對齊。"""
+    classification['flags'].append(zh)
+    classification['flags_en'].append(en)
+
+
+_cable_names = None
+
+
+def cable_display_name(slug):
+    """海纜 slug → 顯示名（docs/taiwan_cables.json 的 name，例 TPKM3）；查無則把 slug 轉成標題。"""
+    global _cable_names
+    if _cable_names is None:
+        _cable_names = {}
+        try:
+            path = Path(__file__).resolve().parent.parent / 'docs' / 'taiwan_cables.json'
+            with open(path, encoding='utf-8') as f:
+                for feat in json.load(f).get('features', []):
+                    p = feat.get('properties') or {}
+                    if p.get('slug') and p.get('name'):
+                        _cable_names.setdefault(p['slug'], p['name'])
+        except (OSError, ValueError):
+            pass
+    return _cable_names.get(slug) or str(slug).replace('-', ' ').title()
+
+
 def classify_vessel(profile, track_points, identity_events=None,
                      sanctions_match=None, mars_record=None,
-                     sts_record=None, formation_record=None):
+                     sts_record=None, formation_record=None,
+                     companion_record=None, alias_record=None):
     """
     綜合分類單一船隻的可疑程度
     標準：海纜鄰近 + Z字型 + 200m等深線 + AIS變更 + UN制裁
           + AIS偽訊號 + ITU MARS 登記比對 + STS旁靠
-          + 割草式測線 + 公務船編隊
+          + 割草式測線 + 公務船編隊 + 伴航船 + 同名分身
     分數依船型乘數調整：商船 ×1.0、漁船 ×0.2、其他 ×0.5
     """
     mmsi = profile['mmsi']
 
+    # vessel_profiles.json 是 Actions 快取備援的，冷啟動時可能整份是空的
+    # （classify_vessel 的船型判定早已為此準備 track fallback）。船名同理：
+    # 沒有 profile 名稱時改用航跡點上的船名，否則整份報表的船名欄全是空的。
+    names = profile.get('names_seen', [])
+    if not names:
+        track_names = []
+        for p in reversed(track_points or []):
+            n = (p.get('name') or '').strip()
+            if n and n not in track_names:
+                track_names.append(n)
+                if len(track_names) >= 2:
+                    break
+        names = track_names
+
     classification = {
         'mmsi': mmsi,
-        'names': profile.get('names_seen', []),
+        'names': names,
         'total_snapshots': profile.get('total_snapshots', 0),
         'cable_proximity': False,
         'cable_loitering': False,
@@ -1659,15 +1911,27 @@ def classify_vessel(profile, track_points, identity_events=None,
         'itu_mars_mismatch': False,
         'survey_pattern': False,
         'gov_formation': False,
+        'gov_companion': False,
+        'identity_alias': False,
         'ais_anomalies': [],
         'risk_level': 'normal',
         'flags': [],
+        'flags_en': [],
     }
 
     # ── 排除規則檢查（漁網、浮標、信標等非船舶設備）──
     # 提前檢查，避免對非船舶設備執行昂貴分析
     all_names = profile.get('names_seen', [])
     excluded, matched_rules = check_exclusion_rules(mmsi, all_names)
+    # 安全閥：只因 MMSI 無效而被排除的船，若與有效 MMSI 同名、本身是伴航船、
+    # 或本身就是公務船，照常分析 —— 偽造身分的船不能因為身分是假的就消失
+    has_valid_alias = bool(alias_record) and any(
+        not a['invalid'] for a in alias_record.get('aliases', []))
+    is_gov = bool(formation_record) or any(p.get('gov') for p in track_points or [])
+    if (excluded and (has_valid_alias or companion_record or is_gov)
+            and all(r['id'] in ALIAS_OVERRIDABLE_RULES for r in matched_rules)):
+        excluded = False
+        classification['exclusion_overridden'] = matched_rules
     classification['excluded'] = excluded
     if excluded:
         if matched_rules:
@@ -1680,6 +1944,8 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['vessel_type'] = 'unknown'
         classification['type_multiplier'] = 0
         classification['flags'] = [f'排除: {reasons}']
+        classification['flags_en'] = [
+            'Excluded: ' + ', '.join(r['id'] for r in matched_rules)]
         return classification
 
     # ── 港內點標註（供海纜鄰近/徘徊/緩衝帶排除）──
@@ -1689,9 +1955,9 @@ def classify_vessel(profile, track_points, identity_events=None,
     # ── 台灣船隻排除（非監測對象；本監測針對大陸灰色地帶活動）──
     # 1. 船旗國為台灣：MMSI MID 416 開頭
     # 2. 停泊台灣港內：最後位置位於台灣港（geofence.PORTS；大陸港不觸發）
-    # 安全閥：有身分變更事件或命中 UN 制裁名單者不排除、照常分析 —
+    # 安全閥：有身分變更事件、命中 UN 制裁名單或是伴航船者不排除、照常分析 —
     # 防止大陸船偽冒台灣 MMSI 躲過偵測（實務上有案例）。
-    if not identity_events and not sanctions_match:
+    if not identity_events and not sanctions_match and not companion_record:
         tw_rules = []
         if mmsi.startswith('416'):
             tw_rules.append({'id': 'flag_taiwan',
@@ -1712,6 +1978,8 @@ def classify_vessel(profile, track_points, identity_events=None,
             classification['vessel_type'] = 'unknown'
             classification['type_multiplier'] = 0
             classification['flags'] = [f'排除: {reasons}']
+            classification['flags_en'] = [
+                'Excluded: ' + ', '.join(r['id'] for r in tw_rules)]
             return classification
 
     # ── Criterion 1: 海纜鄰近活動 ──
@@ -1721,15 +1989,18 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['cable_details'] = cable_details
         if cable_near:
             cables_str = ', '.join(cable_details.get('cables_nearby', [])[:3])
-            classification['flags'].append(f'海纜鄰近活動：{cables_str}')
+            add_flag(classification, f'海纜鄰近活動：{cables_str}',
+                     'Near submarine cable: ' + ', '.join(
+                         cable_display_name(c)
+                         for c in cable_details.get('cables_nearby', [])[:3]))
 
         # Criterion 1b: 海纜鄰近低速徘徊 (>3hr, <8kn)
         if cable_details.get('loiter_triggered'):
             classification['cable_loitering'] = True
             hrs = cable_details.get('loiter_slow_hours', 0)
-            classification['flags'].append(
-                f'海纜低速徘徊：{hrs}h (<{CABLE_LOITER_MAX_KNOTS}kn)'
-            )
+            add_flag(classification,
+                     f'海纜低速徘徊：{hrs}h (<{CABLE_LOITER_MAX_KNOTS}kn)',
+                     f'Slow loitering near cable: {hrs}h (<{CABLE_LOITER_MAX_KNOTS}kn)')
 
     # ── Criterion 2: Z 字型移動 ──
     if track_points:
@@ -1737,9 +2008,9 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['zigzag_pattern'] = zigzag
         classification['zigzag_details'] = zigzag_details
         if zigzag:
-            classification['flags'].append(
-                f'Z字型移動模式：{zigzag_details["turn_count"]} 次大幅轉向'
-            )
+            add_flag(classification,
+                     f'Z字型移動模式：{zigzag_details["turn_count"]} 次大幅轉向',
+                     f'Zigzag pattern: {zigzag_details["turn_count"]} sharp turns')
 
     # ── Criterion 3: 200m 等深線活動 ──
     if track_points:
@@ -1748,19 +2019,22 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['depth_200m_details'] = depth_details
         if depth_near:
             pct = round(depth_details['contour_proximity_ratio'] * 100)
-            classification['flags'].append(f'200m等深線活動：{pct}% 時間')
+            add_flag(classification, f'200m等深線活動：{pct}% 時間',
+                     f'Near 200m depth contour: {pct}% of the time')
 
     # ── Criterion 4: AIS 異常 ──
     anomalies = analyze_ais_anomalies(profile, identity_events)
     classification['ais_anomalies'] = anomalies
     if anomalies:
-        classification['flags'].extend([a['description'] for a in anomalies])
+        for a in anomalies:
+            add_flag(classification, a['description'], a['description_en'])
 
     # ── Criterion 5: 非前十大船旗國 ──
     mid = mmsi[:3] if len(mmsi) >= 3 else ''
     if mid and mid not in TOP_10_FLAG_MIDS:
         classification['non_top10_flag'] = True
-        classification['flags'].append(f'非前十大船旗國 (MID {mid})')
+        add_flag(classification, f'非前十大船旗國 (MID {mid})',
+                 f'Not a top-10 flag state (MID {mid})')
 
     # ── Criterion 6: 制裁清單（UN 1718 + 多機構影子船隊黑名單）──
     if sanctions_match:
@@ -1768,31 +2042,35 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['sanction_info'] = sanctions_match
         name_only = sanctions_match.get('matched_by') == 'name'
         suffix = '｜僅船名匹配，無 IMO 佐證' if name_only else ''
+        suffix_en = ' | name match only, no IMO confirmation' if name_only else ''
 
         if sanctions_match.get('source') == 'blacklist':
             # 多機構黑名單：標出是哪些機構制裁 + 船旗
-            progs = ', '.join(sanctions_match.get('programs', [])) or '未列機構'
+            progs_list = sanctions_match.get('programs', [])
+            progs = ', '.join(progs_list) or '未列機構'
+            progs_en = ', '.join(progs_list) or 'programme not listed'
             flag_ctry = sanctions_match.get('flag', '')
             flag_str = f' 旗:{flag_ctry}' if flag_ctry else ''
-            classification['flags'].append(
-                f'⚠️ 受制裁油輪 ({progs}){flag_str}{suffix}'
-            )
+            flag_str_en = f' flag: {flag_ctry}' if flag_ctry else ''
+            add_flag(classification,
+                     f'⚠️ 受制裁油輪 ({progs}){flag_str}{suffix}',
+                     f'⚠️ Sanctioned tanker ({progs_en}){flag_str_en}{suffix_en}')
             # 身分掩蓋偵測：IMO 命中、但 AIS 廣播船名 ≠ 制裁登記名
             reg_name = (sanctions_match.get('name') or '').upper().strip()
             ais_names = {(n or '').upper().strip()
                          for n in profile.get('names_seen', [])}
             if not name_only and reg_name and ais_names and reg_name not in ais_names:
                 classification['sanction_identity_concealment'] = True
-                classification['flags'].append(
-                    f'🚨 身分掩蓋：AIS 船名 ≠ 制裁登記名（登記 {reg_name}）'
-                )
+                add_flag(classification,
+                         f'🚨 身分掩蓋：AIS 船名 ≠ 制裁登記名（登記 {reg_name}）',
+                         f'🚨 Identity concealment: AIS name ≠ sanctioned name (registered {reg_name})')
         else:
             # UN 1718 清單
             res = sanctions_match.get('resolution', '1718')
             measures = ', '.join(sanctions_match.get('measures', []))
-            classification['flags'].append(
-                f'⚠️ UN 制裁船舶 (UNSCR {res}: {measures}){suffix}'
-            )
+            add_flag(classification,
+                     f'⚠️ UN 制裁船舶 (UNSCR {res}: {measures}){suffix}',
+                     f'⚠️ UN-sanctioned vessel (UNSCR {res}: {measures}){suffix_en}')
 
     # ── Criterion 7: AIS 偽訊號偵測 (Spoofing) ──
     if track_points:
@@ -1800,35 +2078,40 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['spoof_impossible_physics'] = physics
         classification['spoof_physics_details'] = physics_details
         if physics:
-            parts = []
+            parts, parts_en = [], []
             if physics_details.get('teleport_count'):
                 parts.append(f'{physics_details["teleport_count"]}次瞬移')
+                parts_en.append(f'{physics_details["teleport_count"]} teleports')
             if physics_details.get('speed_mismatch_count'):
                 parts.append(f'速度不符{physics_details["speed_mismatch_count"]}次')
+                parts_en.append(f'{physics_details["speed_mismatch_count"]} speed mismatches')
             if physics_details.get('bearing_mismatch_count'):
                 parts.append(f'航向不符{physics_details["bearing_mismatch_count"]}次')
-            classification['flags'].append(
-                f'AIS異常物理：{", ".join(parts)}'
-            )
+                parts_en.append(f'{physics_details["bearing_mismatch_count"]} course mismatches')
+            add_flag(classification, f'AIS異常物理：{", ".join(parts)}',
+                     f'Impossible AIS physics: {", ".join(parts_en)}')
 
         box, box_details = check_box_pattern(track_points)
         classification['spoof_box_pattern'] = box
         classification['spoof_box_details'] = box_details
         if box:
-            classification['flags'].append(
-                f'AIS方形軌跡：{box_details["right_angle_turns"]}次直角轉彎 '
-                f'(bbox {box_details["bounding_box_km"]}km)'
-            )
+            add_flag(classification,
+                     f'AIS方形軌跡：{box_details["right_angle_turns"]}次直角轉彎 '
+                     f'(bbox {box_details["bounding_box_km"]}km)',
+                     f'AIS box pattern: {box_details["right_angle_turns"]} right-angle turns '
+                     f'(bbox {box_details["bounding_box_km"]}km)')
 
         circle, circle_details = check_circle_pattern(track_points)
         classification['spoof_circle_pattern'] = circle
         classification['spoof_circle_details'] = circle_details
         if circle:
-            classification['flags'].append(
-                f'AIS圓形軌跡：半徑{circle_details["mean_radius_km"]}km '
-                f'CV={circle_details["radius_cv"]} '
-                f'弧度{circle_details["arc_coverage_deg"]}°'
-            )
+            add_flag(classification,
+                     f'AIS圓形軌跡：半徑{circle_details["mean_radius_km"]}km '
+                     f'CV={circle_details["radius_cv"]} '
+                     f'弧度{circle_details["arc_coverage_deg"]}°',
+                     f'AIS circle pattern: radius {circle_details["mean_radius_km"]}km '
+                     f'CV={circle_details["radius_cv"]} '
+                     f'arc {circle_details["arc_coverage_deg"]}°')
 
     # ── Criterion 8: ITU MARS 登記比對 ──
     if mars_record:
@@ -1838,9 +2121,8 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['itu_mars_details'] = mars_details
         if has_mismatch:
             for m in mars_details.get('mismatches', []):
-                classification['flags'].append(
-                    f'ITU登記不符：{m["description"]}'
-                )
+                add_flag(classification, f'ITU登記不符：{m["description"]}',
+                         f'ITU registry mismatch: {m.get("description_en") or m["description"]}')
     else:
         classification['itu_mars_mismatch'] = False
         classification['itu_mars_details'] = {}
@@ -1869,12 +2151,15 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['spoof_starburst_pattern'] = starburst
         classification['spoof_starburst_details'] = starburst_details
         if starburst:
-            classification['flags'].append(
-                f"AIS星爆軌跡（非漁船）：{starburst_details['spoke_count']}條輻條 "
-                f"中心({starburst_details['center_lat']:.4f}, "
-                f"{starburst_details['center_lon']:.4f}) "
-                f"半徑{starburst_details['mean_radius_km']}km"
-            )
+            add_flag(classification,
+                     f"AIS星爆軌跡（非漁船）：{starburst_details['spoke_count']}條輻條 "
+                     f"中心({starburst_details['center_lat']:.4f}, "
+                     f"{starburst_details['center_lon']:.4f}) "
+                     f"半徑{starburst_details['mean_radius_km']}km",
+                     f"AIS starburst pattern (non-fishing): {starburst_details['spoke_count']} spokes "
+                     f"around ({starburst_details['center_lat']:.4f}, "
+                     f"{starburst_details['center_lon']:.4f}), "
+                     f"radius {starburst_details['mean_radius_km']}km")
 
     # ── Criterion 11: 割草式測線（測繪意圖）──
     classification['survey_pattern'] = False
@@ -1888,15 +2173,19 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['survey_pattern'] = survey
         classification['survey_details'] = survey_details
         if survey:
-            label = ('階梯式網格' if survey_details['survey_type'] == 'grid'
-                     else '重複測線')
-            classification['flags'].append(
-                f"割草式測線（{label}）：{survey_details['leg_count']} 條測線 "
-                f"/ {survey_details['reversals']} 次反向，"
-                f"主軸 {survey_details['axis_deg']}°，"
-                f"平均線長 {survey_details['mean_leg_km']}km，"
-                f"{survey_details['median_speed_kn']}kn"
-            )
+            grid = survey_details['survey_type'] == 'grid'
+            label = '階梯式網格' if grid else '重複測線'
+            add_flag(classification,
+                     f"割草式測線（{label}）：{survey_details['leg_count']} 條測線 "
+                     f"/ {survey_details['reversals']} 次反向，"
+                     f"主軸 {survey_details['axis_deg']}°，"
+                     f"平均線長 {survey_details['mean_leg_km']}km，"
+                     f"{survey_details['median_speed_kn']}kn",
+                     f"Survey pattern ({'grid' if grid else 'repeated transect'}): "
+                     f"{survey_details['leg_count']} lines / {survey_details['reversals']} reversals, "
+                     f"axis {survey_details['axis_deg']}°, "
+                     f"mean line {survey_details['mean_leg_km']}km, "
+                     f"{survey_details['median_speed_kn']}kn")
 
     # ── Criterion 12: 公務船編隊（detect_gov_formation.py）──
     if formation_record:
@@ -1904,12 +2193,57 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['gov_formation_details'] = formation_record
         hrs = formation_record.get('max_duration_hours', 0)
         if formation_record.get('escorted_research'):
-            classification['flags'].append(
-                f'🛡️ 護航科考編隊：科研船 + 執法船同框 {hrs}h '
-                f'（{formation_record.get("count", 1)} 次）')
+            add_flag(classification,
+                     f'🛡️ 護航科考編隊：科研船 + 執法船同框 {hrs}h '
+                     f'（{formation_record.get("count", 1)} 次）',
+                     f'🛡️ Escorted research formation: research + enforcement vessels '
+                     f'together {hrs}h ({formation_record.get("count", 1)} times)')
         else:
-            classification['flags'].append(
-                f'公務船編隊：{formation_record.get("count", 1)} 次，最長 {hrs}h')
+            add_flag(classification,
+                     f'公務船編隊：{formation_record.get("count", 1)} 次，最長 {hrs}h',
+                     f'Gov vessel formation: {formation_record.get("count", 1)} times, '
+                     f'longest {hrs}h')
+
+    # ── Criterion 13: 伴航船（跟著公務船移動的非公務船）──
+    if companion_record:
+        classification['gov_companion'] = True
+        classification['gov_companion_details'] = companion_record
+        # 船名是未驗證的 AIS 廣播字串，前端以 innerHTML 呈現 flags → 去掉標記字元
+        anchor_names = [re.sub(r'[<>&"\']', '', a.get('name') or a.get('mmsi') or '')
+                        for a in companion_record.get('anchors', [])[:3]]
+        anchors = '、'.join(anchor_names)
+        dark = companion_record.get('max_dark_gap_hours', 0)
+        dark_txt = f'，伴航中關 AIS {dark}h' if dark else ''
+        dark_txt_en = f', AIS off {dark}h while escorting' if dark else ''
+        add_flag(classification,
+                 f'🚤 伴航公務船：跟隨 {anchors} '
+                 f'{companion_record.get("max_observations", 0)} 個快照 / '
+                 f'{companion_record.get("max_duration_hours", 0)}h，'
+                 f'位移 {companion_record.get("max_travel_km", 0)}km{dark_txt}',
+                 f'🚤 Gov vessel companion: followed {", ".join(anchor_names)} for '
+                 f'{companion_record.get("max_observations", 0)} snapshots / '
+                 f'{companion_record.get("max_duration_hours", 0)}h, '
+                 f'travelled {companion_record.get("max_travel_km", 0)}km{dark_txt_en}')
+
+    # ── Criterion 14: 同名分身（同一船名出現在多個 MMSI）──
+    if alias_record and alias_record.get('aliases'):
+        aliases = alias_record['aliases']
+        classification['name_aliases'] = aliases
+        others = '、'.join(a['mmsi'] + ('(無效)' if a['invalid'] else '')
+                          for a in aliases[:4])
+        others_en = ', '.join(a['mmsi'] + (' (invalid)' if a['invalid'] else '')
+                              for a in aliases[:4])
+        if is_invalid_mmsi(mmsi) and has_valid_alias:
+            # 無效 MMSI 冒用有效船名 → 計分；有效那一側只標註、不加分
+            classification['identity_alias'] = True
+            add_flag(classification,
+                     f'🪪 身分分身：無效 MMSI 與 {others} 同名'
+                     f'（{"、".join(alias_record["names"][:2])}）',
+                     f'🪪 Identity alias: invalid MMSI shares a name with {others_en} '
+                     f'({", ".join(alias_record["names"][:2])})')
+        else:
+            add_flag(classification, f'同名 MMSI：{others}',
+                     f'Same name as MMSI {others_en}')
 
     # ── 離岸長期徘徊（商船，獨立於海纜）──
     classification['offshore_loitering'] = False
@@ -1919,11 +2253,13 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['offshore_loitering'] = offshore
         classification['offshore_loiter_details'] = offshore_details
         if offshore:
-            classification['flags'].append(
-                f"離岸長期徘徊：{offshore_details['loiter_days']}天原地"
-                f"（{offshore_details['low_speed_fraction']*100:.0f}%低速, "
-                f"中位半徑{offshore_details['median_radius_km']}km）"
-            )
+            add_flag(classification,
+                     f"離岸長期徘徊：{offshore_details['loiter_days']}天原地"
+                     f"（{offshore_details['low_speed_fraction']*100:.0f}%低速, "
+                     f"中位半徑{offshore_details['median_radius_km']}km）",
+                     f"Long offshore loitering: {offshore_details['loiter_days']} days in place "
+                     f"({offshore_details['low_speed_fraction']*100:.0f}% low speed, "
+                     f"median radius {offshore_details['median_radius_km']}km)")
 
     # ── 海域法域 + 海纜緩衝帶（最近位置）──────────────────────
     # 先算出 geofence 標註，供計分與輸出共用（失敗安全降級，不影響評分）。
@@ -1947,10 +2283,10 @@ def classify_vessel(profile, track_points, identity_events=None,
             zone = gf.get('zone')
             if zone in JURISDICTION_ZONES:
                 classification['cable_buffer_jurisdiction'] = True
-                classification['flags'].append(
-                    f'緊貼海纜 ≤1km（{zone}）')
+                add_flag(classification, f'緊貼海纜 ≤1km（{zone}）',
+                         f'Within 1km of a cable ({zone.replace("_", " ")})')
             else:
-                classification['flags'].append('緊貼海纜 ≤1km')
+                add_flag(classification, '緊貼海纜 ≤1km', 'Within 1km of a cable')
 
     # ── 風險計分 ──
     raw_score = 0
@@ -2039,12 +2375,12 @@ def classify_vessel(profile, track_points, identity_events=None,
         classification['sts_suspicious'] = sts_record['suspicious']
         if sts_record['suspicious']:
             score += STS_SUSPICIOUS_SCORE
-            classification['flags'].append(
-                f'可疑旁靠 (STS)：{sts_record["count"]} 次')
+            add_flag(classification, f'可疑旁靠 (STS)：{sts_record["count"]} 次',
+                     f'Suspicious ship-to-ship transfer: {sts_record["count"]} times')
         else:
             score += STS_ANY_SCORE
-            classification['flags'].append(
-                f'旁靠紀錄：{sts_record["count"]} 次')
+            add_flag(classification, f'旁靠紀錄：{sts_record["count"]} 次',
+                     f'Ship-to-ship rendezvous: {sts_record["count"]} times')
 
     # ── 割草式測線（不受船型乘數影響）──
     if classification['survey_pattern']:
@@ -2055,6 +2391,18 @@ def classify_vessel(profile, track_points, identity_events=None,
         score += (GOV_FORMATION_ESCORT_SCORE
                   if formation_record.get('escorted_research')
                   else GOV_FORMATION_SCORE)
+
+    # ── 伴航船（不受船型乘數影響）──
+    if classification['gov_companion']:
+        score += (GOV_COMPANION_RESEARCH_SCORE
+                  if companion_record.get('research_anchor')
+                  else GOV_COMPANION_SCORE)
+        if companion_record.get('max_dark_gap_hours', 0) > 0:
+            score += GOV_COMPANION_DARK_SCORE
+
+    # ── 同名分身（不受船型乘數影響）──
+    if classification['identity_alias']:
+        score += IDENTITY_ALIAS_SCORE
 
     # 四捨五入為整數
     score = round(score)
@@ -2081,6 +2429,44 @@ def classify_vessel(profile, track_points, identity_events=None,
             classification['geofence'] = gf
 
     return classification
+
+
+def compact_highrisk_row(c):
+    """可疑船 classification → 週報累積用 compact 列（純函式）。
+
+    只保留 aggregate_highrisk.py 需要的欄位；徘徊事件壓成
+    [[lat, lon, hours, avg_kn, start_date], ...] — start_date 讓彙整端能
+    跨日去重（14 天航跡視窗下同一事件會連續多天出現在快照裡）。
+    欄位縮寫換空間：這個檔涵蓋全部 suspicious（~1750 艘），完整記錄會是
+    suspicious_vessels.json 的數倍。
+    """
+    cd = c.get('cable_details') or {}
+    od = c.get('offshore_loiter_details') or {}
+    gf = c.get('geofence') or {}
+    names = c.get('names') or []
+    ev = [[e['center_lat'], e['center_lon'], e['hours'], e.get('avg_speed_kn'),
+           (e.get('start') or '')[:10]]
+          for e in (cd.get('loiter_events') or [])]
+    return {
+        'mmsi': c.get('mmsi'),
+        'name': names[0] if names else '',
+        'vessel_type': c.get('vessel_type', 'unknown'),
+        'risk_score': c.get('risk_score', 0),
+        'risk_level': c.get('risk_level', 'normal'),
+        'non_top10_flag': bool(c.get('non_top10_flag')),
+        'sanctioned': bool(c.get('sanctioned')),
+        'cable_loitering': bool(c.get('cable_loitering')),
+        'offshore_loitering': bool(c.get('offshore_loitering')),
+        'loiter_h': cd.get('loiter_slow_hours', 0.0),
+        'loiter_kn': cd.get('loiter_avg_speed_kn'),
+        'ev': ev,
+        'cables': (cd.get('cables_nearby') or [])[:3],
+        'off_days': od.get('loiter_days', 0.0),
+        'last_lat': c.get('last_lat'),
+        'last_lon': c.get('last_lon'),
+        'last_seen': c.get('last_seen'),
+        'zone': gf.get('zone'),
+    }
 
 
 def main():
@@ -2116,6 +2502,7 @@ def main():
 
     # 載入公務船編隊事件
     formation_map = load_gov_formations()
+    companion_map = load_gov_companions()
 
     # 載入航跡歷史（用於海纜鄰近、Z字型、等深線分析）
     tracks = load_track_history()
@@ -2131,6 +2518,18 @@ def main():
         if is_recently_active(profiles.get(m, {}), m in tracks, now)
     }
     stale_skipped = len(all_mmsi) - len(active_mmsi)
+
+    # 船名 → MMSI 分身索引（profile 船名 + 航跡點船名；profile 冷啟動時可能為空）
+    names_by_mmsi = {}
+    for m in active_mmsi:
+        names = set(profiles.get(m, {}).get('names_seen', []) or [])
+        names.update(p.get('name') for p in tracks.get(m, []) if p.get('name'))
+        names_by_mmsi[m] = sorted(names)
+    alias_map = build_name_alias_index(names_by_mmsi)
+    invalid_alias = sum(1 for m, r in alias_map.items()
+                        if is_invalid_mmsi(m)
+                        and any(not a['invalid'] for a in r['aliases']))
+    print(f"🪪 同名分身: {len(alias_map)} 艘與他船同名（{invalid_alias} 艘為無效 MMSI 冒名）")
     print(f"\n📊 分析 {len(active_mmsi)} 艘活躍船隻"
           f"（跳過 {stale_skipped} 艘 >{ANALYSIS_ACTIVE_DAYS} 天未見）...")
 
@@ -2176,7 +2575,9 @@ def main():
                                  sanctions_match=sanction_hit,
                                  mars_record=mars_rec,
                                  sts_record=sts_rec,
-                                 formation_record=formation_rec)
+                                 formation_record=formation_rec,
+                                 companion_record=companion_map.get(mmsi),
+                                 alias_record=alias_map.get(mmsi))
         if result.get('excluded'):
             excluded_vessels.append(result)
         else:
@@ -2222,6 +2623,9 @@ def main():
     survey_type_counts = {}
     gov_formation_count = 0
     gov_formation_escort_count = 0
+    gov_companion_count = 0
+    identity_alias_count = 0
+    exclusion_overridden_count = 0
     zone_counts = {}
     cable_band_counts = {}
     cable_buffer_1km_count = 0
@@ -2274,6 +2678,12 @@ def main():
             gov_formation_count += 1
             if c.get('gov_formation_details', {}).get('escorted_research'):
                 gov_formation_escort_count += 1
+        if c.get('gov_companion'):
+            gov_companion_count += 1
+        if c.get('identity_alias'):
+            identity_alias_count += 1
+        if c.get('exclusion_overridden'):
+            exclusion_overridden_count += 1
 
     output = {
         'updated_at': datetime.now(timezone.utc).isoformat(),
@@ -2321,6 +2731,10 @@ def main():
             'survey_excludes_fishing_by_name': True,
             'gov_formation_score': GOV_FORMATION_SCORE,
             'gov_formation_escort_score': GOV_FORMATION_ESCORT_SCORE,
+            'gov_companion_score': GOV_COMPANION_SCORE,
+            'gov_companion_research_score': GOV_COMPANION_RESEARCH_SCORE,
+            'gov_companion_dark_score': GOV_COMPANION_DARK_SCORE,
+            'identity_alias_score': IDENTITY_ALIAS_SCORE,
             'gov_intent_multiplier_floor': GOV_INTENT_MULTIPLIER_FLOOR,
             'cable_buffer_1km_score': CABLE_BUFFER_1KM_SCORE,
             'cable_buffer_jurisdiction_score': CABLE_BUFFER_JURISDICTION_SCORE,
@@ -2360,6 +2774,9 @@ def main():
             'survey_pattern_types': survey_type_counts,
             'gov_formation': gov_formation_count,
             'gov_formation_escorted_research': gov_formation_escort_count,
+            'gov_companion': gov_companion_count,
+            'identity_alias': identity_alias_count,
+            'exclusion_overridden': exclusion_overridden_count,
             'cable_buffer_1km': cable_buffer_1km_count,
             'cable_buffer_jurisdiction': cable_buffer_jur_count,
             'risk_distribution': risk_counts,
@@ -2371,6 +2788,14 @@ def main():
     }
 
     atomic_write_json(OUTPUT_FILE, output)
+
+    # 完整高風險 snapshot（suspicious 全列、不截斷）→ 週/月彙整的累積來源。
+    # suspicious_vessels.json 只留 top-50，週報只讀它會漏掉九成以上高風險船。
+    atomic_write_json(HIGHRISK_SNAPSHOT_FILE, {
+        'updated_at': datetime.now(timezone.utc).isoformat(),
+        'count': len(suspicious_vessels),
+        'vessels': [compact_highrisk_row(c) for c in suspicious_vessels],
+    }, compact=True)
 
     print(f"\n📋 分析結果:")
     print(f"   分析船隻數: {len(active_mmsi)} "
@@ -2397,6 +2822,8 @@ def main():
     print(f"   割草式測線: {survey_pattern_count} {survey_type_counts}")
     print(f"   公務船編隊: {gov_formation_count} "
           f"(護航科考 {gov_formation_escort_count})")
+    print(f"   伴航船: {gov_companion_count}　同名分身: {identity_alias_count}"
+          f"（排除安全閥放行 {exclusion_overridden_count}）")
     print(f"   風險分布: {risk_counts}")
     print(f"\n📁 結果已輸出至: {OUTPUT_FILE}")
 

@@ -98,19 +98,6 @@ const i18n = (function () {
         'pane.map_sub':          { zh: 'AIS 船位、SAR 暗船與海底電纜路由', en: 'AIS positions, SAR dark vessels and cable routes' },
         'pane.layers':           { zh: '圖層', en: 'Layers' },
 
-        // ── 資料健康 Data freshness ──
-        'freshness.title':       { zh: '🩺 資料健康', en: '🩺 Data Health' },
-        'freshness.source':      { zh: '資料源', en: 'Source' },
-        'freshness.updated':     { zh: '最新更新', en: 'Last update' },
-        'freshness.interval':    { zh: '預期頻率', en: 'Expected' },
-        'freshness.status':      { zh: '狀態', en: 'Status' },
-        'freshness.ok':          { zh: '正常', en: 'OK' },
-        'freshness.late':        { zh: '延遲', en: 'Late' },
-        'freshness.stale':       { zh: '過期', en: 'Stale' },
-        'freshness.unknown':     { zh: '未知', en: 'Unknown' },
-        'freshness.every_h':     { zh: '每 {0} 小時', en: 'every {0}h' },
-        'freshness.every_d':     { zh: '每 {0} 天', en: 'every {0}d' },
-
         // ── 頁面標題 Page Titles ──
         'title.index':           { zh: '🛰️ 台灣灰色地帶與海底電纜監測', en: '🛰️ Taiwan Gray Zone & Submarine Cable Monitor' },
         'title.dark':            { zh: '🔦 暗船偵測 Dark Vessel Detection', en: '🔦 Dark Vessel Detection' },
@@ -205,6 +192,9 @@ const i18n = (function () {
         'idx.gov_formation':     { zh: '公務船編隊', en: 'Gov vessel formation' },
         'idx.gov_formation_escort': { zh: '🛡️ 護航科考', en: '🛡️ Escorted survey' },
         'idx.gov_formation_desc':{ zh: '{0} 艘同框 {1}h', en: '{0} vessels together for {1}h' },
+        'idx.gov_companion':     { zh: '🚤 伴航船', en: '🚤 Gov escort follower' },
+        'idx.gov_companion_desc':{ zh: '{0} 個快照同行 {1}h', en: 'alongside in {0} snapshots over {1}h' },
+        'idx.gov_companion_dark':{ zh: '途中關 AIS {0}h', en: 'AIS off {0}h en route' },
         'idx.identity_name':     { zh: '船名變更', en: 'Name Change' },
         'idx.identity_callsign': { zh: '呼號變更', en: 'Call Sign Change' },
         'idx.identity_imo':      { zh: 'IMO 變更', en: 'IMO Change' },
@@ -325,25 +315,6 @@ const i18n = (function () {
         'th.coords':             { zh: '座標點', en: 'Points' },
 
         // ── Statistics 頁面 ──
-        'st.days_7':             { zh: '7 天', en: '7 Days' },
-        'st.days_30':            { zh: '30 天', en: '30 Days' },
-        'st.days_90':            { zh: '90 天', en: '90 Days' },
-        'st.predict_title':      { zh: '🎯 軍演預測指標', en: '🎯 Exercise Prediction Indicator' },
-        'st.predict_7d':         { zh: '7日預測風險等級', en: '7-day Forecast Risk Level' },
-        'st.predict_desc_high':  { zh: '暗船活動顯著高於平均，需密切關注', en: 'Dark vessel activity significantly above average, requires close attention' },
-        'st.predict_desc_mid':   { zh: '暗船活動略高於平均，持續觀察中', en: 'Dark vessel activity slightly above average, monitoring' },
-        'st.predict_desc_low':   { zh: '暗船活動處於正常範圍', en: 'Dark vessel activity within normal range' },
-        'st.predict_high':       { zh: '高', en: 'HIGH' },
-        'st.predict_mid':        { zh: '中', en: 'MED' },
-        'st.predict_low':        { zh: '低', en: 'LOW' },
-        'st.corr_lag1':          { zh: '暗船→架次 (1日滯後)', en: 'Dark→Sortie (1-day lag)' },
-        'st.corr_lag3':          { zh: '暗船→架次 (3日滯後)', en: 'Dark→Sortie (3-day lag)' },
-        'st.corr_lag7':          { zh: '暗船→架次 (7日滯後)', en: 'Dark→Sortie (7-day lag)' },
-        'st.trend_title':        { zh: '📈 暗船數量趨勢', en: '📈 Dark Vessel Trend' },
-        'st.region_title':       { zh: '🗺️ 區域暗船分布', en: '🗺️ Regional Distribution' },
-        'st.flag_title':         { zh: '🚩 有 AIS 船隻國旗分布 ▸ 點擊展開', en: '🚩 AIS Vessel Flag Distribution ▸ tap to expand' },
-        'st.daily_title':        { zh: '📋 每日數據', en: '📋 Daily Data' },
-        'st.data_loaded':        { zh: '✅ 資料已載入', en: '✅ Data loaded' },
 
         // ── Animation 頁面 ──
         'anim.range':            { zh: '範圍', en: 'Range' },
@@ -526,6 +497,7 @@ const i18n = (function () {
         'app.csis_suspicious':   { zh: '⚠️ 海纜威脅可疑', en: '⚠️ Cable Threat Suspect' },
         'app.mmsi':              { zh: 'MMSI:', en: 'MMSI:' },
         'app.search':            { zh: '查詢', en: 'Search' },
+        'app.mmsi_search_ph':    { zh: 'MMSI 查詢航跡...', en: 'Search route by MMSI...' },
         'app.type':              { zh: '類型:', en: 'Type:' },
         'app.coastguard':        { zh: '海警公務船', en: 'Coast Guard Vessel' },
         'app.msa':               { zh: '海巡公務船(海事局)', en: 'MSA Patrol Vessel' },
@@ -726,6 +698,16 @@ const i18n = (function () {
         return currentLang;
     }
 
+    /**
+     * 船舶風險旗標（analyze_suspicious 的 flags / flags_en）依語言取用。
+     * 英文清單缺漏或與中文不對齊時退回中文 —— 寧可顯示中文，也不錯配。
+     */
+    function flagsOf(v) {
+        const zh = (v && v.flags) || [];
+        const en = v && v.flags_en;
+        return (currentLang === 'en' && Array.isArray(en) && en.length === zh.length) ? en : zh;
+    }
+
     // ========================================================================
     // 初始化
     // ========================================================================
@@ -742,6 +724,6 @@ const i18n = (function () {
     // ========================================================================
     // 公開 API
     // ========================================================================
-    return { t, toggle, setLang, getLang, applyAll };
+    return { t, toggle, setLang, getLang, applyAll, flagsOf };
 
 })();

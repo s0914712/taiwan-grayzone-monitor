@@ -57,6 +57,9 @@ STATIC_PAGES = [
     "blog-ocean-law-enforcement-jurisdiction.html",
     "blog-taiwan-cable-infrastructure.html",
     "blog-global-cable-industry.html",
+    "blog-cable-approach-warning.html",
+    "blog-sar-ship-recognition.html",
+    "blog-story-cable-breaks.html",
 ]
 EN_SET = set(STATIC_PAGES)
 
@@ -197,6 +200,24 @@ EN_META = {
         "social": "The Global Submarine Cable Industry",
         "desc": "An overview of the global submarine cable industry: 400+ cables and over 1.1 million km, consortium vs private cables, the OTT investment shift (Google, Meta, Microsoft, Amazon), fault causes (over 70% human — fishing and anchors), repair challenges, AIS protection, and cable geopolitics.",
         "kw": "submarine cable industry, global cables, cable map, OTT cables, Google cable, cable faults, fishing, anchor, cable ship, AIS, undersea great wall, Belt and Road",
+    },
+    "blog-cable-approach-warning.html": {
+        "title": f"Cable Approach Early Warning: Predicting Which Ships Will Slow Near Taiwan's Cables | {SITE}",
+        "social": "Cable Approach Early Warning",
+        "desc": "A pattern-of-life table built from three months of archived AIS predicts which ships will appear slow within 5 km of a submarine cable in the next 6/12/24 hours, plus an unexpected-entry anomaly score. Problem definition, model comparison, test results, hotspots and limitations.",
+        "kw": "submarine cable early warning, cable approach, AIS prediction, trajectory prediction, pattern of life, unexpected entry, Matsu cable, Kinmen cable, Taiwan gray zone",
+    },
+    "blog-sar-ship-recognition.html": {
+        "title": f"What Kind of Ship Is the Dark Vessel? Open-Set SAR Ship Recognition & Gray-Zone Indicators | {SITE}",
+        "social": "What Kind of Ship Is the Dark Vessel?",
+        "desc": "The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.",
+        "kw": "SAR ship classification, open-set recognition, Sentinel-1, OpenSARShip, dark vessel, AIS, gray-zone indicators, evidence tiers, Taiwan Strait, deep learning",
+    },
+    "blog-story-cable-breaks.html": {
+        "title": f"Cable Breaks: A Timeline of Taiwan's Submarine-Cable Incidents 2022–2025 | {SITE}",
+        "social": "Cable Breaks: A Timeline",
+        "desc": "A scroll-driven timeline of Taiwan's submarine-cable incidents from the 2022 Matsu outage and the 50-day 2023 Matsu blackout to the SHUNXIN-39 and Hong Tai 58 cases, with repairs and legal outcomes.",
+        "kw": "submarine cable, cable cut, Matsu outage, Taiwan-Matsu cable, Taiwan-Penghu cable, Hong Tai 58, Shunxin 39, gray zone, timeline",
     },
 }
 
@@ -418,6 +439,30 @@ EN_FAQ = {
         ("How long does it take to repair a broken cable?",
          "Usually 1 to 1.5 months, sometimes longer. One reason is that only about 60 specialized cable-repair ships exist worldwide and are often queued; plus the break must be located precisely, then grappled up, spliced, and tested — deep water is especially slow. Long repair times are exactly why outer islands served by only a few cables fear a break most."),
     ],
+    "blog-cable-approach-warning.html": [
+        ("What does the cable approach warning predict?",
+         "Whether a ship currently more than 5 km from any cable will, within the next 6, 12 or 24 hours, report a position within 5 km of a cable, below 5 knots and not in port. These are exactly the cable-proximity and low-speed thresholds of the site's threat score; the difference is that the score only sees the event after it happens, while the warning looks ahead."),
+        ("Why not extrapolate the track in a straight line?",
+         "Near cables, ships usually slow down, turn into port or drop anchor, which a straight-line extrapolation cannot capture. For 12-hour predictions on the test period, ranking by the closest approach of the extrapolated path gave an AUC of 0.71 — worse than the 0.74 from current distance alone — while the pattern-of-life table reached 0.84."),
+        ("Does a warning mean the ship is suspicious?",
+         "No. The high-scoring areas are waiting waters beside cable landings — off Tamsui/Taipei Port, Fuao in Matsu, Magong in Penghu, Liaoluo Bay in Kinmen — and many warned ships are simply waiting to enter port. The warning only answers \"will it come close\"; whether that is suspicious has to be judged with the threat score and the unexpected-entry score."),
+        ("What is an \"unexpected entry\"?",
+         "A ship that is now slow within 5 km of a cable but was outside the zone 3 to 12 hours earlier, scored by the entry probability the model gave it at that earlier moment. The lower the probability, the less the approach resembles routine waiting. The most unusual test-period cases include ships that were 20–130 km away at speed hours earlier and then slowed beside the cables between Kinmen and Xiamen, and a China Coast Guard ship slowing within 4.8 km of a Matsu cable."),
+        ("How accurate is the warning?",
+         "For non-fishing 12-hour warnings on the test period, the base rate was about 0.96%; at the alert threshold precision was 18.4% and recall 33.9%, about 19× the base rate, and precision in the top 1% was 23.5%. In other words roughly one warning in five really enters slow within 12 hours, so human review is still needed."),
+    ],
+    "blog-sar-ship-recognition.html": [
+        ("Why move the data pipeline onto a local machine?",
+         "The Port Bureau's AIS endpoint blocks foreign IP addresses, so GitHub Actions can only reach it through proxies, which have been blocked outright for days at a time; GitHub also drops many scheduled events, stretching the real snapshot gap to 3–4 hours. An always-on workstation in Taiwan now fetches directly every hour and pushes to the repo, with Actions kept as a backup."),
+        ("What is open-set ship recognition?",
+         "An ordinary classifier always picks one of the classes it was trained on, even for a ship type it has never seen. Open-set recognition separates the known classes (cargo, tanker, fishing) and also outputs an \"unknown score\"; past a threshold it answers \"I don't recognise this\", instead of calling a tug, work boat or government ship a cargo ship."),
+        ("How accurate is the model?",
+         "On 1,671 ships neither model version had seen, the current version reaches 0.64 known-class accuracy, 0.61 balanced accuracy and 0.84 AUROC for unknown types. It does clearly worse on this site's own samples from around Taiwan, so predictions in Taiwan's waters are leads only for now."),
+        ("Why is it worse around Taiwan?",
+         "The residual dark vessels around Taiwan are mostly small: the median chip peak is about 16 dB against about 29 dB in the public datasets. The local labels also come from automatically pairing detections with an AIS ship within 3 km, which is noisy. Different data characteristics and few local labels are the main limits today."),
+        ("How are the gray-zone indicator lights calculated?",
+         "Each daily indicator gets a z-score over a rolling 24-month window and a five-level light by historical percentile; indicators are combined within each domain with entropy weights, and the tangible domains form GZI-T. Indicators with less than 24 months of history are flagged short-history and their lights are indicative only. Only Tier 1 and 2 events count toward indicators."),
+    ],
 }
 
 # English breadcrumb names. Intermediate ancestor names are translated by the
@@ -450,6 +495,9 @@ EN_BREADCRUMB_LAST = {
     "blog-ocean-law-enforcement-jurisdiction.html": "Who Can Board and Enforce?",
     "blog-taiwan-cable-infrastructure.html": "Taiwan's Cable Infrastructure",
     "blog-global-cable-industry.html": "The Global Cable Industry",
+    "blog-cable-approach-warning.html": "Cable Approach Early Warning",
+    "blog-sar-ship-recognition.html": "SAR Ship Recognition",
+    "blog-story-cable-breaks.html": "Cable Breaks Timeline",
     "intro.html": "About",
     "research-submarine-cable-legal.html": "Research",
 }
@@ -479,6 +527,10 @@ EN_HOWTO = {
 # names (kept as the English side). Applied to whole text nodes and to title=""
 # attributes on the /en/ mirror only.
 EN_TEXT = {
+    # weekly-report card chips (blog.html)
+    "報表": "Reports",
+    "互動地圖": "Interactive Map",
+    "資料下載": "Data Download",
     # section / list labels
     "系列文章 SERIES →": "SERIES →",
     "海洋法專區 SERIES →": "SERIES →",
@@ -507,6 +559,12 @@ EN_TEXT = {
     "電纜威脅": "Cable Threats",
     "旁靠 STS": "STS",
     "暗船是什麼": "What Is a Dark Vessel",
+    "海纜接近預警": "Cable Approach Warning",
+    "台灣海纜基礎設施": "Taiwan Cable Infrastructure",
+    "故事": "Story",
+    "時間線": "Timeline",
+    "SAR 切片取證": "SAR Chip Forensics",
+    "船型辨識": "Ship Recognition",
     # blog-index filter buttons
     "全部 / All": "All",
     "AIS / 暗船": "AIS / Dark",

@@ -6,12 +6,14 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'docs/js/**'
+      - 'docs/*.html'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
       - 'src/**'
       - 'tests/**'
       - 'docs/js/**'
+      - 'docs/*.html'
       - '.github/workflows/tests.yml'
   workflow_dispatch:
 
@@ -50,11 +52,20 @@ jobs:
           node tests/network-traffic-smoke.js
           node tests/network-national-only-smoke.js
 
+      - name: Run weekly report page smoke test (期別清單 + 徘徊熱區地圖)
+        run: node tests/weekly-report-smoke.js
+
+      - name: Run statistics page smoke test (熱區地圖 + 船種/船籍分布)
+        run: node tests/statistics-smoke.js
+
       - name: Run mobile navigation smoke test
         run: node tests/mobile-nav-smoke.js
 
       - name: Run gov vessel roster smoke test (48h window + formations)
         run: node tests/gov-roster-smoke.js
+
+      - name: Run dark vessel page smoke test (暗船比例折線 + 暫定值註記)
+        run: node tests/dark-vessels-smoke.js
 
       - name: Compile all pipeline scripts
         run: python -m py_compile src/*.py

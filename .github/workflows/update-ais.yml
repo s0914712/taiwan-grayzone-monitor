@@ -1,13 +1,10 @@
 name: Update AIS & Identity Tracking (High-Freq)
 
 on:
-  schedule:
-    # 白天高頻：台灣 08:00-17:00 (UTC 00:00-09:00) 每 30 分鐘
-    # 避開 UTC 00:00 和 12:00 整點，與 update-data.yml 錯開
-    - cron: '30 0-8 * * *'
-    # 夜間低頻：台灣 17:00-08:00 (UTC 09:00-00:00) 每 2 小時
-    - cron: '0 9,11,13,15,17,19,21,23 * * *'
-  workflow_dispatch:  # 允許手動觸發
+  # 不自己排程：由 pipeline-heartbeat.yml 在逾期時派發（白天每小時、夜間每 2h）。
+  # 舊的 cron（'30 0-8' + '0 9,11,…,23'）在 2026-10-05 → 10-19 只觸發 31%
+  # （GitHub 丟掉 schedule 事件），實際間隔 4.4h。見 src/pipeline_heartbeat.py。
+  workflow_dispatch:
 
 concurrency:
   group: data-pipeline
@@ -52,6 +49,12 @@ jobs:
         run: python src/analyze_suspicious.py
         continue-on-error: true
 
+      # 海纜接近預警（shadow，不進評分）：歷史行為表預測 6/12/24h 內低速進入海纜
+      # 5km 的船，併入上一步的風險分數 → docs/cable_warnings.json。見 src/cable_warning.py
+      - name: Cable approach early warning
+        run: python src/cable_warning.py
+        continue-on-error: true
+
       - name: Extract all vessel routes
         run: python src/extract_all_routes.py
         env:
@@ -65,6 +68,11 @@ jobs:
 
       - name: Generate dashboard data
         run: python src/generate_dashboard.py
+
+      # Mini Taiwan Pulse 兵推地圖「灰色地帶情資」圖層的精簡檔（24h 航跡＋高風險＋暗船＋海纜障礙）
+      - name: Build Pulse feed
+        run: python src/build_pulse_feed.py
+        continue-on-error: true
 
       - name: Save large data cache
         uses: actions/cache/save@v4

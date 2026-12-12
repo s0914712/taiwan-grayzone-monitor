@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<!-- AUTO-GENERATED English mirror of /blog-sar-ship-recognition.html by src/generate_i18n_pages.py — do not edit by hand. -->
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>What Kind of Ship Is the Dark Vessel? Open-Set SAR Ship Recognition &amp; Gray-Zone Indicators | Taiwan Gray Zone Monitor</title>
+    <meta name="description" content="The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.">
+    <meta name="keywords" content="SAR ship classification, open-set recognition, Sentinel-1, OpenSARShip, dark vessel, AIS, gray-zone indicators, evidence tiers, Taiwan Strait, deep learning">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://s0914712.github.io/taiwan-grayzone-monitor/en/blog-sar-ship-recognition.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://s0914712.github.io/taiwan-grayzone-monitor/blog-sar-ship-recognition.html">
+    <link rel="alternate" hreflang="en" href="https://s0914712.github.io/taiwan-grayzone-monitor/en/blog-sar-ship-recognition.html">
+    <link rel="alternate" hreflang="x-default" href="https://s0914712.github.io/taiwan-grayzone-monitor/blog-sar-ship-recognition.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="What Kind of Ship Is the Dark Vessel?">
+    <meta property="og:description" content="The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.">
+    <meta property="og:url" content="https://s0914712.github.io/taiwan-grayzone-monitor/en/blog-sar-ship-recognition.html">
+    <meta property="og:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Taiwan Gray Zone &amp; Submarine Cable Monitor 台灣灰色地帶與海底電纜監測">
+    <meta property="og:site_name" content="Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="zh_TW">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
+    <meta name="twitter:title" content="What Kind of Ship Is the Dark Vessel?">
+    <meta name="twitter:description" content="The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.">
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-M82X8QBL');</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/reading.css">
+    <link rel="manifest" href="../manifest.json">
+    <meta name="theme-color" content="#ffffff">
+    <style>
+    .story-hook{border-left:4px solid var(--accent-cyan);padding:16px 20px;margin:16px 0;background:rgba(0,245,255,.06);border-radius:0 8px 8px 0;font-size:14px;line-height:1.9;font-style:italic;color:var(--text-primary)}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+    .stat-callout{text-align:center;padding:16px 12px;background:var(--bg-card);border:1px solid var(--border-glow);border-radius:8px}
+    .stat-number{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan);display:block;line-height:1.2}
+    .stat-label{font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5}
+    .fact-box{background:var(--bg-secondary);border:1px solid rgba(0,245,255,.15);border-radius:6px;padding:14px 18px;margin:12px 0;font-size:12px;line-height:1.8;color:var(--text-secondary)}
+    .fact-box strong{color:var(--accent-cyan)}
+    .fact-title{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-cyan);font-weight:600;letter-spacing:1px;margin-bottom:8px;text-transform:uppercase}
+    .series-nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+    .series-chip{padding:5px 10px;background:var(--bg-card);border:1px solid var(--border-glow);border-radius:4px;font-size:10px;color:var(--text-secondary);text-decoration:none;font-family:'JetBrains Mono',monospace;transition:all .2s}
+    .series-chip:hover,.series-chip.active{border-color:var(--accent-cyan);color:var(--accent-cyan);background:rgba(0,245,255,.08)}
+    .cw-table-wrap{overflow-x:auto;margin:14px 0}
+    .cw-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.7;color:var(--text-secondary)}
+    .cw-table th,.cw-table td{border:1px solid var(--border-glow);padding:8px 10px;text-align:left;vertical-align:top}
+    .cw-table th{color:var(--text-primary);background:var(--bg-secondary);font-weight:600}
+    .cw-table td.num{font-family:'JetBrains Mono',monospace;white-space:nowrap}
+    .cw-table tr.best td{color:var(--accent-cyan)}
+    .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:16px 0}
+    .flow-step{flex:1 1 150px;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border-glow);border-radius:6px;font-size:12px;line-height:1.7;color:var(--text-secondary)}
+    .flow-step strong{display:block;color:var(--text-primary);margin-bottom:4px;font-size:13px}
+    .flow-step .step-no{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-cyan);letter-spacing:1px}
+    .alert-box{background:rgba(255,77,77,.06);border:1px solid rgba(255,77,77,.2);border-radius:6px;padding:14px 18px;margin:12px 0;font-size:12px;line-height:1.8;color:var(--text-secondary)}
+    .alert-box strong{color:#ff6b6b}
+    .faq-section{margin:16px 0}
+    .faq-item{border:1px solid var(--border-glow);border-radius:8px;margin-bottom:10px;overflow:hidden;background:var(--bg-card)}
+    .faq-item summary{cursor:pointer;padding:14px 18px;font-size:13px;font-weight:600;color:var(--text-primary);list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .faq-item summary::-webkit-details-marker{display:none}
+    .faq-item summary::after{content:'+';font-family:'JetBrains Mono',monospace;color:var(--accent-cyan);font-size:18px;flex-shrink:0;transition:transform .2s}
+    .faq-item[open] summary::after{transform:rotate(45deg)}
+    .faq-item summary:hover{color:var(--accent-cyan)}
+    .faq-answer{padding:0 18px 14px;font-size:12px;line-height:1.9;color:var(--text-secondary)}
+    .lang-zh-only{display:none!important}
+    </style>
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":["Article","TechArticle"],"headline":"What Kind of Ship Is the Dark Vessel?","description":"The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.","url":"https://s0914712.github.io/taiwan-grayzone-monitor/en/blog-sar-ship-recognition.html","datePublished":"2026-12-12","dateModified":"2026-12-12","inLanguage":"en","author":{"@type":"Organization","name":"Taiwan Gray Zone & Submarine Cable Monitor","url":"https://s0914712.github.io/taiwan-grayzone-monitor/"},"publisher":{"@id":"https://s0914712.github.io/taiwan-grayzone-monitor/#org"},"isPartOf":{"@id":"https://s0914712.github.io/taiwan-grayzone-monitor/#website"},"isBasedOn":{"@type":"Dataset","@id":"https://s0914712.github.io/taiwan-grayzone-monitor/sar_ais_matches.json","name":"Taiwan SAR × AIS Re-matching Output","url":"https://s0914712.github.io/taiwan-grayzone-monitor/sar_ais_matches.json"},"about":[{"@type":"Thing","name":"Synthetic Aperture Radar (SAR) Ship Classification"},{"@type":"Thing","name":"Open-Set Recognition"},{"@type":"Thing","name":"Dark Vessel Detection"},{"@type":"Thing","name":"Gray-Zone Early Warning Indicators"}],"mainEntityOfPage":{"@type":"WebPage","@id":"https://s0914712.github.io/taiwan-grayzone-monitor/en/blog-sar-ship-recognition.html"},"speakable":{"@type":"SpeakableSpecification","cssSelector":[".ai-summary"]},"citation":[{"@type":"ScholarlyArticle","name":"OpenSARShip: A Dataset Dedicated to Sentinel-1 Ship Interpretation (Huang et al., IEEE JSTARS 2018)","url":"https://doi.org/10.1109/JSTARS.2017.2755672"},{"@type":"Dataset","name":"SAR ship dataset, Gulf of Mexico (Hugging Face: mshaya/sar-ship-gulf)","url":"https://huggingface.co/datasets/mshaya/sar-ship-gulf"},{"@type":"ScholarlyArticle","name":"Toward Open Set Recognition (Scheirer et al., IEEE TPAMI 2013)","url":"https://doi.org/10.1109/TPAMI.2012.256"},{"@type":"ScholarlyArticle","name":"Energy-based Out-of-distribution Detection (Liu et al., NeurIPS 2020)","url":"https://arxiv.org/abs/2010.03759"},{"@type":"CreativeWork","name":"Copernicus Data Space Ecosystem — Sentinel-1","url":"https://dataspace.copernicus.eu/"},{"@type":"CreativeWork","name":"Global Fishing Watch — SAR vessel detections","url":"https://globalfishingwatch.org/"}]}
+    </script>
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://s0914712.github.io/taiwan-grayzone-monitor/"},{"@type":"ListItem","position":2,"name":"In-Depth Articles","item":"https://s0914712.github.io/taiwan-grayzone-monitor/en/blog.html"},{"@type":"ListItem","position":3,"name":"SAR Ship Recognition","item":"https://s0914712.github.io/taiwan-grayzone-monitor/en/blog-sar-ship-recognition.html"}]}
+    </script>
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why move the data pipeline onto a local machine?","acceptedAnswer":{"@type":"Answer","text":"The Port Bureau's AIS endpoint blocks foreign IP addresses, so GitHub Actions can only reach it through proxies, which have been blocked outright for days at a time; GitHub also drops many scheduled events, stretching the real snapshot gap to 3–4 hours. An always-on workstation in Taiwan now fetches directly every hour and pushes to the repo, with Actions kept as a backup."}},{"@type":"Question","name":"What is open-set ship recognition?","acceptedAnswer":{"@type":"Answer","text":"An ordinary classifier always picks one of the classes it was trained on, even for a ship type it has never seen. Open-set recognition separates the known classes (cargo, tanker, fishing) and also outputs an \"unknown score\"; past a threshold it answers \"I don't recognise this\", instead of calling a tug, work boat or government ship a cargo ship."}},{"@type":"Question","name":"How accurate is the model?","acceptedAnswer":{"@type":"Answer","text":"On 1,671 ships neither model version had seen, the current version reaches 0.64 known-class accuracy, 0.61 balanced accuracy and 0.84 AUROC for unknown types. It does clearly worse on this site's own samples from around Taiwan, so predictions in Taiwan's waters are leads only for now."}},{"@type":"Question","name":"Why is it worse around Taiwan?","acceptedAnswer":{"@type":"Answer","text":"The residual dark vessels around Taiwan are mostly small: the median chip peak is about 16 dB against about 29 dB in the public datasets. The local labels also come from automatically pairing detections with an AIS ship within 3 km, which is noisy. Different data characteristics and few local labels are the main limits today."}},{"@type":"Question","name":"How are the gray-zone indicator lights calculated?","acceptedAnswer":{"@type":"Answer","text":"Each daily indicator gets a z-score over a rolling 24-month window and a five-level light by historical percentile; indicators are combined within each domain with entropy weights, and the tangible domains form GZI-T. Indicators with less than 24 months of history are flagged short-history and their lights are indicative only. Only Tier 1 and 2 events count toward indicators."}}]}
+    </script>
+</head>
+<body class="theme-reading lang-en">
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <header class="header" style="position:sticky;top:0;z-index:100">
+        <h1 data-i18n="title.index">🛰️ Taiwan Gray Zone &amp; Submarine Cable Monitor</h1>
+        <div class="header-info">
+            <a href="../index.html" style="font-size:13px;color:var(--text-secondary);text-decoration:none;padding:3px 8px;border:1px solid var(--border-glow);border-radius:4px" data-i18n="nav.grayzone">Gray Zone Monitor</a>
+            <a href="../dark-vessels.html" style="font-size:13px;color:var(--text-secondary);text-decoration:none;padding:3px 8px;border:1px solid var(--border-glow);border-radius:4px" data-i18n="nav.dark_vessels">Dark Vessels</a>
+            <a href="blog.html" style="font-size:13px;color:var(--accent-cyan);text-decoration:none;padding:3px 8px;border:1px solid var(--accent-cyan);border-radius:4px;background:rgba(0,245,255,0.1)" data-i18n="nav.blog">Articles</a>
+            <a id="langToggle" href="../blog-sar-ship-recognition.html" style="font-size:13px;color:var(--accent-cyan);background:var(--bg-card);border:1px solid var(--accent-cyan);border-radius:4px;padding:3px 8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none;display:inline-block" title="切換為中文 / Read in Chinese">中</a>
+        </div>
+    </header>
+
+    <div class="intro-hero">
+                <h1 class="lang-en-only">What Kind of Ship Is the Dark Vessel?</h1>
+                <p class="subtitle lang-en-only">Local Pipeline &#x2022; Event &amp; Indicator Database &#x2022; Open-Set SAR Ship Recognition</p>
+    </div>
+
+    <!-- AI / GEO summary — visible, quotable abstract for answer engines -->
+    <section class="ai-summary" aria-label="頁面摘要 Page summary">
+                <h2 class="lang-en-only">In short</h2>
+                <p class="lang-en-only">
+            Once satellite radar (SAR) spots a ship that is not broadcasting AIS, the next question is what kind of ship it is.
+            This work does three things: it moves the data pipeline onto a workstation in Taiwan that runs hourly, so AIS no longer drops out over proxy and
+            scheduling problems; it turns pipeline output into an evidence-graded event table and daily indicators; and it trains an open-set
+            ship-type model on two public Sentinel-1 datasets — OpenSARShip and a Gulf of Mexico set, about 14,000 ship chips — that separates cargo ships,
+            tankers and fishing vessels and answers "unknown" for types it has not seen. On 1,671 ships held out from training it reaches 0.61 balanced accuracy and
+            0.84 AUROC for unknown types; but the small dark vessels around Taiwan look very different from the public data, so its predictions there are leads only.
+        </p>
+        <ul>
+                        <li class="lang-en-only">AIS is now fetched hourly from a machine in Taiwan; GitHub Actions is the backup.</li>
+                        <li class="lang-en-only">Events are graded Tier 1–4; only Tier 1–2 count toward indicators, and one in ten auto-published events is sampled for human review.</li>
+                        <li class="lang-en-only">Ship-type predictions and indicator lights are leads to investigate, not factual or legal findings.</li>
+        </ul>
+    </section>
+
+    <section class="intro-section">
+        <div class="series-nav">
+            <span style="font-size:10px;color:rgba(0,245,255,.4);font-family:'JetBrains Mono',monospace;align-self:center">RELATED →</span>
+            <a href="blog-what-is-dark-vessel.html" class="series-chip">What Is a Dark Vessel</a>
+            <a href="blog-methodology.html" class="series-chip">Methodology</a>
+            <a href="blog-cable-approach-warning.html" class="series-chip">Cable Approach Warning</a>
+            <a href="../sar-ais-match.html" class="series-chip">SAR Chip Forensics</a>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <div class="story-hook">
+                Satellite radar picks up a bright return south-east of Taiwan, and no ship there is broadcasting AIS. The site's matching pipeline can already tell you it is not noise and not a wind turbine.<br><br>
+                But "there is a ship there" is only the start. Is it a sixty-metre fishing boat, a two-hundred-metre tanker, or a ship that appears in no dataset at all?
+            </div>
+            <h2>From "Is Something There?" to "What Is It?"</h2>
+            <p>The site's existing dark-vessel chain runs: Global Fishing Watch SAR detections → re-matching against the Port Bureau's AIS to remove false dark vessels → pulling Sentinel-1 chips for the remaining targets to confirm a ship is really there (<a href="../sar-ais-match.html" style="color:var(--accent-cyan)">SAR chip forensics</a>). That answers "is something there?". This work takes one step further, and rebuilds the foundations of the whole chain along the way:</p>
+            <div class="flow">
+                <div class="flow-step"><span class="step-no">STEP 1</span><strong>Local pipeline</strong>A workstation in Taiwan fetches AIS hourly, runs the full analysis every 12 hours and pushes back to this repo</div>
+                <div class="flow-step"><span class="step-no">STEP 2</span><strong>Event &amp; indicator database</strong>Pipeline output becomes evidence-graded events, then daily indicators and alert lights</div>
+                <div class="flow-step"><span class="step-no">STEP 3</span><strong>SAR ship recognition</strong>Dark-vessel chips go through an open-set model that outputs a ship type and an "unknown score"</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>1. Why Move the Pipeline Onto a Machine in Taiwan</h2>
+            <p>The site's AIS comes from the Maritime and Port Bureau's public endpoint, which <strong>blocks foreign IP addresses</strong>. GitHub Actions runners sit in the US or Europe and have to go through SOCKS5 proxies, whose rules and DNS behaviour keep changing: in September 2026 the endpoint was blacklisted for ten days, and it broke again in November and December. Worse, a fetch that returns zero ships keeps the previous snapshot, so the website looks perfectly normal.</p>
+            <p>The second problem is scheduling. Over a two-week sample GitHub fired only about a third of the scheduled events, and the median real gap between AIS snapshots was 3–4 hours. For SAR matching that is the biggest bottleneck: the further the satellite pass is from the nearest AIS snapshot, the harder it is to tell ships apart in a dense fleet.</p>
+            <p>The fix is simple: keep an always-on workstation in Taiwan that talks to the Port Bureau directly. Windows Task Scheduler wakes a runner every 15 minutes, and the runner decides which jobs are due:</p>
+            <div class="cw-table-wrap">
+                <table class="cw-table">
+                    <thead><tr><th>Job</th><th>Frequency</th><th>What it does</th></tr></thead>
+                    <tbody>
+                        <tr><td>AIS</td><td class="num">every hour</td><td>Fetch AIS → threat scoring → routes and ship-to-ship detection → build the site data → push to the repo; load the database and derive events</td></tr>
+                        <tr><td>Full analysis</td><td class="num">00 / 12 UTC</td><td>GFW SAR, Sentinel-1 pass times, SAR×AIS re-matching, chip worklist, events and indicators; daily database export</td></tr>
+                        <tr><td>Dark-vessel forensics</td><td class="num">22 UTC</td><td>Pull Sentinel-1 chips, read the bright targets and hand them to the ship-type model</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>The runner records each job's last success, so it catches up automatically after sleep or a reboot; it rebases before pushing and reuses the original workflows' merge strategy on conflicts. GitHub Actions was not removed — it became the <strong>backup</strong> and keeps running if the local machine goes offline.</p>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>2. The Event and Indicator Database</h2>
+            <p>The pipeline produces a lot of files every hour, but a data file is not a record you can look back through. This layer turns the output into three kinds of records in a PostgreSQL (PostGIS) database, and exports them every day as plain text under git version control, so the whole thing can be rebuilt even if the cloud database disappears.</p>
+            <div class="fact-box">
+                <span class="fact-title">What is stored, and what is not</span>
+                Each AIS snapshot holds about 7,500 ships; storing all of them is about 9 MB a day, more than the free tier can hold. So <strong>raw snapshots stay on the local machine and in the repo's archive branch</strong>, and the database keeps only positions of government, suspicious and core-area ships (one point per 30 minutes, kept 90 days), a daily summary for every ship, and compact records such as events and indicators. At launch it was backfilled from 98 snapshot versions in the repo's git history, about 320,000 ship-day summaries.
+            </div>
+            <h3 style="font-size:14px;margin-top:20px">Events and evidence tiers</h3>
+            <p>Every event carries a time, location, type, source and an <strong>evidence tier</strong>:</p>
+            <div class="cw-table-wrap">
+                <table class="cw-table">
+                    <thead><tr><th>Event type</th><th>Source</th><th>Evidence tier</th></tr></thead>
+                    <tbody>
+                        <tr><td>Dark-vessel cluster (residual dark vessels within 24 nm, grouped by date and area)</td><td>GFW SAR × Port Bureau AIS</td><td class="num">Tier 2</td></tr>
+                        <tr><td>PRC government ship inside Taiwan's internal waters / territorial sea / contiguous zone</td><td>AIS + zone classification</td><td class="num">Tier 2</td></tr>
+                        <tr><td>Government-ship formation</td><td>AIS</td><td class="num">Tier 2</td></tr>
+                        <tr><td>Submarine-cable fault notice</td><td>Ministry of Digital Affairs</td><td class="num">Tier 2</td></tr>
+                        <tr><td>Critical-risk ship (threat score ≥12)</td><td>This site's scoring</td><td class="num">Tier 3 (Tier 2 on a sanctions hit)</td></tr>
+                        <tr><td>Suspicious ship-to-ship transfer</td><td>This site's detection</td><td class="num">Tier 3</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p><strong>Only Tier 1 and 2 count toward indicators</strong>; anything Tier 3 or above waits for review. To check the automatic grading for systematic bias, one in ten Tier 1–2 events is drawn by hash and also flagged for human review. The database currently holds about 200 events.</p>
+            <h3 style="font-size:14px;margin-top:20px">Daily indicators and alert lights</h3>
+            <p>Besides events there is a set of daily series: dark vessels within 24 nm, dark vessels in the wider area, China Coast Guard ships present, cable faults, critical-risk ships, suspicious ship-to-ship transfers, and PLA aircraft incursions. Every indicator is processed the same way:</p>
+            <div class="fact-box">
+                <span class="fact-title">Indicator processing</span>
+                <strong>z-score</strong>: over a rolling 24-month window; with less history, over all available history, flagged "short history".<br>
+                <strong>Five-level lights</strong>: by historical percentile, 0–20 / 20–40 / 40–60 / 60–80 / 80–100.<br>
+                <strong>Composite</strong>: entropy weights within each domain (indicators that vary more, and so carry more information, weigh more), plus a collinearity check against double counting; the tangible domains combine into <strong>GZI-T</strong>. The cognitive domain has no data yet, so only the tangible part of the overall index can be computed and it is explicitly marked "partial".
+            </div>
+            <p>Most indicators have only a few months of history, so every light carries the short-history flag and should not be read as a long-term trend. The database and its map dashboard are used locally for now; the site's existing pages remain the public face.</p>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>3. Open-Set SAR Ship Recognition</h2>
+            <p>Sentinel-1 is the European Space Agency's C-band radar satellite, unaffected by cloud or darkness. A ship's metal hull is a strong return on the sea surface, but at 10-metre resolution it is only a few dozen bright pixels — no hatches, cranes or funnels, just the shape, size and dual-polarisation (VV, VH) intensity of a bright blob.</p>
+            <h3 style="font-size:14px;margin-top:20px">Why "open-set"</h3>
+            <p>An ordinary classifier always picks one of the classes it was trained on. Dark vessels around Taiwan include tugs, work boats, coast guard cutters and maritime militia — none of them among the main training classes — and an ordinary classifier would simply call them "the most similar cargo ship". <strong>Open-set recognition</strong> does one more thing: it also outputs an "unknown score", and answers "I don't recognise this" when the score passes that class's threshold. For intelligence work, an honest "don't know" is far more useful than a confident mistake.</p>
+            <div class="fact-box">
+                <span class="fact-title">Model design</span>
+                <strong>Input</strong>: a 64×64-pixel, two-channel VV+VH chip centred on the target, converted to decibels relative to the sea background (minus the sea median) and re-centred on the VV peak.<br>
+                <strong>Backbone</strong>: ResNet-18 with a 2-channel first layer and a 128-dimensional embedding; the head is a cosine classifier (angle between embedding and class centres, scale 16).<br>
+                <strong>Unknown score</strong>: ported from the author's earlier open-set work on one-dimensional high-resolution range profiles (HRRP) — Mahalanobis distance, maximum cosine similarity, energy and kNN scores, fused by z-score, with a separate threshold per class. In practice the fusion put almost all its weight on the maximum-similarity score; the other three were close to random on this data.<br>
+                <strong>Known classes</strong>: Cargo, Tanker, Fishing; every other type (tugs, dredgers, passenger ships, law enforcement and so on) is treated as "unknown" and used to calibrate the unknown thresholds.
+            </div>
+            <h3 style="font-size:14px;margin-top:20px">Data</h3>
+            <div class="cw-table-wrap">
+                <table class="cw-table">
+                    <thead><tr><th>Source</th><th>Chips</th><th>Notes</th></tr></thead>
+                    <tbody>
+                        <tr><td>OpenSARShip 1.0 / 2.0</td><td class="num">9,638</td><td>Sentinel-1 ship chips released by Shanghai Jiao Tong University, labelled by AIS; GRD high-resolution dual-pol scenes only, de-duplicated by (MMSI, date)</td></tr>
+                        <tr><td>Gulf of Mexico SAR ship dataset</td><td class="num">6,005</td><td>Sentinel-1 paired with AIS; high- and medium-confidence labels only; 3,133 tankers, 1,818 cargo ships, 254 fishing vessels</td></tr>
+                        <tr><td>This site's own labels</td><td class="num">dozens</td><td>SAR detections around Taiwan auto-paired with an AIS ship within 3 km, growing daily</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Training, validation and test sets are <strong>split by ship</strong>: every chip of a given MMSI lands on one side only, otherwise the model could score well by memorising what a particular ship looks like. About 14,000 chips in total, split 9,528 / 2,211 / 2,188.</p>
+            <h3 style="font-size:14px;margin-top:20px">A training run that failed</h3>
+            <p>The first model learned nothing and simply guessed the most common class, cargo. To check whether the data carried any signal at all, a random forest on hand-made features (length, width, peak, VH/VV ratio) was trained first: 0.76 accuracy, 0.61 balanced accuracy — the signal was there; the training was the problem. Taking the recipe apart showed several settings that each looked reasonable but stacked badly: class weights on top of oversampling, label smoothing, overly strong noise augmentation, and no checkpoint selection on validation. Switching to class-balanced sampling, light augmentation (rotations and flips, plus a ±1 dB shift and speckle noise on half the batches) and picking the best epoch by validation balanced accuracy made it converge.</p>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>4. Results</h2>
+            <p>The model before and after adding the Gulf of Mexico data was compared on the same <strong>1,671 ships that neither version used for training or validation</strong>:</p>
+            <div class="cw-table-wrap">
+                <table class="cw-table">
+                    <thead><tr><th>Model</th><th>Known-class accuracy</th><th>Balanced accuracy</th><th>Unknown-type AUROC</th></tr></thead>
+                    <tbody>
+                        <tr><td>v2: OpenSARShip only</td><td class="num">0.49</td><td class="num">0.32</td><td class="num">0.76</td></tr>
+                        <tr class="best"><td>v3: OpenSARShip + Gulf of Mexico (current)</td><td class="num">0.64</td><td class="num">0.61</td><td class="num">0.84</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-callout"><span class="stat-number">0.61</span><div class="stat-label">Balanced accuracy (random guessing among three: 0.33)</div></div>
+                <div class="stat-callout"><span class="stat-number">0.84</span><div class="stat-label">Unknown-type AUROC (common test set)</div></div>
+                <div class="stat-callout"><span class="stat-number">~35%</span><div class="stat-label">Tankers mistaken for cargo ships</div></div>
+                <div class="stat-callout"><span class="stat-number">16 dB</span><div class="stat-label">Median peak of Taiwan dark-vessel chips (public data: ~29 dB)</div></div>
+            </div>
+            <p>Two observations worth keeping:</p>
+            <ul style="line-height:2">
+                <li><strong>A single dataset's score can mislead.</strong> On OpenSARShip's own test split v2 reaches 0.76 balanced accuracy and looks better than v3, yet it gets almost every Gulf of Mexico ship wrong. Data from more than one sea area costs v3 a little on each dataset but makes it far more stable across them.</li>
+                <li><strong>Cargo ships and tankers are the hardest pair.</strong> At 10-metre resolution both are long, large bright shapes, and about a third of tankers are called cargo ships; fishing vessels, being small, tend to blur into "unknown".</li>
+            </ul>
+            <p>The current model is wired into the nightly dark-vessel forensics run. On the 63 dark-vessel and forensics chips collected so far it reads 33 fishing vessels, 20 cargo ships, 9 tankers and 1 unknown; it agrees with v2 on 42, and most of the difference is chips v2 called "unknown" that v3 now calls fishing vessels.</p>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>5. The Gap Around Taiwan</h2>
+            <p>The single most important point: <strong>the model's scores on public datasets do not carry over to the dark vessels around Taiwan.</strong> In the common test set there are only 24 of this site's own Taiwan-area samples, and both versions score just 0.2–0.3 accuracy on them.</p>
+            <p>There are two reasons. First, the data look different: the residual dark vessels around Taiwan are mostly small, with a median chip peak of about 16 dB against roughly 29 dB in the public datasets — the model mostly learned what large merchant ships look like. Second, the local labels are noisy: they come from automatically pairing a SAR detection with an AIS ship within 3 km, and in a dense fleet the wrong ship is paired fairly often.</p>
+            <p>The way forward is clear: collect more labels from Taiwan's waters and fine-tune the model pre-trained on public data. The nightly forensics run adds newly paired chips to the dataset automatically, so the labels grow over time. Until then, ship-type predictions around Taiwan are used only as leads for ranking and triage.</p>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>Data Limitations &amp; Disclaimer</h2>
+            <div class="alert-box">
+                <ul style="margin:0;padding-left:18px;line-height:2">
+                    <li>Ship-type predictions, events and indicator lights are <strong>leads to investigate</strong>, not factual or legal findings, and not an accusation against any named vessel.</li>
+                    <li>There are few local test samples from Taiwan's waters and accuracy on them is low, so ship-type predictions there are <strong>leads only</strong>.</li>
+                    <li>An open-set "unknown" does not mean suspicious; it only means the target does not look like the cargo ships, tankers or fishing vessels the model was trained on.</li>
+                    <li>Most indicators have only a few months of history and carry the short-history flag; the cognitive domain has no data, so the overall index covers only the tangible part.</li>
+                    <li>The restricted and prohibited water boundaries around Kinmen and Matsu are not yet in the zone classification, so government-ship entry events there are not generated yet.</li>
+                    <li>The PLA aircraft-incursion source has not been updated recently, so that indicator may lag.</li>
+                </ul>
+            </div>
+            <p style="font-size:11px;color:var(--text-secondary)">This page is for research and education, aggregating public data under the MIT License. When citing, please attribute the source and note the limitations above.</p>
+        </div>
+    </section>
+
+    <section class="intro-section">
+                <div class="lang-en-only">
+            <h2>FAQ</h2>
+            <div class="faq-section">
+                <details class="faq-item"><summary>Why move the data pipeline onto a local machine?</summary><div class="faq-answer">The Port Bureau's AIS endpoint blocks foreign IP addresses, so GitHub Actions can only reach it through proxies, which have been blocked outright for days at a time; GitHub also drops many scheduled events, stretching the real snapshot gap to 3–4 hours. An always-on workstation in Taiwan now fetches directly every hour and pushes to the repo, with Actions kept as a backup.</div></details>
+                <details class="faq-item"><summary>What is open-set ship recognition?</summary><div class="faq-answer">An ordinary classifier always picks one of the classes it was trained on, even for a ship type it has never seen. Open-set recognition separates the known classes (cargo, tanker, fishing) and also outputs an "unknown score"; past a threshold it answers "I don't recognise this", instead of calling a tug, work boat or government ship a cargo ship.</div></details>
+                <details class="faq-item"><summary>How accurate is the model?</summary><div class="faq-answer">On 1,671 ships neither model version had seen, the current version reaches 0.64 known-class accuracy, 0.61 balanced accuracy and 0.84 AUROC for unknown types. It does clearly worse on this site's own samples from around Taiwan, so predictions in Taiwan's waters are leads only for now.</div></details>
+                <details class="faq-item"><summary>Why is it worse around Taiwan?</summary><div class="faq-answer">The residual dark vessels around Taiwan are mostly small: the median chip peak is about 16 dB against about 29 dB in the public datasets. The local labels also come from automatically pairing detections with an AIS ship within 3 km, which is noisy. Different data characteristics and few local labels are the main limits today.</div></details>
+                <details class="faq-item"><summary>How are the gray-zone indicator lights calculated?</summary><div class="faq-answer">Each daily indicator gets a z-score over a rolling 24-month window and a five-level light by historical percentile; indicators are combined within each domain with entropy weights, and the tangible domains form GZI-T. Indicators with less than 24 months of history are flagged short-history and their lights are indicative only. Only Tier 1 and 2 events count toward indicators.</div></details>
+            </div>
+        </div>
+    </section>
+
+    <div class="intro-cta" style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">
+                <a href="../sar-ais-match.html" class="lang-en-only">See the SAR chip forensics →</a>
+                <a href="blog.html" class="lang-en-only" style="background:transparent;border:1px solid var(--border-glow);color:var(--text-secondary)">← Back to articles</a>
+    </div>
+
+    <section class="intro-section" id="sources">
+                <div class="lang-en-only">
+            <h2>Sources</h2>
+            <p>The data and methods on this page can be checked against these public sources:</p>
+            <ul class="src-list">
+                <li><a href="https://doi.org/10.1109/JSTARS.2017.2755672" target="_blank" rel="noopener noreferrer">Huang et al. (2018), OpenSARShip: A Dataset Dedicated to Sentinel-1 Ship Interpretation, IEEE JSTARS →</a></li>
+                <li><a href="https://huggingface.co/datasets/mshaya/sar-ship-gulf" target="_blank" rel="noopener noreferrer">Gulf of Mexico SAR ship dataset (Hugging Face) →</a></li>
+                <li><a href="https://doi.org/10.1109/TPAMI.2012.256" target="_blank" rel="noopener noreferrer">Scheirer et al. (2013), Toward Open Set Recognition, IEEE TPAMI →</a></li>
+                <li><a href="https://arxiv.org/abs/2010.03759" target="_blank" rel="noopener noreferrer">Liu et al. (2020), Energy-based Out-of-distribution Detection, NeurIPS →</a></li>
+                <li><a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener noreferrer">Copernicus Data Space Ecosystem (Sentinel-1 imagery) →</a></li>
+                <li><a href="https://globalfishingwatch.org/" target="_blank" rel="noopener noreferrer">Global Fishing Watch (SAR vessel detections) →</a></li>
+                <li><a href="../sar_ais_matches.json">This site's SAR×AIS matching output, sar_ais_matches.json →</a></li>
+            </ul>
+            <p style="font-size:11px;color:var(--text-secondary)">This page is for research and education; ship-type predictions and indicators are leads to investigate, not legal or factual findings. See the <a href="blog-methodology.html" style="color:var(--accent-cyan)">methodology</a>.</p>
+        </div>
+    </section>
+
+    <!-- topic-cluster -->
+    <section class="topic-cluster" aria-label="Related gray-zone topics">
+                <h2 class="lang-en-only">Related gray-zone topics</h2>
+        <ul>
+            <li><a href="blog-what-is-dark-vessel.html"><span class="lang-en-only">Dark vessels</span></a></li>
+            <li><a href="blog-what-is-ais.html"><span class="lang-en-only">AIS</span></a></li>
+            <li><a href="blog-what-is-maritime-gray-zone.html"><span class="lang-en-only">Maritime gray-zone overview</span></a></li>
+            <li><a href="blog-taiwan-maritime-zones.html"><span class="lang-en-only">Maritime zones</span></a></li>
+            <li><a href="blog-cable-approach-warning.html"><span class="lang-en-only">Cable approach warning</span></a></li>
+            <li><a href="blog-gray-zone-glossary.html"><span class="lang-en-only">Glossary</span></a></li>
+            <li><a href="blog-methodology.html"><span class="lang-en-only">Methodology</span></a></li>
+        </ul>
+    </section>
+
+    <footer class="site-footer">
+        <p>Contact: <a href="mailto:s0914712@gmail.com">s0914712@gmail.com</a></p>
+    </footer>
+    <script defer src="../js/i18n.js"></script>
+    <script defer src="../js/mobile-nav.js"></script>
+</body>
+</html>

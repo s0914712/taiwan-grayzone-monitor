@@ -58,37 +58,39 @@ body {
    Layout
    ============================================================================= */
 
-/* Homepage shell (index.html only). Desktop reading order, top to bottom:
-   header → 今日態勢 brief → 4 key-metric tiles (+ slide-out detail panels)
-   → full-width map → page sections.
-   Vertical flow (not a 100vh grid) so the brief and metrics sit above the fold
-   and the page scrolls into the AI-summary / data-health blocks below. */
+/* Homepage shell (index.html only). Desktop reading order:
+   header → .main-grid = map (left) + .metrics-rail (right: 今日態勢 brief
+   card on top, then 4 key-metric tiles + their slide-out panels)
+   → page sections.
+   The brief used to be a full-width band between the header and the map; it
+   moved into the rail so the map starts right under the header and the
+   situation text sits beside the numbers it summarises. */
 .app-container {
     display: flex;
     flex-direction: column;
 }
 
-/* Homepage top half runs at 2× the dashboard typography floor — these blocks
-   are read at a glance from a distance, unlike the map chrome (legend, layer
-   panel, Leaflet popups) which keeps the compact --fs-* defaults so it doesn't
-   swallow the map. Overriding the tokens cascades into every descendant that
-   already references them (.metric-label, .suspicious-item, .section-title…). */
-.today-brief,
-.metrics-row,
-.metric-panels {
-    --fs-label: 20px;
-    --fs-caption: 22px;
-    --fs-body: 24px;
-    --fs-title: 26px;
+/* The rail is ~360px, not a full-width row, so the tiles run at ~1.4× the
+   dashboard floor — at 2× a sub-line like「critical 639 · high 1,128（評分
+   ≥8）」wraps to three lines and the four tiles no longer fit beside the map.
+   Overriding the tokens cascades into every descendant that references them
+   (.metric-label, .suspicious-item, .section-title…). */
+.metrics-rail {
+    --fs-label: 13px;
+    --fs-caption: 14px;
+    --fs-body: 15px;
+    --fs-title: 16px;
 }
 
-/* ---- 今日態勢 brief ---- */
+/* ---- 今日態勢 brief (card at the top of the rail) ---- */
 .today-brief {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: var(--spacing-md);
-    padding: 14px var(--spacing-md) 10px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 8px;
 }
 
 .brief-main { min-width: 0; }
@@ -96,17 +98,18 @@ body {
 .brief-heading {
     display: flex;
     align-items: center;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .brief-heading h2 {
-    font-size: 32px;
+    font-size: 22px;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .brief-badge {
-    padding: 2px 10px;
+    padding: 1px 10px;
     border-radius: 999px;
     border: 1px solid var(--text-secondary);
     color: var(--text-secondary);
@@ -133,25 +136,25 @@ body {
 }
 
 .brief-summary {
-    margin-top: 6px;
-    font-size: 28px;
-    line-height: 1.5;
+    margin-top: 8px;
+    font-size: 16px;
+    line-height: 1.6;
     color: var(--text-primary);
 }
 
 .brief-updated {
     font-family: 'JetBrains Mono', monospace;
-    font-size: var(--fs-caption);
+    font-size: var(--fs-label);
     color: var(--text-secondary);
-    white-space: nowrap;
 }
 
-/* ---- Key metric tiles ---- */
+.brief-updated:empty { display: none; }
+
+/* ---- Key metric tiles (stacked in the right rail) ---- */
 .metrics-row {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
-    padding: 0 var(--spacing-md) 12px;
 }
 
 /* Each tile is a button: hover slides its panel out, click pins it open. */
@@ -222,7 +225,7 @@ body {
 
 .metric-value {
     font-family: 'Orbitron', sans-serif;
-    font-size: 52px;
+    font-size: 38px;
     font-weight: 700;
     line-height: 1.15;
     color: var(--accent-cyan);
@@ -241,7 +244,7 @@ body {
 
 /* ---- Slide-out detail panels (the former right sidebar) ----
    0fr → 1fr on grid-template-rows animates height without measuring it. */
-.metric-panels { padding: 0 var(--spacing-md); }
+.metric-panels { padding: 0; }
 
 .metric-panel {
     display: grid;
@@ -352,12 +355,32 @@ body {
 .dark-funnel-row.is-residual .dark-funnel-value { color: var(--accent-red); }
 .dark-funnel-row.is-cleared .dark-funnel-value { color: var(--accent-green); }
 
-/* ---- Map pane (full width — the old right sidebar now lives in the tiles) ---- */
+/* ---- Map + right metrics rail ---- */
 .main-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px);
+    gap: 16px;
+    align-items: start;
     padding: 14px var(--spacing-md) var(--spacing-md);
     border-top: 1px solid rgba(0, 245, 255, 0.12);
+}
+
+/* Right rail. min-width:0 so a long sub-line wraps instead of widening the
+   column and squeezing the map. Panels open below the stack, as they did
+   below the row. */
+.metrics-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+/* 面板在欄內展開（原本是在橫列下方展開）。可疑船隻／公務船是長清單，
+   不設上限右欄會比地圖高出數百 px，左邊留一大塊空白 —— 因此給定高度
+   上限並讓內容自己捲動。 */
+.metrics-rail .metric-panel-body {
+    max-height: min(46vh, 420px);
+    overflow-y: auto;
 }
 
 .map-pane {
@@ -485,46 +508,21 @@ body {
     background: rgba(0,245,255,0.1);
 }
 
-/* "More" dropdown in the header — collapses secondary nav links (no JS, native <details>) */
-.nav-more { position: relative; }
-.nav-more summary {
-    list-style: none;
-    font-size: 13px;
-    color: var(--text-secondary);
-    padding: 3px 8px;
-    border: 1px solid var(--border-glow);
-    border-radius: 4px;
-    cursor: pointer;
-    user-select: none;
+/* Desktop: all nav links flat (no "更多" dropdown). Title and lang/status keep their width;
+   the nav takes the middle and wraps onto a second row on narrower desktops. */
+@media (min-width: 901px) {
+    .header { flex-wrap: nowrap; gap: 16px; }
+    .header h1 { flex: 0 1 auto; white-space: nowrap; font-size: 18px; }
+    .header-nav { flex: 1 1 auto; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .header-nav a { font-size: 13px; padding: 3px 9px; white-space: nowrap; }
+    .header-info { flex: 0 0 auto; flex-wrap: nowrap; }
 }
-.nav-more summary::-webkit-details-marker { display: none; }
-.nav-more summary:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
-.nav-more[open] summary { color: var(--accent-cyan); border-color: var(--accent-cyan); }
-.nav-more-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 1100;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 160px;
-    padding: 6px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-glow);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+/* Narrower desktops: two rows — title + lang/status on top, the full nav on its own row below */
+@media (min-width: 901px) and (max-width: 1800px) {
+    .header { flex-wrap: wrap; row-gap: 8px; }
+    .header-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; gap: 5px; }
+    .header-nav a { padding: 3px 8px; }
 }
-.nav-more-menu a {
-    font-size: 13px;
-    color: var(--text-secondary);
-    text-decoration: none;
-    padding: 6px 10px;
-    border: none; /* cancel the .header-nav a pill border inside the menu */
-    border-radius: 4px;
-    transition: all var(--transition-fast);
-}
-.nav-more-menu a:hover { color: var(--accent-cyan); background: rgba(0, 245, 255, 0.08); }
 
 .data-status {
     font-family: 'JetBrains Mono', monospace;
@@ -550,11 +548,13 @@ body {
    Map Section
    ============================================================================= */
 
-/* Map viewport inside .map-pane. Height is bounded so the brief + metric tiles
-   stay visible above it and the page keeps scrolling to the sections below. */
+/* Map viewport inside .map-pane. Height is bounded so the brief stays visible
+   above it and the page keeps scrolling to the sections below. */
 .map-section {
     position: relative;
-    height: clamp(420px, calc(100vh - 360px), 760px);
+    /* 只需扣掉 header + 今日態勢 + pane 標題（約 240px）—— 指標卡已移到右欄。
+       上限放到 1200px，高解析螢幕才吃得到更大的地圖。 */
+    height: clamp(480px, calc(100vh - 240px), 1200px);
     overflow: hidden;
     border: 1px solid var(--border-glow);
     border-radius: 8px;
@@ -1448,9 +1448,11 @@ body {
     /* Homepage: the desktop brief / metric tiles / pane chrome are desktop-only.
        Mobile keeps the map-first shell + bottom sheet it already had. */
     .today-brief,
+    .metrics-rail,
     .metrics-row,
     .metric-panels,
     .pane-heading { display: none; }
+    /* display:block 讓右欄的雙欄 grid 失效，手機維持既有的 map-first 版面 */
     .main-grid { display: block; padding: 0; border-top: none; }
     .map-pane { display: block; }
     .map-section { height: auto; border: none; border-radius: 0; overflow: visible; }
@@ -1469,12 +1471,9 @@ body {
         text-overflow: ellipsis;
         max-width: calc(100vw - 120px);
     }
-    .header-nav,
     .header-info { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .header-nav a,
-    .header-info a,
-    .header-nav .nav-more,
-    .header-info .nav-more { display: none; }
+    .header-nav { display: none; }
+    .header-info a { display: none; }
 
     /* Language toggle */
     #langToggle {
@@ -2755,62 +2754,29 @@ body:not(.lang-en):not(.lang-zh) .lang-en-only { display: none !important; }
     }
 }
 
-/* ============================================================================
-   Data freshness / health status table
-   ============================================================================ */
-.data-health {
-    max-width: 1100px;
-    margin: 16px auto;
-    padding: 16px 20px;
-    background: var(--bg-card, rgba(13, 22, 41, 0.7));
-    border: 1px solid var(--border-glow, rgba(0, 245, 255, 0.25));
-    border-radius: 10px;
+/* 本頁重點 on the data pages: moved below the content and toned down so it
+   reads as a footnote, not a banner competing with the interactive map.
+   (Articles keep the default cyan abstract at the top.) Attribute selector so
+   the .ai-summary class string that generate_i18n_pages.py matches is untouched. */
+.ai-summary[data-placement="footnote"] {
+    margin-top: 28px;
+    margin-bottom: 8px;
+    padding: 12px 16px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(138, 164, 200, 0.2);
+    border-radius: 0;
+    opacity: 0.85;
 }
-.data-health h2 {
-    margin: 0 0 12px;
-    font-size: 14px;
-    letter-spacing: 0.04em;
-    color: var(--accent-cyan, #00f5ff);
-    text-transform: uppercase;
+body .ai-summary[data-placement="footnote"] h2 {
+    font-size: 12px;
+    color: var(--text-secondary, #8aa4c8);
 }
-.freshness-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12.5px;
-}
-.freshness-table th {
-    text-align: left;
-    padding: 7px 10px;
-    color: var(--accent-cyan, #00f5ff);
-    border-bottom: 1px solid var(--border-glow, rgba(0, 245, 255, 0.25));
-    font-size: 11px;
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 600;
-    white-space: nowrap;
-}
-.freshness-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid rgba(0, 245, 255, 0.06);
-    color: var(--text-secondary, #9fb0c3);
-}
-.freshness-table td:first-child {
-    color: var(--text-primary, #e6edf3);
-    font-weight: 500;
-}
-.fresh-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 10px;
-    font-size: var(--fs-caption);
-    font-weight: 600;
-    font-family: 'JetBrains Mono', monospace;
-}
-.fresh-ok { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
-.fresh-late { background: rgba(255, 215, 0, 0.15); color: #ffd700; }
-.fresh-stale { background: rgba(255, 51, 102, 0.15); color: #ff5e8a; }
-.fresh-unknown { background: rgba(136, 136, 136, 0.15); color: #aaa; }
-@media (max-width: 900px) {
-    .data-health { margin: 12px; padding: 14px 16px; }
+body .ai-summary[data-placement="footnote"] p,
+body .ai-summary[data-placement="footnote"] li {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary, #8aa4c8);
 }
 
 /* ============================================================================
@@ -2857,13 +2823,10 @@ body:not(.lang-en):not(.lang-zh) .lang-en-only { display: none !important; }
     body .rp-table { font-size: 14px; }
     body .rp-meta { font-size: 12.5px; }
 
-    /* AI summary + data-health (shared main.css blocks) */
+    /* AI summary (shared main.css block, used by the blog pages) */
     .ai-summary h2 { font-size: 15px; }
     .ai-summary p { font-size: 15.5px; line-height: 1.8; }
     .ai-summary li { font-size: 14px; }
-    .data-health h2 { font-size: 15px; }
-    .freshness-table { font-size: 14px; }
-    .freshness-table th { font-size: 12.5px; }
 
     /* Homepage "About / Methodology" section */
     .about-title { font-size: 18px; }
