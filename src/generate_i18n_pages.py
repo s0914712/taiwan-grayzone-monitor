@@ -216,8 +216,8 @@ EN_META = {
     "blog-story-cable-breaks.html": {
         "title": f"Cable Breaks: A Timeline of Taiwan's Submarine-Cable Incidents 2022–2025 | {SITE}",
         "social": "Cable Breaks: A Timeline",
-        "desc": "A scroll-driven timeline of Taiwan's submarine-cable incidents from the 2022 Matsu outage and the 50-day 2023 Matsu blackout to the SHUNXIN-39 and Hong Tai 58 cases, with repairs, legal outcomes and the PLA aircraft and ship counts reported on each day.",
-        "kw": "submarine cable, cable cut, Matsu outage, Taiwan-Matsu cable, Taiwan-Penghu cable, Hong Tai 58, Shunxin 39, PLA incursions, gray zone, timeline",
+        "desc": "A scroll-driven timeline of Taiwan's submarine-cable incidents from the 2022 Matsu outage and the 50-day 2023 Matsu blackout to the SHUNXIN-39 and Hong Tai 58 cases, with repairs and legal outcomes.",
+        "kw": "submarine cable, cable cut, Matsu outage, Taiwan-Matsu cable, Taiwan-Penghu cable, Hong Tai 58, Shunxin 39, gray zone, timeline",
     },
 }
 
