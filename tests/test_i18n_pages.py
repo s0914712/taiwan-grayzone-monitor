@@ -229,6 +229,7 @@ EVERGREEN_PAGES = [
     "blog-taiwan-cable-infrastructure.html",
     "blog-global-cable-industry.html",
     "blog-cable-approach-warning.html",
+    "blog-sar-ship-recognition.html",
 ]
 
 

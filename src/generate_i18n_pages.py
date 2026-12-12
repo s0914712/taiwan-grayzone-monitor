@@ -58,6 +58,7 @@ STATIC_PAGES = [
     "blog-taiwan-cable-infrastructure.html",
     "blog-global-cable-industry.html",
     "blog-cable-approach-warning.html",
+    "blog-sar-ship-recognition.html",
 ]
 EN_SET = set(STATIC_PAGES)
 
@@ -204,6 +205,12 @@ EN_META = {
         "social": "Cable Approach Early Warning",
         "desc": "A pattern-of-life table built from three months of archived AIS predicts which ships will appear slow within 5 km of a submarine cable in the next 6/12/24 hours, plus an unexpected-entry anomaly score. Problem definition, model comparison, test results, hotspots and limitations.",
         "kw": "submarine cable early warning, cable approach, AIS prediction, trajectory prediction, pattern of life, unexpected entry, Matsu cable, Kinmen cable, Taiwan gray zone",
+    },
+    "blog-sar-ship-recognition.html": {
+        "title": f"What Kind of Ship Is the Dark Vessel? Open-Set SAR Ship Recognition & Gray-Zone Indicators | {SITE}",
+        "social": "What Kind of Ship Is the Dark Vessel?",
+        "desc": "The site's data pipeline now runs hourly on a workstation in Taiwan, feeds an evidence-graded gray-zone event and indicator database, and classifies Sentinel-1 dark-vessel chips with an open-set ship-type model trained on OpenSARShip and a Gulf of Mexico dataset. Architecture, data, model, results and limitations.",
+        "kw": "SAR ship classification, open-set recognition, Sentinel-1, OpenSARShip, dark vessel, AIS, gray-zone indicators, evidence tiers, Taiwan Strait, deep learning",
     },
 }
 
@@ -437,6 +444,18 @@ EN_FAQ = {
         ("How accurate is the warning?",
          "For non-fishing 12-hour warnings on the test period, the base rate was about 0.96%; at the alert threshold precision was 18.4% and recall 33.9%, about 19× the base rate, and precision in the top 1% was 23.5%. In other words roughly one warning in five really enters slow within 12 hours, so human review is still needed."),
     ],
+    "blog-sar-ship-recognition.html": [
+        ("Why move the data pipeline onto a local machine?",
+         "The Port Bureau's AIS endpoint blocks foreign IP addresses, so GitHub Actions can only reach it through proxies, which have been blocked outright for days at a time; GitHub also drops many scheduled events, stretching the real snapshot gap to 3–4 hours. An always-on workstation in Taiwan now fetches directly every hour and pushes to the repo, with Actions kept as a backup."),
+        ("What is open-set ship recognition?",
+         "An ordinary classifier always picks one of the classes it was trained on, even for a ship type it has never seen. Open-set recognition separates the known classes (cargo, tanker, fishing) and also outputs an \"unknown score\"; past a threshold it answers \"I don't recognise this\", instead of calling a tug, work boat or government ship a cargo ship."),
+        ("How accurate is the model?",
+         "On 1,671 ships neither model version had seen, the current version reaches 0.64 known-class accuracy, 0.61 balanced accuracy and 0.84 AUROC for unknown types. It does clearly worse on this site's own samples from around Taiwan, so predictions in Taiwan's waters are leads only for now."),
+        ("Why is it worse around Taiwan?",
+         "The residual dark vessels around Taiwan are mostly small: the median chip peak is about 16 dB against about 29 dB in the public datasets. The local labels also come from automatically pairing detections with an AIS ship within 3 km, which is noisy. Different data characteristics and few local labels are the main limits today."),
+        ("How are the gray-zone indicator lights calculated?",
+         "Each daily indicator gets a z-score over a rolling 24-month window and a five-level light by historical percentile; indicators are combined within each domain with entropy weights, and the tangible domains form GZI-T. Indicators with less than 24 months of history are flagged short-history and their lights are indicative only. Only Tier 1 and 2 events count toward indicators."),
+    ],
 }
 
 # English breadcrumb names. Intermediate ancestor names are translated by the
@@ -470,6 +489,7 @@ EN_BREADCRUMB_LAST = {
     "blog-taiwan-cable-infrastructure.html": "Taiwan's Cable Infrastructure",
     "blog-global-cable-industry.html": "The Global Cable Industry",
     "blog-cable-approach-warning.html": "Cable Approach Early Warning",
+    "blog-sar-ship-recognition.html": "SAR Ship Recognition",
     "intro.html": "About",
     "research-submarine-cable-legal.html": "Research",
 }
@@ -531,6 +551,9 @@ EN_TEXT = {
     "電纜威脅": "Cable Threats",
     "旁靠 STS": "STS",
     "暗船是什麼": "What Is a Dark Vessel",
+    "海纜接近預警": "Cable Approach Warning",
+    "SAR 切片取證": "SAR Chip Forensics",
+    "船型辨識": "Ship Recognition",
     # blog-index filter buttons
     "全部 / All": "All",
     "AIS / 暗船": "AIS / Dark",
