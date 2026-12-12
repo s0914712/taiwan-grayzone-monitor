@@ -1,7 +1,7 @@
 /**
- * Dark-vessel page smoke test — the daily chart's ratio line and the
- * "provisional ratio" caveat, both of which exist because GFW's numbers are
- * not final when first published.
+ * Dark-vessel page smoke test — charts.js daily ratio chart, and the
+ * gray-zone dashboard helpers inlined in docs/dark-vessels.html (data comes
+ * from docs/gz_dashboard.json, exported by the local pipeline).
  *
  * Usage: node tests/dark-vessels-smoke.js  (run from repo root)
  */
@@ -60,53 +60,51 @@ ChartsModule.renderDailyChart('dailyChart', { '2026-09-08': 25 });
 assert.strictEqual(lastChart.data.datasets.length, 1, 'single dataset without totals');
 assert.strictEqual(lastChart.options.scales.y1.display, false, 'ratio axis hidden');
 
-// ── 2. 頁面內嵌的判讀註記 ────────────────────────────────────────────
+// ── 2. 頁面內嵌的灰色地帶儀表板純函式 ─────────────────────────────────
 const html = fs.readFileSync(path.join(ROOT, 'docs/dark-vessels.html'), 'utf8');
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    .map(m => m[1]).find(src => src.includes('function renderDarkCaveat'));
-assert(inline, 'inline page script with renderDarkCaveat found');
+    .map(m => m[1]).find(src => src.includes('function matrixHtml'));
+assert(inline, 'inline dashboard helpers found');
+assert(/href="sar-ais-match\.html"[^>]*>[\s\S]{0,80}完整報告 →/.test(html), '完整報告 → link to sar-ais-match.html');
+assert(html.includes("j('gz_dashboard.json'"), 'reads the static export, not the local API');
+assert(!html.includes('/api/'), 'no calls to the local-only FastAPI endpoints');
 
-function runCaveat(dv, lang) {
-    const els = {};
-    const pageCtx = makeCtx(lang);
-    pageCtx.document.getElementById = (id) => (els[id] = els[id] || {
-        id, style: {}, innerHTML: '', textContent: '', removeAttribute: () => {},
-    });
-    pageCtx.L = { map: () => ({}) };
-    vm.runInContext(inline + '\n;globalThis.__caveat = renderDarkCaveat;', pageCtx,
+function pageFns(lang) {
+    const c = makeCtx(lang);
+    vm.runInContext(inline + '\n;globalThis.__f = { aisFeatures, matrixHtml, calendarHtml, evHtml, esc };', c,
         { filename: 'dark-vessels.html' });
-    pageCtx.__caveat(dv);
-    return els;
+    return c.__f;
 }
+const F = pageFns('zh');
 
-const base = {
-    data_range: { start: '2026-08-13', end: '2026-09-12' },
-    overall: { dark_ratio: 40.5, dark_by_date: { '2026-09-09': 1566 },
-               total_by_date: { '2026-09-09': 4000, '2026-09-12': 0 } },
-};
+// AIS 分類：中國公務船／其他公務船／critical／一般船型；缺座標略過
+const ais = F.aisFeatures([
+    { mmsi: 413000001, lat: 24, lon: 120, gov_type: 'coastguard', type_name: 'other' },
+    { mmsi: 416000001, lat: 24, lon: 120, is_coast_guard: true },
+    { mmsi: 412999999, lat: 24, lon: 120, type_name: 'fishing' },
+    { mmsi: 563000000, lat: 24, lon: 120, type_name: 'cargo' },
+    { mmsi: 1, lat: null, lon: 120 },
+], ['412999999']);
+assert.strictEqual(JSON.stringify(ais.features.map(f => f.properties.kind)), '["prc_gov","gov","critical","cargo"]');
+assert.strictEqual(JSON.stringify(ais.features[0].geometry.coordinates), '[120,24]', 'GeoJSON is [lon, lat]');
 
-// 尚未觀察到修訂時：仍要標暫定，並說明資料落後
-let els = runCaveat(JSON.parse(JSON.stringify(base)), 'zh');
-assert(els.darkCaveat.innerHTML.includes('暫定'), 'ratio flagged provisional');
-assert(els.darkCaveat.innerHTML.includes('2026-09-09'), 'last data date shown');
-assert(els.darkCaveat.innerHTML.includes('落後 3 天'), 'lag vs query window shown');
-assert.strictEqual(els.ratioProvisional.textContent, '暫定', 'badge on the ratio tile');
-assert.strictEqual(els.darkCaveat.style.display, 'block');
+// P/I 矩陣：impact 5 在最上列、計數落在正確格
+const m = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 7, 0, 0]];
+const mh = F.matrixHtml(m);
+const cells = [...mh.matchAll(/<div style="[^"]*">(\d*)<\/div>/g)].map(x => x[1]);
+assert.strictEqual(cells.length, 25);
+assert.strictEqual(cells[2], '7', 'I=5, P=3 lands in the top row, third column');
 
-// 量到回溯修訂時：把幅度講出來
-const revised = JSON.parse(JSON.stringify(base));
-revised.revision = {
-    dates_tracked: 28, dates_revised: 20, dates_revised_down: 19,
-    dark_delta_pct: -30.1, first_ratio_pct: 40.5, latest_ratio_pct: 21.3,
-    ratio_delta_pts: -19.2, ratio_dates: 28,
-};
-els = runCaveat(revised, 'zh');
-assert(els.darkCaveat.innerHTML.includes('-30.1%'), 'dark-count revision reported');
-assert(els.darkCaveat.innerHTML.includes('40.5% → 目前 21.3%'), 'ratio revision reported');
+// 日曆：空資料給提示、有資料依中英切換事件名稱
+assert(F.calendarHtml({ dates: [], rows: {} }).includes('近 28 天無事件'));
+const cal = { dates: ['2026-12-11', '2026-12-12'], rows: { gov_presence: [0, 2] } };
+assert(F.calendarHtml(cal).includes('公務船進入24浬'));
+assert(pageFns('en').calendarHtml(cal).includes('Gov. vessel inside 24 nm'));
 
-// 英文版也要有內容（前端是雙語頁）
-els = runCaveat(revised, 'en');
-assert(els.darkCaveat.innerHTML.includes('provisional'), 'english caveat rendered');
-assert.strictEqual(els.ratioProvisional.textContent, 'prov.');
+// 事件 popup 會跳脫 HTML（actor 來自 AIS 船名）
+const pop = F.evHtml({ event_type: 'suspicious_vessel', evidence_tier: 3, actor: '<img src=x onerror=1>',
+    occurred_at: '2026-12-12T12:05:00', probability: 3, impact: 4, source: 'x' });
+assert(!pop.includes('<img'), 'actor is escaped');
+assert(pop.includes('高風險船'));
 
 console.log('✅ dark-vessels smoke test passed');
