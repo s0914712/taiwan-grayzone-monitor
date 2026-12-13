@@ -89,10 +89,11 @@ S1_PASS_TIMES_UTC = (
     ('descending', 21, 55),
 )
 
-# Sentinel-2（光學，--source optical）：太陽同步降交點 10:30 LST；台灣緯度約 10:25 LST
-# → ~02:25 UTC。只有白天這一個過境，沒有 CMR 實際時刻表可查。
+# Sentinel-2（光學，--source optical）：白天只有一個過境。CDSE 產品實測（2026-12）：
+# 相對軌道 R046（台灣本島西側／高雄）02:31 UTC、R089（澎湖、東沙）02:41 UTC →
+# 取中間 02:36，兩側誤差各 5 分鐘（10kn 船 ~1.5km，在 r90 門檻內）。
 S2_PASS_TIMES_UTC = (
-    ('s2', 2, 25),
+    ('s2', 2, 36),
 )
 
 # --source 對應的輸入／輸出（SAR 是預設，維持原檔名）

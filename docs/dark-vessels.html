@@ -544,8 +544,8 @@
                         : `<b>SAR residual dark vessel</b><br>${esc(p.date)} · detections ${esc(p.detections)}<br><span class="gz-sub">No matching AIS (GFW SAR × MPB AIS)</span>`); });
                 map.on('click', 'opt-pt', e => { const p = e.features[0].properties;
                     popup(e, isZh()
-                        ? `<b>光學殘餘暗船</b><br>${esc(p.date)} · 偵測 ${esc(p.detections)}<br><span class="gz-sub">Sentinel-2 白天晴空影像，~02:25 UTC 成像；無對應 AIS（GFW × 航港局 AIS）</span>`
-                        : `<b>Optical residual dark vessel</b><br>${esc(p.date)} · detections ${esc(p.detections)}<br><span class="gz-sub">Sentinel-2 daytime clear-sky image, ~02:25 UTC; no matching AIS (GFW × MPB AIS)</span>`); });
+                        ? `<b>光學殘餘暗船</b><br>${esc(p.date)} · 偵測 ${esc(p.detections)}<br><span class="gz-sub">Sentinel-2 白天晴空影像，~02:36 UTC 成像；無對應 AIS（GFW × 航港局 AIS）</span>`
+                        : `<b>Optical residual dark vessel</b><br>${esc(p.date)} · detections ${esc(p.detections)}<br><span class="gz-sub">Sentinel-2 daytime clear-sky image, ~02:36 UTC; no matching AIS (GFW × MPB AIS)</span>`); });
                 for (const id of ['ev-pt', 'ev3-pt']) map.on('click', id, e => popup(e, evHtml(e.features[0].properties)));
                 for (const id of ['ais-pt', 'gov-pt', 'dark-pt', 'opt-pt', 'ev-pt', 'ev3-pt']) {
                     map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer');
