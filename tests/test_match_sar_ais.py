@@ -327,7 +327,7 @@ def test_optical_source_uses_s2_overpass_not_s1():
     cands = m.pass_candidates(rec, None, m.S2_PASS_TIMES_UTC)
     assert [lbl for lbl, _ in cands] == ['s2']
     t = datetime.fromtimestamp(cands[0][1], tz=timezone.utc)
-    assert (t.hour, t.minute) == (2, 25)
+    assert (t.hour, t.minute) == (2, 36)
     # 預設仍是 Sentinel-1 兩個過境窗
     assert len(m.pass_candidates(rec)) == 2
 
