@@ -1,0 +1,142 @@
+/* =============================================================================
+   fx-light — 淡藍色系的「取證報告」風格（sar-ais-match 的版面語言，淺色底）
+   套用方式：main.css 之後載入，並在 <body> 加 class="fx-light"。
+   用於 sar-ais-match / ship-transfers / identity-history / statistics /
+   weekly-report / ais-animation。地圖底圖刻意維持深色（船舶圖示的配色是為深底設計的）。
+   ============================================================================= */
+
+body.fx-light {
+    --fx-bg: #eef5fb;          /* 淡藍底 */
+    --fx-band: #e2eef8;        /* 交錯色帶 */
+    --fx-card: #ffffff;
+    --fx-line: #cfe0ec;
+    --fx-ink: #10283a;
+    --fx-mute: #4d6a7d;
+    --fx-teal: #0a7f8c;
+    --fx-pink: #c8306f;
+    --fx-weak: #a87400;
+
+    /* 把 main.css 的設計變數改成淺色，元件不用逐一改寫 */
+    --bg-primary: var(--fx-bg);
+    --bg-secondary: var(--fx-band);
+    --bg-card: var(--fx-card);
+    --text-primary: var(--fx-ink);
+    --text-secondary: var(--fx-mute);
+    --accent-cyan: var(--fx-teal);
+    --accent-green: #11865a;
+    --accent-yellow: var(--fx-weak);
+    --accent-orange: #c4531f;
+    --accent-red: #c62a52;
+    --accent-purple: #7a4bb0;
+    --border-glow: var(--fx-line);
+    --sev-critical: #c81e45;
+    --sev-high: #d4561f;
+    --sev-medium: #a86a00;
+    --sev-low: #5f7a8c;
+    --beh-loiter: #7d3fc4;
+    --beh-zigzag: #b8299f;
+    --beh-cable: #9a7400;
+    --beh-anchor: #0b6fb0;
+
+    background: var(--fx-bg);
+    color: var(--fx-ink);
+    color-scheme: light;
+}
+
+/* 標題字：與取證頁相同的 Noto Serif TC */
+body.fx-light h1, body.fx-light h2, body.fx-light h3,
+body.fx-light .section-title, body.fx-light .panel-title {
+    font-family: "Noto Serif TC", "Noto Sans TC", serif;
+    letter-spacing: 0;
+    color: var(--fx-ink);
+}
+
+/* Header：白底、細分隔線 */
+body.fx-light .header {
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid var(--fx-line);
+    box-shadow: 0 1px 0 rgba(16, 40, 58, 0.04);
+    backdrop-filter: none;
+}
+body.fx-light .header h1 { color: var(--fx-ink); text-shadow: none; }
+body.fx-light .header-nav a {
+    color: var(--fx-mute);
+    background: transparent;
+    border-color: var(--fx-line);
+}
+body.fx-light .header-nav a:hover { color: var(--fx-teal); border-color: var(--fx-teal); }
+body.fx-light .header-nav a.active {
+    color: #fff;
+    background: var(--fx-teal);
+    border-color: var(--fx-teal);
+}
+body.fx-light #langToggle {
+    background: #fff !important;
+    color: var(--fx-teal) !important;
+    border-color: var(--fx-teal) !important;
+}
+
+/* 卡片、面板：白卡＋細框，取代深色玻璃效果 */
+body.fx-light .stat-card,
+body.fx-light .panel,
+body.fx-light .card,
+body.fx-light .section,
+body.fx-light .chart-container,
+body.fx-light .table-container,
+body.fx-light .legend,
+body.fx-light .map-legend {
+    background: var(--fx-card);
+    border: 1px solid var(--fx-line);
+    box-shadow: 0 1px 2px rgba(16, 40, 58, 0.05);
+    color: var(--fx-ink);
+}
+body.fx-light .stat-card .value { color: var(--fx-ink); text-shadow: none; font-family: "Noto Serif TC", serif; }
+body.fx-light .stat-card .label { color: var(--fx-mute); }
+
+/* 表格 */
+body.fx-light table { color: var(--fx-ink); }
+body.fx-light th {
+    background: var(--fx-band);
+    color: var(--fx-mute);
+    border-color: var(--fx-line);
+}
+body.fx-light td { border-color: var(--fx-line); }
+body.fx-light tbody tr:hover { background: rgba(10, 127, 140, 0.06); }
+
+/* 按鈕、篩選 chip、表單 */
+body.fx-light button,
+body.fx-light select,
+body.fx-light input[type="text"],
+body.fx-light input[type="search"],
+body.fx-light input[type="number"],
+body.fx-light input[type="date"] {
+    color-scheme: light;
+}
+body.fx-light select,
+body.fx-light input[type="text"],
+body.fx-light input[type="search"],
+body.fx-light input[type="number"],
+body.fx-light input[type="date"] {
+    background: #fff;
+    color: var(--fx-ink);
+    border: 1px solid var(--fx-line);
+}
+
+/* 頁尾、更新時間、GEO 摘要 */
+body.fx-light .update-info,
+body.fx-light .site-footer { color: var(--fx-mute); background: transparent; border-color: var(--fx-line); }
+body.fx-light .site-footer a { color: var(--fx-teal); }
+body.fx-light .ai-summary[data-placement="footnote"] { color: var(--fx-mute); }
+
+/* 地圖容器保持深色（底圖是 Dark Gray），只給圓角與細框 */
+body.fx-light .leaflet-container { background: #1b2733; border-radius: 10px; }
+body.fx-light .leaflet-popup-content-wrapper,
+body.fx-light .leaflet-popup-tip {
+    background: #fff;
+    color: var(--fx-ink);
+}
+body.fx-light .leaflet-control-zoom a { background: #fff; color: var(--fx-ink); border-color: var(--fx-line); }
+
+/* 手機底部導覽 */
+body.fx-light .mobile-bottom-nav,
+body.fx-light .bottom-sheet { background: rgba(255, 255, 255, 0.97); border-color: var(--fx-line); color: var(--fx-ink); }

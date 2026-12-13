@@ -5,7 +5,7 @@
  * without throwing.
  *
  * Guards the inline-script → external-file extraction of
- * ais-animation.html / cn-fishing-animation.html.
+ * ais-animation.html.
  *
  * Usage: node tests/animation-smoke.js
  */
@@ -90,6 +90,5 @@ function testPage(htmlFile, pageScript) {
 
 (async () => {
     await testPage('ais-animation.html', 'ais-animation.js');
-    await testPage('cn-fishing-animation.html', 'cn-fishing-animation.js');
     console.log('✅ animation pages smoke test passed');
 })().catch((e) => { console.error('❌', e); process.exit(1); });

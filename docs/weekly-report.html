@@ -46,10 +46,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"></noscript>
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"></noscript>
 
     <!-- Leaflet -->
     <link rel="stylesheet" href="css/leaflet.css" />
@@ -223,9 +223,11 @@
             .main-content { padding-bottom: 72px; }
         }
     </style>
+    <!-- 淡藍色系取證報告風格（須在頁內 <style> 之後，才能覆蓋頁面自訂的深色） -->
+    <link rel="stylesheet" href="css/fx-light.css">
 </head>
 
-<body>
+<body class="fx-light">
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -239,7 +241,6 @@
             <a href="sar-ais-match.html"><span class="lang-zh-only">SAR×AIS 比對</span><span class="lang-en-only">SAR×AIS Match</span></a>
             <a href="ship-transfers.html" data-i18n="nav.transfers">旁靠偵測</a>
             <a href="identity-history.html" data-i18n="nav.identity">身分追蹤</a>
-            <a href="cn-fishing-animation.html" data-i18n="nav.cn_fishing">大陸漁船</a>
             <a href="statistics.html" data-i18n="nav.statistics">統計分析</a>
             <a href="weekly-report.html" class="active"><span class="lang-zh-only">週報</span><span class="lang-en-only">Weekly</span></a>
             <a href="ais-animation.html" data-i18n="nav.animation">軌跡動畫</a>

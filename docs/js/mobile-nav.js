@@ -30,7 +30,6 @@
         // 底部列的「動畫」直接連到軌跡動畫；其餘頁面全部收在「工具」面板，
         // 一個連結只出現在一個入口（底部列有的就不再列進面板）。
         const TOOL_PAGES = [
-            { href: 'cn-fishing-animation.html', icon: '🐟', i18n: 'nav.cn_fishing', zh: '大陸漁船' },
             { href: 'identity-history.html', icon: '🔄', i18n: 'nav.identity', zh: '身分追蹤' },
             { href: 'ship-transfers.html', icon: '🚢', i18n: 'nav.transfers', zh: '旁靠偵測' },
             { href: 'network-traffic.html', icon: '📶', i18n: 'nav.network', zh: '網路流量' },

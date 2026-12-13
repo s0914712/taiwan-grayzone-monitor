@@ -33,7 +33,7 @@ EN_DIR = DOCS / "en"
 # Static content pages safe to mirror — verified to load no JSON-fetching
 # modules (only i18n.js + mobile-nav.js). Keep in sync with the app-page set:
 # index, dark-vessels, statistics, identity-history, ship-transfers,
-# ais-animation, cn-fishing-animation are deliberately NOT mirrored.
+# ais-animation is deliberately NOT mirrored.
 STATIC_PAGES = [
     "blog.html",
     "intro.html",

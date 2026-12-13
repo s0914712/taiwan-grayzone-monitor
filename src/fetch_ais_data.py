@@ -54,7 +54,7 @@ AIS_HISTORY_MAX_ENTRIES = 1080
 # (14 天完整檔供 analyze_suspicious / detect_ship_transfers / 航跡查詢使用)
 AIS_TRACK_MAX_ENTRIES = 168
 # 動畫專用精簡檔：僅最近 7 天，檔案約減半，加速動畫頁載入
-# (前端 ais-animation / cn-fishing-animation 優先抓此檔)
+# (前端 ais-animation 優先抓此檔)
 AIS_TRACK_ANIMATION_DAYS = 7
 # 商船軌跡歷史：同 28 天
 AIS_TRACK_COMMERCIAL_MAX_ENTRIES = 336

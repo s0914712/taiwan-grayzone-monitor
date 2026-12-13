@@ -141,9 +141,9 @@
                 responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { ticks: { color: '#8aa4c8' },
-                         grid: { color: 'rgba(26,42,64,0.8)' } },
-                    y: { ticks: { color: '#e8eef7' }, grid: { display: false } }
+                    x: { ticks: { color: '#4d6a7d' },
+                         grid: { color: 'rgba(16,40,58,0.08)' } },
+                    y: { ticks: { color: '#10283a' }, grid: { display: false } }
                 }
             }
         });
