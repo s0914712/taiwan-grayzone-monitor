@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>統計分析 | Statistics - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
-    <meta name="description" content="台灣周邊海域船隻活動統計分析、暗船趨勢圖表、區域分布與軍演預測指標，含每日數據追蹤">
-    <meta name="keywords" content="統計分析,暗船趨勢,軍演預測,台灣海峽,maritime statistics,dark vessel trend,exercise prediction">
+    <title>海纜旁的高風險船：停在哪、是什麼船 | Statistics - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
+    <meta name="description" content="台灣周邊高風險船（威脅評分 8 分以上）在海底電纜旁低速停留的熱區、停最久的港外錨地與離島水域、船種與船籍組成，以及逐週變化。資料取自航港局 AIS 與本站威脅評分，每週一、每月 1 日更新。">
+    <meta name="keywords" content="統計分析,高風險船,海底電纜,徘徊熱區,權宜船籍,台灣海峽,maritime statistics,submarine cable,loitering hotspot,high-risk vessels">
     <meta name="author" content="Taiwan Gray Zone &amp; Submarine Cable Monitor">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://s0914712.github.io/taiwan-grayzone-monitor/statistics.html">
@@ -16,8 +16,8 @@
 
     <!-- Open Graph -->
     <meta property="og:type" content="article">
-    <meta property="og:title" content="統計分析 | Statistics - Taiwan Gray Zone &amp; Submarine Cable Monitor">
-    <meta property="og:description" content="台灣周邊海域船隻活動統計分析、暗船趨勢圖表、區域分布與軍演預測指標">
+    <meta property="og:title" content="海纜旁的高風險船：停在哪、是什麼船 | Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta property="og:description" content="台灣周邊高風險船在海底電纜旁低速停留的熱區、船種與船籍組成，以及逐週變化。">
     <meta property="og:url" content="https://s0914712.github.io/taiwan-grayzone-monitor/statistics.html">
     <meta property="og:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
     <meta property="og:image:width" content="1200">
@@ -30,8 +30,8 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
-    <meta name="twitter:title" content="統計分析 | Statistics - Taiwan Gray Zone &amp; Submarine Cable Monitor">
-    <meta name="twitter:description" content="台灣周邊海域船隻活動統計分析、暗船趨勢圖表與軍演預測指標">
+    <meta name="twitter:title" content="海纜旁的高風險船：停在哪、是什麼船 | Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta name="twitter:description" content="台灣周邊高風險船在海底電纜旁低速停留的熱區、船種與船籍組成，以及逐週變化。">
 
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -51,7 +51,6 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"></noscript>
 
-    <!-- Chart.js -->
     <!-- Leaflet（熱區地圖）+ Chart.js（船種／船籍長條圖）-->
     <link rel="stylesheet" href="css/leaflet.css" />
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -67,10 +66,11 @@
         "@graph": [
             {
                 "@type": "WebPage",
-                "name": "統計分析 | Statistics",
+                "name": "海纜旁的高風險船：停在哪、是什麼船 | Statistics",
                 "url": "https://s0914712.github.io/taiwan-grayzone-monitor/statistics.html",
-                "description": "台灣周邊海域船隻活動統計分析、暗船趨勢圖表、區域分布與軍演預測指標，含每日數據追蹤",
+                "description": "台灣周邊高風險船（威脅評分 8 分以上）在海底電纜旁低速停留的熱區、船種與船籍組成，以及逐週變化。",
                 "inLanguage": "zh-TW",
+                "dateModified": "2026-12-13",
                 "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" }
             },
             {
@@ -81,52 +81,24 @@
                 ]
             },
             {
-                "@type": "NewsArticle",
-                "headline": "統計分析 | Statistics & Analysis — Taiwan Gray Zone Monitor",
-                "description": "台灣周邊海域船隻活動統計分析、暗船趨勢圖表、區域分布與軍演預測指標。Historical trend charts for dark vessel activity, regional distribution, and PLA military exercise prediction indicators around Taiwan.",
-                "url": "https://s0914712.github.io/taiwan-grayzone-monitor/statistics.html",
-                "inLanguage": "zh-TW",
-                "publisher": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
-                "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" },
-                "datePublished": "2025-06-07",
-                "dateModified": "2026-12-13",
-                "author": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
-                "image": {
-                    "@type": "ImageObject",
-                    "url": "https://s0914712.github.io/taiwan-grayzone-monitor/cn_gov_vessel_tracks.png"
-                },
-                "about": [
-                    { "@type": "Thing", "name": "Maritime Security Statistics" },
-                    { "@type": "Thing", "name": "Dark Vessel Trend Analysis" },
-                    { "@type": "Thing", "name": "PLA Military Exercise Prediction" },
-                    { "@type": "Thing", "name": "Taiwan Strait Gray Zone Activity" }
-                ]
-            },
-            {
                 "@type": "Dataset",
                 "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/statistics.html#dataset",
-                "name": "Taiwan Maritime Monitoring Statistics Dataset",
-                "alternateName": "台灣海域監測統計資料集",
-                "description": "Historical trend statistics for the waters around Taiwan, including AIS vessel counts, dark-vessel detections, and fishing activity over roughly 90 days.",
+                "name": "Taiwan High-Risk Vessel Loitering Hotspots near Submarine Cables",
+                "alternateName": "台灣海纜旁高風險船徘徊熱區資料集",
+                "description": "Weekly and monthly aggregates of vessels scoring 8+ on this site's threat-scoring engine around Taiwan: 0.1-degree cells where they loitered below 5 knots within 5 km of a submarine cable for 3+ hours, plus vessel-type and flag-state breakdowns.",
                 "url": "https://s0914712.github.io/taiwan-grayzone-monitor/statistics.html",
                 "inLanguage": ["zh-TW", "en"],
                 "isAccessibleForFree": true,
-                "keywords": [
-                    "maritime statistics",
-                    "dark vessel trend",
-                    "AIS",
-                    "Taiwan Strait",
-                    "time series",
-                    "統計"
-                ],
-                "spatialCoverage": { "@type": "Place", "geo": { "@type": "GeoShape", "box": "20 112 28 128" } },
+                "keywords": ["submarine cable", "loitering", "high-risk vessels", "flag of convenience", "Taiwan Strait", "AIS", "海底電纜", "徘徊熱區"],
+                "spatialCoverage": { "@type": "Place", "geo": { "@type": "GeoShape", "box": "19 116 30 130" } },
+                "temporalCoverage": "2026-08-24/..",
                 "license": "https://github.com/s0914712/taiwan-grayzone-monitor/blob/main/LICENSE",
                 "creator": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
                 "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" },
                 "distribution": {
                     "@type": "DataDownload",
                     "encodingFormat": "application/json",
-                    "contentUrl": "https://s0914712.github.io/taiwan-grayzone-monitor/ais_history.json"
+                    "contentUrl": "https://s0914712.github.io/taiwan-grayzone-monitor/reports/weekly/index.json"
                 }
             }
         ]
@@ -135,78 +107,100 @@
 
     <style>
         body { overflow-y: auto; }
+        /* 版面與色彩比照 sar-ais-match.html / identity-history.html 的 .fx（同一組淡藍取證報告色） */
+        .fx { --sea: #eef5fb; --deep: #e2eef8; --card: #ffffff; --line: #cfe0ec; --ink: #10283a; --mute: #4d6a7d; --pink: #c8306f; --teal: #0a7f8c; --weak: #a87400;
+              background: var(--sea); color: var(--ink); font: 16px/1.7 "Noto Sans TC", system-ui, sans-serif; }
+        .fx * { box-sizing: border-box; min-width: 0; }
+        .fx h2, .fx h3, .fx h4 { font-family: "Noto Serif TC", serif; line-height: 1.15; margin: 0; color: var(--ink); }
+        .fx h3 { font-size: clamp(24px, 3vw, 34px); font-weight: 900; margin-bottom: 14px; }
+        .fx h4 { font-size: 19px; font-weight: 700; margin: 0 0 10px; }
+        .fx p { margin: 0 0 14px; max-width: 68ch; }
+        .fx .band { padding: clamp(28px, 4.5vw, 64px) max(5vw, 16px); }
+        .fx .wrap { max-width: 1180px; margin: 0 auto; }
+        .fx .alt { background: var(--deep); }
+        .fx button { font: inherit; }
+        .fx button:focus-visible, .fx label:focus-within { outline: 2px solid var(--pink); outline-offset: 2px; }
+        .fx .sec-kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); font-weight: 700; margin-bottom: 8px; }
+        .fx a { color: var(--teal); }
 
-        /* 站上共用的 .main-content 是兩欄 grid；本頁是直式流 */
-        .main-content { display: block; }
-        .main-content > * + * { margin-top: 16px; }
+        /* 新聞式開頭：斗大標題 → 導言 → 數字 */
+        .hero { background: linear-gradient(180deg, var(--deep), var(--sea)); border-bottom: 1px solid var(--line); }
+        .hero .wrap { max-width: 980px; }
+        .hero .kicker { font-size: 14px; letter-spacing: .14em; color: var(--pink); font-weight: 700; margin-bottom: 14px; }
+        .hero h2 { font-size: clamp(34px, 6vw, 68px); font-weight: 900; line-height: 1.1; letter-spacing: -.01em; }
+        .hero .dek { font-size: clamp(18px, 2vw, 22px); color: var(--ink); margin: 22px 0 10px !important; max-width: 60ch; line-height: 1.6; }
+        .hero .byline { font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 18px !important; max-width: none; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 28px; margin-top: 26px; }
+        .kpis div { font-size: 14px; color: var(--mute); line-height: 1.45; }
+        .kpis b { display: block; font: 900 clamp(30px, 3.6vw, 44px)/1.05 "Noto Serif TC", serif; color: var(--ink); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+        .kpis .hot b { color: var(--pink); }
+        .delta { display: block; font-size: 13px; margin-top: 2px; color: var(--mute); }
+        .delta.up { color: var(--pink); }
+        .delta.down { color: var(--teal); }
 
-        #map { height: clamp(420px, calc(100vh - 320px), 760px); border-radius: 0 0 6px 6px; }
+        /* 期別 */
+        .periods { padding: 14px max(5vw, 16px); border-bottom: 1px solid var(--line); background: var(--card); }
+        .periods .wrap { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; align-items: center; }
+        .period-group-label { font-size: 13px; font-weight: 700; color: var(--mute); white-space: nowrap; }
+        .period-list { display: flex; flex-wrap: wrap; gap: 6px; }
+        .period-chip { display: inline-flex; flex-direction: column; align-items: flex-start; min-height: 44px; justify-content: center; padding: 2px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--sea); color: var(--ink); cursor: pointer; line-height: 1.2; }
+        .period-chip:hover { border-color: var(--teal); }
+        .period-chip.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+        .chip-label { font: 600 14px/1.2 "JetBrains Mono", monospace; }
+        .chip-sub { font-size: 12px; opacity: .8; }
+        .period-empty { font-size: 14px; color: var(--mute); }
 
-        /* 共用的 .map-legend 是浮在地圖上的疊層；本頁圖例在地圖下方，用專屬 class */
-        .layer-bar {
-            display: flex; flex-wrap: wrap; gap: 14px;
-            padding: 8px 12px; font-size: var(--fs-caption);
-            color: var(--text-secondary);
-            border-top: 1px solid rgba(0, 245, 255, 0.1);
-        }
-        .layer-bar label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
-        .legend-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
+        .coverage-note { margin: 18px 0 0 !important; padding: 10px 14px; background: #fff7e0; border-left: 3px solid var(--weak); border-radius: 0 8px 8px 0; font-size: 15px; color: #4a3300; max-width: none !important; }
+        .pending-notice { margin: 40px auto; max-width: 640px; padding: 28px; background: var(--card); border: 1px dashed var(--line); border-radius: 10px; text-align: center; color: var(--mute); }
+
+        /* 停在哪裡：地圖 + 熱區排行 */
+        .where { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; margin-top: 18px; align-items: start; }
+        #map { height: clamp(400px, 64vh, 640px); border-radius: 10px; border: 1px solid var(--line); }
+        .layer-bar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--mute); }
+        .layer-bar label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; min-height: 36px; }
+        .layer-bar input { accent-color: var(--teal); width: 16px; height: 16px; }
         .legend-ramp { display: inline-flex; }
-        .legend-ramp span { width: 11px; height: 11px; }
+        .legend-ramp span { width: 14px; height: 12px; }
+        .legend-swatch { display: inline-block; width: 18px; height: 3px; background: #00f5ff; border-radius: 2px; }
+        .hot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .hot-list button { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; color: var(--ink); display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 2px 8px; }
+        .hot-list button:hover { border-color: var(--teal); }
+        .hot-list .rk { grid-row: span 3; font: 900 26px/1 "Noto Serif TC", serif; color: var(--pink); }
+        .hot-list .pl { font: 700 17px/1.3 "Noto Serif TC", serif; }
+        .hot-list .bar { height: 8px; border-radius: 4px; background: var(--line); margin: 4px 0; }
+        .hot-list .bar i { display: block; height: 100%; border-radius: 4px; background: var(--pink); }
+        .hot-list small { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+        .empty { color: var(--mute); font-size: 15px; padding: 16px; background: var(--card); border: 1px dashed var(--line); border-radius: 10px; }
 
-        .map-help {
-            padding: 8px 12px; font-size: var(--fs-caption);
-            color: var(--text-secondary); line-height: 1.75;
-            border-top: 1px solid rgba(0, 245, 255, 0.1);
-        }
-        .map-help b { color: var(--accent-cyan); }
+        /* 是什麼船 */
+        .mix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 22px 36px; margin-top: 18px; }
+        .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+        .chart-card p { font-size: 15.5px; color: var(--mute); margin: 0 0 10px; }
+        .chart-card p strong { color: var(--ink); }
+        .chart-box { height: 300px; position: relative; }
+        .weeks-box { height: 320px; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 16px; }
 
-        /* 期別 chips */
-        .period-groups { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
-        .period-group-label {
-            font-size: var(--fs-label); letter-spacing: 1px;
-            color: var(--text-secondary); text-transform: uppercase;
-        }
-        .period-list { display: flex; flex-wrap: wrap; gap: 8px; }
-        .period-chip {
-            background: var(--bg-card); color: var(--text-primary);
-            border: 1px solid rgba(0, 245, 255, 0.25); border-radius: 6px;
-            padding: 5px 10px; cursor: pointer; text-align: left;
-            font-family: 'JetBrains Mono', monospace;
-        }
-        .period-chip:hover { border-color: var(--accent-cyan); }
-        .period-chip.active {
-            border-color: var(--accent-cyan);
-            box-shadow: 0 0 6px rgba(0, 245, 255, 0.35);
-        }
-        .period-chip .chip-label { display: block; font-size: var(--fs-body); font-weight: 600; }
-        .period-chip .chip-sub { display: block; font-size: var(--fs-label); color: var(--text-secondary); }
-        .period-empty { font-size: var(--fs-caption); color: var(--text-secondary); }
+        /* 怎麼算 */
+        .whys { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; margin-top: 18px; }
+        .why { background: var(--card); border-radius: 10px; border: 1px solid var(--line); padding: 18px 20px; }
+        .why b { display: block; font: 700 20px/1.3 "Noto Serif TC", serif; color: var(--teal); margin-bottom: 8px; }
+        .why p { font-size: 15.5px; color: var(--mute); margin: 0; }
 
-        .chart-box { padding: 10px 12px 14px; height: 320px; }
+        .note { font-size: 13.5px; color: var(--mute); margin-top: 10px; }
+        .caveat { border-left: 3px solid var(--weak); padding: 10px 16px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 15px; color: var(--mute); max-width: none !important; }
+        .fx .ai-summary { max-width: none; margin: 24px 0 0; }
+        .credit { font-size: 13.5px; color: var(--mute); }
+        .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
 
-        .coverage-note {
-            margin: 0; padding: 8px 12px;
-            background: rgba(255, 171, 46, 0.12);
-            border: 1px solid rgba(255, 171, 46, 0.4); border-radius: 6px;
-            font-size: var(--fs-caption); color: var(--text-primary);
-        }
-
-        .pending-notice {
-            margin: 24px auto; max-width: 640px; padding: 24px;
-            background: var(--bg-card); border: 1px dashed rgba(0, 245, 255, 0.35);
-            border-radius: 8px; text-align: center; color: var(--text-secondary);
-            font-size: var(--fs-body); line-height: 1.8;
-        }
-
-        #updateInfo { padding: 6px 12px 14px; font-size: var(--fs-label); color: var(--text-secondary); }
-
-        .panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         @media (max-width: 900px) {
-            .panel-grid { grid-template-columns: 1fr; }
-            #map { height: clamp(300px, 60vh, 420px); }
-            .chart-box { height: 280px; }
-            .main-content { padding-bottom: 72px; }
+            .where { grid-template-columns: 1fr; }
+            #map { height: clamp(320px, 58vh, 440px); }
+            .periods .wrap { grid-template-columns: 1fr; }
+            .chart-box { height: 260px; }
+            .fx { padding-bottom: 80px; }
+        }
+        @media (max-width: 600px) {
+            .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
     </style>
     <!-- 淡藍色系取證報告風格（須在頁內 <style> 之後，才能覆蓋頁面自訂的深色） -->
@@ -241,25 +235,30 @@
         </div>
     </header>
 
-    <div class="main-content">
-
-        <!-- 期別選擇 -->
-        <div class="panel">
-            <div class="panel-title"><span class="lang-zh-only">🗓️ 選擇期別</span><span class="lang-en-only">🗓️ Select period</span></div>
-            <div class="period-groups">
-                <div>
-                    <div class="period-group-label"><span class="lang-zh-only">週報（ISO 週，UTC）</span><span class="lang-en-only">Weekly (ISO week, UTC)</span></div>
-                    <div class="period-list" id="periodListWeekly"></div>
-                </div>
-                <div>
-                    <div class="period-group-label"><span class="lang-zh-only">月報（日曆月，UTC）</span><span class="lang-en-only">Monthly (calendar month, UTC)</span></div>
-                    <div class="period-list" id="periodListMonthly"></div>
-                </div>
+    <main class="fx">
+        <!-- 斗大標題 -->
+        <section class="band hero">
+            <div class="wrap">
+                <div class="kicker" id="heroKicker"><span class="lang-zh-only">海纜旁的高風險船</span><span class="lang-en-only">High-risk vessels by the cables</span></div>
+                <h2 id="heroTitle"><span class="lang-zh-only">載入中…</span><span class="lang-en-only">Loading…</span></h2>
+                <p class="dek" id="heroDek"></p>
+                <div class="kpis" id="kpis"></div>
+                <p class="coverage-note" id="coverageNote" style="display:none"></p>
+                <p class="byline" id="byline"></p>
             </div>
-        </div>
+        </section>
+
+        <!-- 期別 -->
+        <nav class="periods" aria-label="期別 Period">
+            <div class="wrap">
+                <div class="period-group-label"><span class="lang-zh-only">月報</span><span class="lang-en-only">Monthly</span></div>
+                <div class="period-list" id="periodListMonthly"></div>
+                <div class="period-group-label"><span class="lang-zh-only">週報</span><span class="lang-en-only">Weekly</span></div>
+                <div class="period-list" id="periodListWeekly"></div>
+            </div>
+        </nav>
 
         <div class="pending-notice" id="pendingNotice" style="display:none">
-            <div style="font-size:28px">⏳</div>
             <p class="lang-zh-only">尚未產生任何彙整報表。資料管線每天累積高風險船資料，
                 並於每週一（UTC）彙整上一 ISO 週、每月 1 日彙整上一日曆月 —— 首份報表出現後本頁會自動顯示。</p>
             <p class="lang-en-only">No aggregated report has been generated yet. The pipeline accumulates
@@ -268,62 +267,112 @@
         </div>
 
         <div id="reportBody">
-            <div class="coverage-note" id="coverageNote" style="display:none"></div>
+            <!-- 停在哪裡 -->
+            <section class="band">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">停在哪裡</span><span class="lang-en-only">Where they stop</span></div>
+                    <h3><span class="lang-zh-only">停最久的是港外錨地與離島周邊</span><span class="lang-en-only">The longest stays are off ports and outlying islands</span></h3>
+                    <p id="whereLede"></p>
+                    <div class="where">
+                        <div>
+                            <div id="map" role="region" aria-label="徘徊熱區地圖 Loitering hotspot map"></div>
+                            <div class="layer-bar">
+                                <label><input type="checkbox" id="lyrHotspots" checked>
+                                    <span class="legend-ramp" aria-hidden="true"><span style="background:#3d3520"></span><span style="background:#7a5c1e"></span><span style="background:#b3701f"></span><span style="background:#e05a33"></span><span style="background:#ff2d55"></span></span>
+                                    <span class="lang-zh-only">徘徊熱區（停留時數 短→長）</span><span class="lang-en-only">Hotspots (hours, short→long)</span></label>
+                                <label><input type="checkbox" id="lyrCables" checked><span class="legend-swatch" aria-hidden="true"></span><span class="lang-zh-only">海底電纜</span><span class="lang-en-only">Submarine cables</span></label>
+                            </div>
+                            <p class="note"><span class="lang-zh-only">每個方格是 0.1°（約 11 公里）見方，顏色依該格累計停留時數的分位數分五級：離島與本島的量級差太多，等距分級會讓大部分格子同一個顏色。點方格看船數、事件數與平均航速。</span><span class="lang-en-only">Each square is a 0.1° cell (about 11 km). Colours are five quantile bins of total hours in the cell, because offshore islands and the main island differ too much for equal bins. Click a square for its vessel count, events and average speed.</span></p>
+                        </div>
+                        <div>
+                            <h4><span class="lang-zh-only">停最久的地方</span><span class="lang-en-only">Longest stays</span></h4>
+                            <ol class="hot-list" id="hotList"></ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-            <!-- 熱區地圖 -->
-            <div class="panel map-panel">
-                <div class="panel-title"><span class="lang-zh-only">📍 海纜旁低速徘徊熱區（0.1° 網格）</span><span class="lang-en-only">📍 Low-speed loitering hotspots near cables (0.1° grid)</span></div>
-                <div id="map"></div>
-                <div class="layer-bar">
-                    <label><input type="checkbox" id="lyrHotspots" checked>
-                        <span class="legend-ramp"><span style="background:#3d3520"></span><span style="background:#7a5c1e"></span><span style="background:#b3701f"></span><span style="background:#e05a33"></span><span style="background:#ff2d55"></span></span>
-                        <span class="lang-zh-only">徘徊熱區（滯留時數 淡→深）</span><span class="lang-en-only">Hotspots (loiter hours, low→high)</span></label>
-                    <label><input type="checkbox" id="lyrCables" checked><span class="legend-swatch" style="background:#00f5ff;height:3px"></span><span class="lang-zh-only">海底電纜</span><span class="lang-en-only">Submarine cables</span></label>
+            <!-- 是什麼船 -->
+            <section class="band alt">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">是什麼船</span><span class="lang-en-only">What ships</span></div>
+                    <h3 id="mixTitle"><span class="lang-zh-only">船種與船籍</span><span class="lang-en-only">Vessel types and flags</span></h3>
+                    <div class="mix">
+                        <div class="chart-card">
+                            <h4><span class="lang-zh-only">船種</span><span class="lang-en-only">Vessel type</span></h4>
+                            <p id="typeText"></p>
+                            <div class="chart-box"><canvas id="typeChart" aria-label="船種分布 Vessel types"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <h4><span class="lang-zh-only">船籍（前 8）</span><span class="lang-en-only">Flag state (top 8)</span></h4>
+                            <p id="flagText"></p>
+                            <div class="chart-box"><canvas id="flagChart" aria-label="船籍分布 Flag states"></canvas></div>
+                        </div>
+                    </div>
+                    <p class="note"><span class="lang-zh-only">逐船明細每天依優先順序取前 400 艘（critical → 海纜滯留 → 離岸滯留 → 分數），所以船種與船籍是入選船隻的組成，不是全部船隊。完整逐船表與 CSV／JSON 下載在<a href="weekly-report.html">高風險船舶週報</a>。</span><span class="lang-en-only">The per-vessel detail keeps the top 400 vessels per day by priority (critical → cable loitering → offshore loitering → score), so these are the make-up of the selected set, not the whole fleet. The full vessel table and CSV/JSON downloads are on the <a href="weekly-report.html">weekly report page</a>.</span></p>
                 </div>
-                <div class="map-help">
-                    <span class="lang-zh-only"><b>如何判讀：</b>方格＝該 0.1° 網格內徘徊事件的總時數，顏色越紅代表該格被佔用越久。色階用分位數切檔（離島與本島量級差極大，等距會讓多數格擠在同一色）。點方格看該格的船數、事件數與平均船速。</span>
-                    <span class="lang-en-only"><b>How to read this:</b> each square is one 0.1° cell shaded by total qualifying loiter hours inside it — redder means occupied longer. The scale uses quantile bins (offshore-island and main-island magnitudes differ so much that equal-interval bins collapse into one colour). Click a square for its vessel count, event count and average speed.</span>
-                </div>
-                <div id="updateInfo"></div>
-            </div>
+            </section>
 
-            <!-- 船種／船籍 -->
-            <div class="panel-grid" style="margin-top:16px">
-                <div class="panel">
-                    <div class="panel-title"><span class="lang-zh-only">🚢 船種分布</span><span class="lang-en-only">🚢 By vessel type</span></div>
-                    <div class="chart-box"><canvas id="typeChart"></canvas></div>
+            <!-- 這幾週 -->
+            <section class="band">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">這幾週</span><span class="lang-en-only">Week by week</span></div>
+                    <h3 id="weeksTitle"><span class="lang-zh-only">每週有多少高風險船</span><span class="lang-en-only">High-risk vessels each week</span></h3>
+                    <p id="weeksText"></p>
+                    <div class="weeks-box"><canvas id="weeksChart" aria-label="逐週高風險船數 Weekly high-risk vessel counts"></canvas></div>
+                    <p class="note"><span class="lang-zh-only">只畫資料滿 7 天的週。評分規則陸續修正（例如排除漁網信標、無效 MMSI 與港內停泊），跨週比較時要留意規則改變造成的落差。</span><span class="lang-en-only">Only weeks with a full 7 days of data are drawn. The scoring rules have been revised over time (e.g. excluding net beacons, invalid MMSIs and berthed ships), so part of any week-to-week change can come from rule changes.</span></p>
                 </div>
-                <div class="panel">
-                    <div class="panel-title"><span class="lang-zh-only">🏳️ 船籍分布（前 8）</span><span class="lang-en-only">🏳️ By flag state (top 8)</span></div>
-                    <div class="chart-box"><canvas id="flagChart"></canvas></div>
-                </div>
-            </div>
-
-            <p style="font-size:var(--fs-label);color:var(--text-secondary);margin:14px 4px 0;line-height:1.7">
-                <span class="lang-zh-only">⚠️ 逐船明細每日以優先排序取前 400 艘（critical → 海纜滯留 → 離岸滯留 → 分數），因此分布圖反映的是入選船隻的組成，非全量。完整逐船清單與 CSV／JSON 下載在 <a href="weekly-report.html" style="color:var(--accent-cyan)">高風險船舶週報</a>。</span>
-                <span class="lang-en-only">⚠️ The per-vessel detail keeps the top 400 vessels per day by priority (critical → cable loitering → offshore loitering → score), so these breakdowns describe the selected set, not the full fleet. The full per-vessel list and CSV/JSON downloads live on the <a href="weekly-report.html" style="color:var(--accent-cyan)">weekly report page</a>.</span>
-            </p>
+            </section>
         </div>
-    </div>
 
-    <!-- 本頁重點 — GEO abstract for answer engines. Deliberately at the bottom and
-         muted (data-placement="footnote"): the interactive map / data is the page's subject. -->
-    <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
-        <h2 class="lang-zh-only">本頁重點</h2>
-        <h2 class="lang-en-only">What this page shows</h2>
-        <p class="lang-zh-only">
-            高風險船舶（威脅評分 ≥8）在台灣周邊海域的分布：海纜旁 0.1° 低速徘徊熱區地圖，
-            以及該期高風險船的船種與船籍分布。熱區的判定條件是「船速 &lt;5 節、距海纜 5 公里內、
-            連續 ≥3 小時」，港內點與 &gt;5 節的過境已在後端排除。評分是線索排序，並非違法認定。
-        </p>
-        <p class="lang-en-only">
-            Where high-risk vessels (threat score ≥8) concentrate around Taiwan: a 0.1° map of
-            low-speed loitering hotspots near submarine cables, plus the vessel-type and flag-state
-            breakdown for the period. A hotspot counts loitering sustained ≥3 h at &lt;5 kn within
-            5 km of a cable; in-port positions and &gt;5 kn transits are excluded upstream. Scores
-            rank leads, not legal findings.
-        </p>
-    </section>
+        <!-- 怎麼算 -->
+        <section class="band alt">
+            <div class="wrap">
+                <div class="sec-kicker"><span class="lang-zh-only">怎麼算</span><span class="lang-en-only">How it is counted</span></div>
+                <h3><span class="lang-zh-only">數字從哪裡來</span><span class="lang-en-only">Where the numbers come from</span></h3>
+                <div class="whys">
+                    <div class="why"><b><span class="lang-zh-only">什麼是高風險船</span><span class="lang-en-only">What counts as high risk</span></b>
+                        <p class="lang-zh-only">每小時的 AIS 船位經本站威脅評分引擎打分，14 項指標包括靠近海纜、低速徘徊、之字航行、身分變更、制裁名單、權宜船籍。8 分以上列為高風險，12 分以上為 critical。同一艘船在一期內只算一次。</p>
+                        <p class="lang-en-only">Hourly AIS positions run through this site's threat-scoring engine: 14 indicators including cable proximity, low-speed loitering, zigzagging, identity changes, sanctions and flags of convenience. 8+ is high risk, 12+ is critical. Each vessel is counted once per period.</p></div>
+                    <div class="why"><b><span class="lang-zh-only">什麼算徘徊</span><span class="lang-en-only">What counts as loitering</span></b>
+                        <p class="lang-zh-only">航速低於 5 節、距海底電纜 5 公里內、連續 3 小時以上。港內與港池錨地的點先排除，超過 5 節的過境也不算。每個事件記在它的中心點所在的 0.1° 方格。</p>
+                        <p class="lang-en-only">Below 5 knots, within 5 km of a submarine cable, for 3 hours or more in a row. Positions inside ports and harbour anchorages are dropped first, and transits above 5 knots never count. Each event is filed under the 0.1° cell holding its centre.</p></div>
+                    <div class="why"><b><span class="lang-zh-only">為什麼看海纜旁</span><span class="lang-en-only">Why the cables</span></b>
+                        <p class="lang-zh-only">台馬、台澎海纜幾次斷線，都和在附近低速航行或下錨的船有關。船錨拖過海床就可能扯斷電纜，所以在海纜上方慢慢走、停很久的船最值得追問。</p>
+                        <p class="lang-en-only">Several cuts to the Matsu and Penghu cables were linked to ships moving slowly or anchoring nearby. An anchor dragged across the seabed can sever a cable, so ships that crawl or wait above one are the ones worth asking about.</p></div>
+                    <div class="why"><b><span class="lang-zh-only">很多停留是例行的</span><span class="lang-en-only">Many stays are routine</span></b>
+                        <p class="lang-zh-only">海纜登陸點多半就在港口旁，淡水、安平、馬祖福澳、澎湖馬公外都是候泊水域。熱區高不代表有人搞破壞，要配合船的身分、航跡和停留方式一起看。</p>
+                        <p class="lang-en-only">Cable landings usually sit next to ports, so the waters off Tamsui, Anping, Fuao in Matsu and Magong in Penghu are where ships wait for a berth. A hot cell is not evidence of sabotage; read it with the ship's identity, track and how it stopped.</p></div>
+                </div>
+                <p class="caveat" style="margin-top:22px"><span class="lang-zh-only">判讀限制：AIS 是船自己廣播的，關掉或改資料就看不到；監測範圍以台灣周邊為主，資料偶有斷檔。分數是追查線索的排序，不是違法認定。</span><span class="lang-en-only">Limits: AIS is self-reported, so a ship that switches it off or falsifies it disappears from these numbers; coverage centres on Taiwan and the feed has occasional gaps. Scores rank leads for follow-up; they are not findings of wrongdoing.</span></p>
+                <p class="credit"><span class="lang-zh-only">資料：交通部航港局 AIS、本站威脅評分引擎、TeleGeography 海纜路由。每週一（UTC）產出上一週、每月 1 日產出上一個月。</span><span class="lang-en-only">Data: Maritime and Port Bureau, MOTC (AIS); this site's threat-scoring engine; TeleGeography cable routes. The previous week is published every Monday (UTC), the previous month on the 1st.</span></p>
+
+                <!-- 本頁重點 — GEO abstract for answer engines (muted footnote). -->
+                <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
+                    <h2 class="lang-zh-only">本頁重點</h2>
+                    <h2 class="lang-en-only">What this page shows</h2>
+                    <p class="lang-zh-only">
+                        高風險船舶（威脅評分 ≥8）在台灣周邊海域的分布：海纜旁 0.1° 低速徘徊熱區地圖與停留最久的水域、
+                        該期高風險船的船種與船籍分布，以及逐週變化。熱區的判定條件是「船速 &lt;5 節、距海纜 5 公里內、
+                        連續 ≥3 小時」，港內點與 &gt;5 節的過境已在後端排除。評分是線索排序，並非違法認定。
+                    </p>
+                    <p class="lang-en-only">
+                        Where high-risk vessels (threat score ≥8) concentrate around Taiwan: a 0.1° map of
+                        low-speed loitering hotspots near submarine cables and the waters with the longest stays,
+                        the vessel-type and flag-state breakdown for the period, and the week-by-week trend.
+                        A hotspot counts loitering sustained ≥3 h at &lt;5 kn within 5 km of a cable; in-port
+                        positions and &gt;5 kn transits are excluded upstream. Scores rank leads, not legal findings.
+                    </p>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <div class="update-info" id="updateInfo"></div>
+
+    <footer class="site-footer">
+        <p>Contact: <a href="mailto:s0914712@gmail.com">s0914712@gmail.com</a></p>
+    </footer>
 
     <script defer src="js/i18n.js"></script>
     <!-- 熱區色階／幾何：與 weekly-report.html 共用，須在頁面 script 之前載入 -->
