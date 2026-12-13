@@ -133,3 +133,14 @@ def test_anchorages_excluded_from_moored_taiwan_port_rule():
     for name, (lat, lon, radius) in geofence.TW_ANCHORAGES.items():
         assert name not in geofence.PORTS
         assert radius > geofence.PORT_EXCLUSION_KM
+
+
+def test_recurring_sts_harbours_are_in_port():
+    """2026-12 歸檔分析：反覆出現「旁靠」的福建漁港／錨地與台灣泊區算港內。"""
+    for lat, lon in [(26.813, 119.684), (26.915, 120.218), (26.364, 119.924), (26.318, 119.880),
+                     (24.523, 118.564), (23.597, 117.430), (27.745, 120.648),
+                     (24.904, 121.869), (22.574, 120.325)]:
+        assert geofence.is_in_port(lat, lon), (lat, lon)
+    # 台灣海峽中線附近的開闊海面不受影響
+    assert geofence.is_in_port(24.836, 119.427) is None
+    assert geofence.is_in_port(26.621, 120.535) is None
