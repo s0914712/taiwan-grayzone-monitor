@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>SAR×AIS 交叉比對報告 | SAR–AIS Cross-Match Report - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
-    <meta name="description" content="殘餘暗船逐筆比對 Sentinel-1 SAR 衛星切片照片：依成像日期整理的取證判定（確認實體目標／弱目標／無目標）、估計船長與峰值比">
+    <title>暗船衛星取證：雷達＋光學 | Dark-Vessel Satellite Forensics - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
+    <meta name="description" content="沒有 AIS 的衛星偵測點，逐筆裁切 Sentinel-1 雷達與 Sentinel-2 光學影像確認是否真的有船：依成像日期整理的取證判定、估計船長與峰值比">
     <meta name="keywords" content="暗船,dark vessel,SAR,AIS,交叉比對,dead reckoning,台灣海峽,Taiwan Strait,maritime surveillance">
     <meta name="author" content="Taiwan Gray Zone &amp; Submarine Cable Monitor">
     <meta name="robots" content="index, follow">
@@ -16,8 +16,8 @@
 
     <!-- Open Graph -->
     <meta property="og:type" content="article">
-    <meta property="og:title" content="SAR×AIS 交叉比對報告 | SAR–AIS Cross-Match Report">
-    <meta property="og:description" content="殘餘暗船逐筆比對 Sentinel-1 SAR 衛星切片照片，依日期整理的取證判定報告">
+    <meta property="og:title" content="暗船衛星取證：雷達＋光學 | Dark-Vessel Satellite Forensics">
+    <meta property="og:description" content="沒有 AIS 的衛星偵測點，逐筆用 Sentinel-1 雷達與 Sentinel-2 光學影像確認是否真的有船">
     <meta property="og:url" content="https://s0914712.github.io/taiwan-grayzone-monitor/sar-ais-match.html">
     <meta property="og:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
     <meta property="og:image:width" content="1200">
@@ -30,8 +30,8 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
-    <meta name="twitter:title" content="SAR×AIS 交叉比對報告 | SAR–AIS Cross-Match Report">
-    <meta name="twitter:description" content="殘餘暗船逐筆比對 Sentinel-1 SAR 衛星切片照片，依日期整理的取證判定報告">
+    <meta name="twitter:title" content="暗船衛星取證：雷達＋光學 | Dark-Vessel Satellite Forensics">
+    <meta name="twitter:description" content="沒有 AIS 的衛星偵測點，逐筆用 Sentinel-1 雷達與 Sentinel-2 光學影像確認是否真的有船">
 
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -46,10 +46,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"></noscript>
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"></noscript>
 
     <!-- Main Stylesheet -->
     <link rel="stylesheet" href="css/main.css">
@@ -61,9 +61,9 @@
         "@graph": [
             {
                 "@type": "WebPage",
-                "name": "SAR×AIS 交叉比對報告 | SAR–AIS Cross-Match Report",
+                "name": "暗船衛星取證：雷達＋光學 | Dark-Vessel Satellite Forensics",
                 "url": "https://s0914712.github.io/taiwan-grayzone-monitor/sar-ais-match.html",
-                "description": "殘餘暗船逐筆比對 Sentinel-1 SAR 衛星切片照片：依成像日期整理的取證判定（確認實體目標／弱目標／無目標）、估計船長與峰值比",
+                "description": "沒有 AIS 的衛星偵測點，逐筆裁切 Sentinel-1 雷達與 Sentinel-2 光學影像確認是否真的有船：依成像日期整理的取證判定、估計船長與峰值比",
                 "inLanguage": "zh-TW",
                 "dateModified": "2026-12-13",
                 "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" }
@@ -79,9 +79,9 @@
             {
                 "@type": "Dataset",
                 "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/sar-ais-match.html#dataset",
-                "name": "Taiwan Dark-Vessel SAR Chip Forensics",
+                "name": "Taiwan Dark-Vessel Satellite Chip Forensics (SAR + optical)",
                 "alternateName": "台灣暗船 SAR 切片取證資料集",
-                "description": "Residual dark-vessel detections (unmatched after re-matching GFW SAR against local Port Bureau AIS) checked one by one against Sentinel-1 SAR image chips, grouped by acquisition date, with per-target verdicts (confirmed / weak / no target), estimated length and peak-to-sea ratio.",
+                "description": "Residual dark-vessel detections (unmatched after re-matching GFW SAR and Sentinel-2 optical detections against local Port Bureau AIS) checked one by one against Sentinel-1 radar and Sentinel-2 optical image chips, grouped by acquisition date, with per-target verdicts (confirmed / weak / no target), estimated length and peak-to-sea ratio.",
                 "url": "https://s0914712.github.io/taiwan-grayzone-monitor/sar-ais-match.html",
                 "inLanguage": ["zh-TW", "en"],
                 "isAccessibleForFree": true,
@@ -102,47 +102,101 @@
 
     <style>
         body { overflow-y: auto; }
+        .fx { --sea: #071a24; --deep: #04121a; --card: #0c2633; --line: #1b3d4d; --ink: #e8f1f4; --mute: #93aeb9; --pink: #ff5fa2; --teal: #3fd0c9; --weak: #f2c14e;
+              background: var(--sea); color: var(--ink); font: 16px/1.65 "Noto Sans TC", system-ui, sans-serif; }
+        .fx * { box-sizing: border-box; min-width: 0; }
+        .fx img { max-width: 100%; display: block; }
+        .fx h2, .fx h3 { font-family: "Noto Serif TC", serif; line-height: 1.15; margin: 0; color: var(--ink); }
+        .fx h2.big { font-size: clamp(28px, 4.2vw, 46px); font-weight: 900; }
+        .fx h3 { font-size: clamp(22px, 2.8vw, 32px); font-weight: 700; margin-bottom: 14px; }
+        .fx p { margin: 0 0 12px; max-width: 70ch; }
+        .fx .band { padding: clamp(26px, 4vw, 56px) max(5vw, 16px); }
+        .fx .wrap { max-width: 1240px; margin: 0 auto; }
+        .fx .alt { background: var(--deep); }
+        .fx button { font: inherit; }
+        .fx button:focus-visible, .fx .card:focus-visible, .fx summary:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
 
-        .stats-row { max-width: 1400px; margin: 0 auto; }
-        .chip-report { max-width: 1400px; margin: 0 auto; padding: 10px var(--spacing-md) 24px; }
-        .chip-report .ai-summary { max-width: none; margin: 24px 0 0; }
+        .hero { background: linear-gradient(180deg, var(--deep), var(--sea)); }
+        .hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 44px); align-items: center; }
+        .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 24px; padding: 3px; margin-bottom: 18px; background: var(--card); }
+        .seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: transparent; color: var(--mute); cursor: pointer; font-size: 15px; }
+        .seg button[aria-pressed=true] { background: var(--teal); color: #04121a; font-weight: 700; }
+        .lede { color: var(--mute); font-size: 17px; margin-top: 16px !important; }
+        .kpis { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 22px; }
+        .kpis div { font-size: 14px; color: var(--mute); }
+        .kpis b { display: block; font: 900 clamp(26px, 3.2vw, 38px)/1.1 "Noto Serif TC", serif; color: var(--ink); }
+        .kpis .hot b { color: var(--pink); }
+        .hero figure { margin: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; cursor: zoom-in; }
+        .hero figure img { width: 100%; max-height: 520px; object-fit: contain; }
+        .hero figcaption { font-size: 13.5px; color: var(--mute); padding: 8px 12px; background: var(--card); }
 
-        .chip-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 12px; color: var(--text-secondary); }
-        .chip-filter { font: inherit; font-size: 12px; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 14px; padding: 4px 12px; cursor: pointer; }
-        .chip-filter.active { color: var(--bg-primary); background: var(--accent-cyan); border-color: var(--accent-cyan); font-weight: 600; }
-        .chip-toolbar .chip-note { margin-left: auto; }
+        .funnels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px 40px; margin-top: 8px; }
+        .funnel h4 { margin: 0 0 10px; font-size: 16px; }
+        .funnel .row { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 5.5em; gap: 10px; align-items: center; font-size: 14.5px; margin-bottom: 8px; }
+        .bar { height: 22px; border-radius: 4px; background: var(--line); }
+        .bar i { display: block; height: 100%; border-radius: 4px; background: var(--teal); }
+        .row.last .bar i { background: var(--pink); }
+        .row span:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+        .note { font-size: 13.5px; color: var(--mute); margin-top: 10px; }
 
-        .date-group { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
-        .date-group > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 12px 16px; }
-        .date-group > summary::-webkit-details-marker { display: none; }
-        .date-group > summary::before { content: '▸'; color: var(--accent-cyan); display: inline-block; transition: transform .15s; }
-        .date-group[open] > summary::before { transform: rotate(90deg); }
-        .date-title { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 600; color: var(--accent-cyan); }
-        .date-counts { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-secondary); }
+        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+        .steps div { background: var(--card); border-radius: 8px; padding: 16px 18px; border-top: 3px solid var(--teal); }
+        .steps b { display: block; margin-bottom: 4px; }
+        .steps small { color: var(--mute); font-size: 14px; line-height: 1.55; display: block; }
 
-        .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 0 16px 16px; }
-        .chip-card { margin: 0; background: rgba(5, 8, 15, 0.6); border: 1px solid rgba(0, 245, 255, 0.12); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
-        .chip-card img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #05080f; }
-        .chip-card .no-img { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 12px; background: #05080f; }
-        .chip-card figcaption { padding: 8px 10px; font-size: 11px; line-height: 1.7; color: var(--text-secondary); }
-        .chip-card .mono { font-family: 'JetBrains Mono', monospace; }
-        .chip-card .note { color: var(--text-primary); }
-        .verdict { font-weight: 600; font-size: 12px; }
-        .v-confirmed { color: var(--accent-green); }
-        .v-weak { color: var(--accent-yellow, #ffd700); }
-        .v-land { color: var(--accent-orange, #ff9500); }
-        .v-none { color: var(--text-secondary); }
-        .v-error { color: var(--accent-red); }
-        .empty-group { padding: 0 16px 16px; font-size: 12px; color: var(--text-secondary); }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+        .filters button { font-size: 15px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+        .filters button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #04121a; font-weight: 700; }
+        .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+        .day > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 18px; min-height: 44px; }
+        .day > summary::-webkit-details-marker { display: none; }
+        .day > summary::before { content: '▸'; color: var(--teal); }
+        .day[open] > summary::before { content: '▾'; }
+        .day .d { font-family: "Noto Serif TC", serif; font-size: 20px; font-weight: 700; }
+        .day .c { font-size: 14px; color: var(--mute); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+        .day .c .ok { color: var(--pink); font-weight: 700; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; padding: 0 18px 18px; }
+        .grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+        .card { background: var(--sea); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); cursor: zoom-in; }
+        .card img { width: 100%; background: #000; }
+        .grid.wide .card img { aspect-ratio: 900 / 460; object-fit: contain; }
+        .grid:not(.wide) .card img { aspect-ratio: 1 / 1; object-fit: contain; }
+        .card .ph { aspect-ratio: 2 / 1; display: grid; place-items: center; color: var(--mute); font-size: 14px; background: #000; }
+        .card .meta { padding: 12px 14px; display: grid; gap: 6px; }
+        .card .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 15px; }
+        .tag { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; background: var(--line); color: var(--ink); white-space: nowrap; }
+        .tag.confirmed { background: var(--pink); color: #2a0016; }
+        .tag.weak { background: var(--weak); color: #2b2000; }
+        .tag.land { background: #ff9a52; color: #2b1200; }
+        .tag.error { background: #5a2a33; }
+        .card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin: 0; font-size: 13.5px; }
+        .card dt { color: var(--mute); }
+        .card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .card .err { font-size: 13px; color: var(--mute); overflow-wrap: anywhere; }
+        .empty { padding: 0 18px 18px; color: var(--mute); font-size: 14px; }
+
+        .traps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+        .trap { background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+        .trap div { padding: 14px 16px; }
+        .trap b { display: block; font-size: 17px; margin-bottom: 4px; color: var(--pink); }
+        .trap p { font-size: 15px; color: var(--mute); margin: 0; }
+        .caveat { border-left: 3px solid var(--weak); padding: 10px 16px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 15px; color: var(--mute); max-width: none !important; }
+        .fx .ai-summary { max-width: none; margin: 24px 0 0; }
+        .credit { font-size: 13.5px; color: var(--mute); }
+
+        #zoom { max-width: min(1240px, 96vw); padding: 0; border: 0; border-radius: 10px; background: #000; color: #e8f1f4; }
+        #zoom::backdrop { background: rgba(2, 8, 12, .85); }
+        #zoom img { width: 100%; }
+        #zoom p { background: #0c2633; margin: 0; padding: 10px 14px; font-size: 14px; }
+        #zoom a { color: #3fd0c9; }
+        #zclose { position: absolute; top: 8px; right: 8px; min-width: 44px; min-height: 44px; border-radius: 22px; border: 0; background: #0c2633; color: #e8f1f4; font-size: 20px; cursor: pointer; }
 
         @media (max-width: 900px) {
-            .chip-report { padding: 8px 10px 80px; }
-            .chip-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 10px 10px; }
-            .date-group > summary { padding: 10px 12px; }
-            .chip-toolbar .chip-note { margin-left: 0; }
-            .stat-card { padding: 10px 8px; }
-            .stat-card .value { font-size: 20px; }
-            .stat-card .label { font-size: 10px; }
+            .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+            .funnel .row { grid-template-columns: minmax(0, 1fr) 5em; }
+            .funnel .row .bar { grid-column: 1 / -1; order: 3; }
+            .fx { padding-bottom: 80px; }
+            .grid { padding: 0 10px 10px; }
         }
     </style>
 </head>
@@ -154,7 +208,7 @@
     <!-- End Google Tag Manager (noscript) -->
 
     <header class="header">
-        <h1>🛰️ <span class="lang-zh-only">SAR×AIS 比對 — 衛星切片取證報告</span><span class="lang-en-only">SAR–AIS Match — Satellite Chip Report</span></h1>
+        <h1>🛰️ <span class="lang-zh-only">暗船衛星取證</span><span class="lang-en-only">Dark-Vessel Satellite Forensics</span></h1>
         <nav class="header-nav" aria-label="主要導覽 Primary">
             <a href="index.html" data-i18n="nav.grayzone">灰色地帶監測</a>
             <a href="dark-vessels.html" data-i18n="nav.dark_vessels">暗船偵測</a>
@@ -176,58 +230,93 @@
         </div>
     </header>
 
-    <div class="stats-row">
-        <div class="stat-card">
-            <div class="value" id="statChecked">--</div>
-            <div class="label"><span class="lang-zh-only">已取證目標</span><span class="lang-en-only">Targets checked</span></div>
-        </div>
-        <div class="stat-card">
-            <div class="value" id="statConfirmed" style="color:var(--accent-green)">--</div>
-            <div class="label"><span class="lang-zh-only">✅ 確認實體目標</span><span class="lang-en-only">✅ Confirmed targets</span></div>
-        </div>
-        <div class="stat-card">
-            <div class="value" id="statWeak" style="color:var(--accent-yellow, #ffd700)">--</div>
-            <div class="label"><span class="lang-zh-only">🟡 弱目標</span><span class="lang-en-only">🟡 Weak targets</span></div>
-        </div>
-        <div class="stat-card">
-            <div class="value" id="statRate">--%</div>
-            <div class="label"><span class="lang-zh-only">確認率</span><span class="lang-en-only">Confirmation rate</span></div>
-        </div>
-    </div>
-
-    <main class="chip-report">
-        <div class="chip-toolbar" role="group" aria-label="判定篩選 Verdict filter">
-            <button class="chip-filter active" data-filter="all"><span class="lang-zh-only">全部</span><span class="lang-en-only">All</span></button>
-            <button class="chip-filter" data-filter="hit"><span class="lang-zh-only">有目標（✅＋🟡）</span><span class="lang-en-only">Hits (✅+🟡)</span></button>
-            <button class="chip-filter" data-filter="confirmed">✅ <span class="lang-zh-only">確認</span><span class="lang-en-only">Confirmed</span></button>
-            <button class="chip-filter" data-filter="none">⚪ <span class="lang-zh-only">無目標</span><span class="lang-en-only">No target</span></button>
-            <span class="chip-note"><span class="lang-zh-only">點切片開啟原圖（Sentinel-1 GRD，VV 極化、dB 尺度；青色十字＝偵測座標，紅圈＝找到的亮目標）</span><span class="lang-en-only">Click a chip for the full image (Sentinel-1 GRD, VV, dB; cyan cross = detection, red circle = bright target found)</span></span>
-        </div>
-
-        <div id="chipReport">
-            <div class="empty-state" data-i18n="common.loading">載入中...</div>
-        </div>
-        <!-- 本頁重點 — GEO abstract for answer engines. Deliberately at the bottom and
-             muted (data-placement="footnote"): the interactive map / data is the page's subject. -->
-        <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
-            <h2 class="lang-zh-only">本頁重點</h2>
-            <h2 class="lang-en-only">What this page shows</h2>
-            <p class="lang-zh-only">
-                GFW 標為「暗船」的 SAR 偵測，先用航港局本地 AIS 重新比對剔除假暗船；剩下的殘餘暗船，
-                再逐筆裁切 Sentinel-1 雷達影像確認海面上是否真的有船。本頁依<b>成像日期</b>列出每一張比對切片與判定：
-                ✅ 確認實體目標（峰值 ≥ 10× 海面背景）、🟡 弱目標、⚪ 無目標（小型木殼船雷達截面低，SAR 可能拍不到，不等於誤報）。
-                長度估計誤差約 ±20–30 m；所有結果是研判線索，不是法律認定。
-            </p>
-            <p class="lang-en-only">
-                SAR detections GFW flags as "dark" are first re-matched against local Port Bureau AIS to remove false dark
-                vessels; each remaining residual detection is then checked against a cropped Sentinel-1 radar chip to see
-                whether a ship is really there. This page lists every chip and verdict by <b>acquisition date</b>:
-                ✅ confirmed target (peak ≥ 10× sea clutter), 🟡 weak target, ⚪ no target (small wooden hulls have low radar
-                cross-section, so "no target" is not a false alarm). Length estimates are ±20–30 m; results are leads, not legal findings.
-            </p>
+    <main class="fx">
+        <section class="band hero">
+            <div class="wrap">
+                <div>
+                    <div class="seg" role="group" aria-label="衛星 Satellite">
+                        <button type="button" id="s-optical" data-s="optical" aria-pressed="false"><span class="lang-zh-only">光學 Sentinel-2</span><span class="lang-en-only">Optical Sentinel-2</span></button>
+                        <button type="button" id="s-sar" data-s="sar" aria-pressed="false"><span class="lang-zh-only">雷達 Sentinel-1</span><span class="lang-en-only">Radar Sentinel-1</span></button>
+                    </div>
+                    <h2 class="big" id="heroTitle" data-i18n="common.loading">載入中...</h2>
+                    <p class="lede" id="heroLede"></p>
+                    <div class="kpis" id="kpis"></div>
+                </div>
+                <figure id="heroFig" tabindex="0" hidden><img id="heroImg" alt=""><figcaption id="heroCap"></figcaption></figure>
+            </div>
         </section>
 
+        <section class="band">
+            <div class="wrap">
+                <h3><span class="lang-zh-only">GFW 標為「暗船」的偵測，多半是固定設施或其實有 AIS</span><span class="lang-en-only">Most detections GFW flags as dark are fixed structures or ships that do carry AIS</span></h3>
+                <p><span class="lang-zh-only">過去 30 天、台灣周邊海域的衛星偵測。先扣掉同一格反覆出現的風機與平台，再用航港局 AIS 推算到衛星過境時刻重新比對，剩下的才是殘餘暗船，也就是下方逐筆取證的對象。</span><span class="lang-en-only">Satellite detections around Taiwan over the last 30 days. Wind turbines and platforms that recur in the same cell are removed, then Port Bureau AIS is projected to the overpass time and re-matched. What remains is the residual dark set that the chips below check one by one.</span></p>
+                <div class="funnels" id="funnels"></div>
+                <p class="note" id="funnelNote"></p>
+            </div>
+        </section>
+
+        <section class="band alt">
+            <div class="wrap">
+                <h3><span class="lang-zh-only">每個點都經過同一條取證流程</span><span class="lang-en-only">Every point goes through the same check</span></h3>
+                <div class="steps" id="steps"></div>
+            </div>
+        </section>
+
+        <section class="band" id="gallery">
+            <div class="wrap">
+                <h3 id="galleryTitle"></h3>
+                <div class="filters" role="group" aria-label="判定篩選 Verdict filter">
+                    <button type="button" id="f-all" data-f="all" aria-pressed="true"><span class="lang-zh-only">全部</span><span class="lang-en-only">All</span></button>
+                    <button type="button" id="f-hit" data-f="hit" aria-pressed="false"><span class="lang-zh-only">有目標</span><span class="lang-en-only">Hits</span></button>
+                    <button type="button" id="f-confirmed" data-f="confirmed" aria-pressed="false"><span class="lang-zh-only">確認實體目標</span><span class="lang-en-only">Confirmed</span></button>
+                    <button type="button" id="f-none" data-f="none" aria-pressed="false"><span class="lang-zh-only">無目標</span><span class="lang-en-only">No target</span></button>
+                </div>
+                <div id="chipReport"><p class="empty" data-i18n="common.loading">載入中...</p></div>
+            </div>
+        </section>
+
+        <section class="band alt" id="trapsBand">
+            <div class="wrap">
+                <h3><span class="lang-zh-only">雲和尾流會騙過自動判讀，這三張示範怎麼排除</span><span class="lang-en-only">Cloud and wake fool naive detection: three examples of how they are handled</span></h3>
+                <div class="traps">
+                    <div class="trap"><img src="optical_chips/2026-12-08_23.4400_119.2500.jpg" alt="Thin cloud chip with a small ship circled" loading="lazy">
+                        <div><b><span class="lang-zh-only">雲層遮罩漏標的薄雲</span><span class="lang-en-only">Thin cloud the cloud mask missed</span></b>
+                        <p><span class="lang-zh-only">中心區只被標到 4% 雲，但大片薄雲比船還亮。加上大小上限與局部對比（亮點對周圍 30–60 m 環帶的比值：雲的四周也亮，船的四周是暗海）後，排除 25 個雲塊，挑中這艘 63 m 的船。</span><span class="lang-en-only">Only 4% of the centre was masked as cloud, yet a wide thin cloud was brighter than the ship. A size cap and local contrast (peak vs. a 30–60 m ring: cloud is bright all round, a ship sits on dark sea) rejected 25 cloud blobs and kept this 63 m ship.</span></p></div></div>
+                    <div class="trap"><img src="optical_chips/2026-12-08_23.8600_119.8400.jpg" alt="Large ship with a long wake" loading="lazy">
+                        <div><b><span class="lang-zh-only">尾流把船拉長</span><span class="lang-en-only">Wake stretches the hull</span></b>
+                        <p><span class="lang-zh-only">連通亮區包含船後的白色尾流，整塊量是 389 m。只量亮度達峰值一半的船身核心後為 219 m，含尾流長度另列。</span><span class="lang-en-only">The connected bright area includes the white wake and measures 389 m. Measuring only the core above half the peak gives 219 m; the length with wake is reported separately.</span></p></div></div>
+                    <div class="trap"><img src="optical_chips/2026-12-08_23.0400_119.5500.jpg" alt="Cloudy chip with a small ship circled top left" loading="lazy">
+                        <div><b><span class="lang-zh-only">比船亮的雲</span><span class="lang-en-only">Cloud brighter than the ship</span></b>
+                        <p><span class="lang-zh-only">中心雲量 31%。雲層遮罩標為雲的亮區直接剔除（16 個），留下左上那艘 57 m 的船，而不是最亮的那團雲。</span><span class="lang-en-only">31% cloud at the centre. Bright areas the scene classification marks as cloud are dropped (16 of them), leaving the 57 m ship at top left instead of the brightest cloud.</span></p></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="band">
+            <div class="wrap">
+                <p class="caveat"><span class="lang-zh-only">判讀限制：長度是粗估，雷達誤差約 ±20–30 m，光學含殘餘尾流與 10 m 像素誤差。偵測點是 0.01° 網格中心，目標常偏離 300–700 m。無目標不等於誤報：小型木殼船雷達截面低，光學也可能被雲遮住或船已駛離。所有結果是研判線索，不是法律認定。</span><span class="lang-en-only">Limits: lengths are rough, about ±20–30 m for radar; optical lengths include residual wake and 10 m pixel error. Detections are 0.01° grid centres, so targets often sit 300–700 m away. "No target" is not a false alarm: small wooden hulls have low radar cross-section, and optical can be clouded out or the ship may have moved on. All results are leads, not legal findings.</span></p>
+                <p class="credit"><span class="lang-zh-only">影像：Copernicus Sentinel-1 GRD、Sentinel-2 L2A（ESA），經 Copernicus Data Space Ecosystem 取得。偵測：Global Fishing Watch。AIS：交通部航港局。</span><span class="lang-en-only">Imagery: Copernicus Sentinel-1 GRD and Sentinel-2 L2A (ESA) via the Copernicus Data Space Ecosystem. Detections: Global Fishing Watch. AIS: Maritime and Port Bureau, MOTC.</span></p>
+                <!-- 本頁重點 — GEO abstract for answer engines, muted footnote (data-placement="footnote"). -->
+                <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
+                    <h2 class="lang-zh-only">本頁重點</h2>
+                    <h2 class="lang-en-only">What this page shows</h2>
+                    <p class="lang-zh-only">
+                        GFW 標為「暗船」的衛星偵測（Sentinel-1 雷達與 Sentinel-2 光學），先扣除固定設施、再用航港局 AIS 重新比對剔除假暗船；
+                        剩下的殘餘暗船逐筆裁切衛星影像，確認海面上是否真的有船。本頁依<b>成像日期</b>列出每一張切片與判定：
+                        確認實體目標（雷達峰值 ≥ 10×、光學 ≥ 5× 海面背景）、弱目標、無目標、雲遮蔽。長度為粗估；所有結果是研判線索，不是法律認定。
+                    </p>
+                    <p class="lang-en-only">
+                        Satellite detections GFW flags as dark (Sentinel-1 radar and Sentinel-2 optical) are screened for fixed structures and
+                        re-matched against Port Bureau AIS; each remaining residual detection is checked against a cropped satellite image to see
+                        whether a ship is really there. This page lists every chip and verdict by <b>acquisition date</b>: confirmed target
+                        (radar peak ≥ 10×, optical ≥ 5× sea background), weak, no target, or cloud-covered. Lengths are rough; results are leads, not legal findings.
+                    </p>
+                </section>
+            </div>
+        </section>
     </main>
+
+    <dialog id="zoom"><button type="button" id="zclose" aria-label="關閉 Close">×</button><img id="zimg" alt=""><p id="zcap"></p></dialog>
 
     <div class="update-info" id="updateInfo" data-i18n="common.update_time">資料更新時間: --</div>
 
@@ -235,162 +324,284 @@
         <p>Contact: <a href="mailto:s0914712@gmail.com">s0914712@gmail.com</a></p>
     </footer>
 
-    <!-- JavaScript -->
     <script defer src="js/i18n.js"></script>
     <script>
-        // 取證切片（chips/results.json）由 darkship-cron.yml commit 在 repo 根目錄、不在 Pages 產物內，
-        // 線上經 raw.githubusercontent.com 讀取（與 js/map-vessels.js 的 CHIP_BASE 同一規則）
+    {
+        // SAR 切片（chips/results.json）由本機管線／darkship-cron.yml commit 在 repo 根目錄、不在 Pages 產物內，
+        // 線上經 raw.githubusercontent.com 讀取（與 js/map-vessels.js 的 CHIP_BASE 同一規則）。
+        // 光學切片由本機管線 localpipe/optical_batch.py --publish-dir 寫進 docs/optical_chips/（JPEG + 白名單 results.json）。
         const CHIP_BASE = /\.github\.io$/.test(location.hostname)
             ? 'https://raw.githubusercontent.com/s0914712/taiwan-grayzone-monitor/main/chips/'
             : '../chips/';
-        const CONFIRMED_PEAK_RATIO = 10;   // 與 src/darkship_batch.py 相同
-        const OPEN_LATEST_DATES = 2;       // 預設展開最近幾個成像日（其餘收合，收合區的圖片不會下載）
+        const OPT_BASE = 'optical_chips/';
+        const SAR_CONFIRMED_PEAK = 10;     // 與 src/darkship_batch.py 相同
+        const OPEN_LATEST_DATES = 2;       // 預設展開最近幾個成像日（收合區的圖片不會下載）
 
-        let chipRecords = null;
-        let chipFilter = 'all';
-        const openState = {};              // date → 使用者手動展開/收合狀態（重繪時保留）
+        const zh = () => (typeof i18n !== 'undefined' ? i18n.getLang() : 'zh') !== 'en';
+        const T = (a, b) => zh() ? a : b;
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const num = v => (v == null || v === '' || isNaN(v)) ? null : Number(v);
+        const fmt = v => Number(v).toLocaleString();
 
-        function zh() { return (typeof i18n !== 'undefined' ? i18n.getLang() : 'zh') !== 'en'; }
-        function esc(v) {
-            return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
-                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-        }
+        const VERDICTS = {
+            confirmed: ['確認實體目標', 'Confirmed target'],
+            weak: ['弱目標', 'Weak target'],
+            cloud: ['雲遮蔽', 'Cloud-covered'],
+            land: ['疑似陸地／結構', 'Land / structure'],
+            none: ['無目標', 'No target'],
+            error: ['取證失敗', 'Failed'],
+        };
+        const ORDER = { confirmed: 0, weak: 1, land: 2, cloud: 3, none: 4, error: 5 };
+        const ZONES = {
+            internal_waters: ['內水', 'Internal waters'], territorial_sea: ['領海', 'Territorial sea'],
+            contiguous_zone: ['鄰接區', 'Contiguous zone'], eez: ['專屬經濟海域', 'EEZ'], high_seas: ['公海', 'High seas'],
+        };
+        const AREAS = { east: ['台灣東部', 'East of Taiwan'], southwest: ['台灣西南', 'Southwest of Taiwan'] };
+        const pick = p => p ? T(p[0], p[1]) : '';
 
         // Mirrors verdict_key() in src/darkship_batch.py
-        function verdictKey(r) {
+        function sarVerdict(r) {
             if (r.error) return 'error';
             if (r.saturated) return 'land';
-            if (r.found) return (r.peak_ratio || 0) >= CONFIRMED_PEAK_RATIO ? 'confirmed' : 'weak';
+            if (r.found) return (r.peak_ratio || 0) >= SAR_CONFIRMED_PEAK ? 'confirmed' : 'weak';
             return 'none';
         }
-        const VERDICTS = {
-            confirmed: ['✅', '確認實體目標', 'Confirmed target'],
-            weak: ['🟡', '弱目標', 'Weak target'],
-            land: ['⚠️', '疑似陸地／固定結構', 'Land / fixed structure'],
-            none: ['⚪', '無目標', 'No target'],
-            error: ['❌', '取證失敗', 'Failed'],
+        // 兩種感測器統一成同一種卡片紀錄
+        function normSar(r) {
+            return { s: 'sar', date: r.date, lat: +r.lat, lon: +r.lon, v: sarVerdict(r),
+                img: r.png ? CHIP_BASE + String(r.png).replace(/^chips\//, '') : '',
+                time: r.time ? String(r.time).slice(0, 5) : '', juris: r.jurisdiction, area: r.zone,
+                len: num(r.length_m), peak: num(r.peak_ratio), px: num(r.n_pixels), err: r.error, note: r.note, ran: r.ran_at };
+        }
+        function normOpt(r) {
+            return { s: 'optical', date: r.date, lat: +r.lat, lon: +r.lon, v: VERDICTS[r.verdict] ? r.verdict : 'none',
+                img: r.img ? OPT_BASE + r.img : '', time: r.acquired ? String(r.acquired).slice(11, 16) : '', juris: r.zone,
+                len: num(r.length_m), wake: num(r.length_with_wake_m), peak: num(r.peak_ratio), off: num(r.offset_m),
+                cloud: num(r.cloud_pct), err: r.error, ran: r.ran_at };
+        }
+
+        const S = { sensor: null, filter: 'all', recs: { sar: null, optical: null }, sum: {}, open: {} };
+
+        const TEXT = {
+            optical: {
+                lede: ['Sentinel-2 光學影像（10 m）在白天晴空時拍到這些船，但成像當下沒有 AIS，連航港局較密的 AIS 也比對不到。每個點切出 2 公里見方的真彩色與近紅外影像，確認那裡真的有東西。',
+                       'Sentinel-2 optical imagery (10 m) saw these ships in clear daylight, yet none carried AIS at the time, not even in the denser Port Bureau feed. Each point gets a 2 km true-colour and near-infrared chip to confirm something is really there.'],
+                steps: [
+                    ['挑選目標', 'Pick targets', '最近 14 天的殘餘暗船，台灣 12／24 浬內優先，其次東部與西南關注海域，每天 10 筆。', 'Residual dark detections from the last 14 days, Taiwan 12/24 nm first, then the east and southwest focus areas; 10 a day.'],
+                    ['找影像', 'Find the scene', 'CDSE 目錄查當天涵蓋該點的 L2A 圖塊，依雲量由低到高試，只讀 2 km 視窗，不下載整景。', 'Query CDSE for that day’s L2A tiles over the point, try the least cloudy first, and read only a 2 km window.'],
+                    ['判讀亮目標', 'Find the bright target', '近紅外裡海面極暗、船體明亮。以海面中位數加 8 倍離散度為門檻，排除雲塊後取最像船的亮區。', 'In near-infrared the sea is dark and hulls are bright. Threshold at sea median + 8× spread, drop cloud blobs, keep the most ship-like spot.'],
+                    ['給出判定', 'Give a verdict', '峰值 ≥ 5 倍海面背景為確認實體目標。長度只量亮度達峰值一半的核心，尾流另列。', 'Peak ≥ 5× sea background is a confirmed target. Length is measured on the core above half the peak; wake is listed separately.'],
+                ],
+                cap: ['左：真彩色；右：近紅外 B08。黃圈＝判定的目標，虛線圈＝搜尋範圍 ±800 m。', 'Left: true colour; right: near-infrared B08. Yellow circle = target, dashed circle = ±800 m search area.'],
+            },
+            sar: {
+                lede: ['Sentinel-1 雷達日夜、穿雲都能成像，金屬船體在海面上是很強的回波。這些偵測點在成像當下沒有 AIS，每個點切出雷達影像確認亮目標。',
+                       'Sentinel-1 radar images day and night, through cloud, and a steel hull is a strong echo on the sea. None of these detections carried AIS at the time; each gets a radar chip to confirm the bright target.'],
+                steps: [
+                    ['挑選目標', 'Pick targets', '東部與西南關注海域的殘餘暗船，先查 Sentinel-1 有沒有涵蓋，每天 10 筆。', 'Residual dark detections in the east and southwest focus areas that Sentinel-1 actually covered; 10 a day.'],
+                    ['找影像', 'Find the scene', 'CDSE 查 IW GRD 產品，S3 範圍讀取 VV 影像，只抓目標附近幾 MB。', 'Find the IW GRD product on CDSE and range-read the VV image from S3, a few MB around the target.'],
+                    ['判讀亮目標', 'Find the bright target', '以海面背景中位數加 8 倍離散度為門檻，±800 m 內找亮目標，飽和亮點標為疑似陸地或結構。', 'Threshold at sea median + 8× spread within ±800 m; saturated spots are flagged as land or structures.'],
+                    ['給出判定', 'Give a verdict', '峰值 ≥ 10 倍海面背景為確認實體目標，較弱為弱目標，長度誤差約 ±20–30 m。', 'Peak ≥ 10× sea background is a confirmed target, weaker ones are weak targets; length is ±20–30 m.'],
+                ],
+                cap: ['Sentinel-1 GRD，VV 極化、dB 尺度。青色十字＝偵測座標，紅圈＝找到的亮目標。', 'Sentinel-1 GRD, VV, dB scale. Cyan cross = detection, red circle = bright target.'],
+            },
         };
-        const VERDICT_ORDER = { confirmed: 0, weak: 1, land: 2, none: 3, error: 4 };
-        const AREA_LABELS = { east: ['台灣東部海域', 'East of Taiwan'], southwest: ['台灣西南海域', 'Southwest of Taiwan'] };
-        const ZONE_LABELS = {
-            internal_waters: ['內水', 'Internal waters'], territorial_sea: ['領海', 'Territorial sea'],
-            contiguous_zone: ['鄰接區', 'Contiguous zone'], eez: ['EEZ', 'EEZ'], high_seas: ['公海', 'High seas'],
-        };
-        const pick = (pair, fallback) => pair ? (zh() ? pair[0] : pair[1]) : (fallback || '');
 
-        function passesFilter(k) {
-            if (chipFilter === 'all') return true;
-            if (chipFilter === 'hit') return k === 'confirmed' || k === 'weak';
-            return k === chipFilter;
+        function where(r) {
+            return [pick(AREAS[r.area]) || '', pick(ZONES[r.juris]) || r.juris || ''].filter(Boolean).join(' · ');
+        }
+        function caption(r) {
+            return `${r.date}${r.time ? ' ' + r.time + ' UTC' : ''} · ${r.lat.toFixed(2)}°N ${r.lon.toFixed(2)}°E` +
+                (where(r) ? ' · ' + where(r) : '');
         }
 
-        function chipCard(r) {
-            const k = verdictKey(r);
-            const v = VERDICTS[k];
-            const url = r.png ? CHIP_BASE + String(r.png).replace(/^chips\//, '') : '';
-            const pos = `${Number(r.lat).toFixed(2)}, ${Number(r.lon).toFixed(2)}`;
-            const img = url
-                ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="SAR chip ${esc(r.date)} ${esc(pos)}" loading="lazy" decoding="async"></a>`
-                : `<div class="no-img">${zh() ? '無切片影像' : 'No chip image'}</div>`;
-            const meta = [];
-            if (r.time) meta.push(`🛰️ ${esc(String(r.time).slice(0, 5))} UTC`);
-            meta.push(`📍 <span class="mono">${esc(pos)}</span>`);
-            const where = [pick(AREA_LABELS[r.zone], r.zone), pick(ZONE_LABELS[r.jurisdiction], r.jurisdiction)]
-                .filter(Boolean).map(esc).join(' · ');
-            const detail = [];
-            if (r.length_m) detail.push(`~${esc(r.length_m)} m`);
-            if (r.peak_ratio) detail.push(`${esc(r.peak_ratio)}×${r.n_pixels ? ` (${esc(r.n_pixels)} px)` : ''}`);
-            return `<figure class="chip-card">${img}<figcaption>` +
-                `<span class="verdict v-${k}">${v[0]} ${zh() ? v[1] : v[2]}</span>` +
-                (detail.length ? ` · <span class="mono">${detail.join(' · ')}</span>` : '') +
-                `<br>${meta.join(' · ')}` +
-                (where ? `<br>${where}` : '') +
-                (r.error ? `<br><span class="v-error">${esc(String(r.error).slice(0, 120))}</span>` : '') +
-                (r.note && zh() ? `<br><span class="note">📝 ${esc(r.note)}</span>` : '') +
-                `</figcaption></figure>`;
-        }
-
-        function renderStats(list) {
-            const counts = { confirmed: 0, weak: 0, land: 0, none: 0, error: 0 };
-            list.forEach(r => counts[verdictKey(r)]++);
-            const checked = list.length - counts.error;
-            document.getElementById('statChecked').textContent = checked.toLocaleString();
-            document.getElementById('statConfirmed').textContent = counts.confirmed.toLocaleString();
-            document.getElementById('statWeak').textContent = counts.weak.toLocaleString();
-            document.getElementById('statRate').textContent =
-                checked ? (counts.confirmed / checked * 100).toFixed(1) + '%' : '--%';
-        }
-
-        function renderReport() {
-            const root = document.getElementById('chipReport');
-            if (!chipRecords) return;
-            if (!chipRecords.length) {
-                root.innerHTML = `<div class="empty-state">${zh() ? '尚無取證結果' : 'No chip forensics yet'}</div>`;
-                return;
+        function renderHero() {
+            const recs = S.recs[S.sensor] || [];
+            const tx = TEXT[S.sensor];
+            document.getElementById('heroLede').textContent = T(tx.lede[0], tx.lede[1]);
+            const title = document.getElementById('heroTitle'), fig = document.getElementById('heroFig'), kp = document.getElementById('kpis');
+            if (!recs.length) {
+                title.textContent = S.recs[S.sensor] ? T('尚無取證結果', 'No chip forensics yet') : T('載入中...', 'Loading...');
+                fig.hidden = true; kp.innerHTML = ''; return;
             }
-            const byDate = {};
-            chipRecords.forEach(r => { (byDate[r.date] = byDate[r.date] || []).push(r); });
-            const dates = Object.keys(byDate).sort().reverse();
+            const latest = recs.map(r => r.date).sort().pop();
+            const day = recs.filter(r => r.date === latest && r.v !== 'error');
+            const conf = day.filter(r => r.v === 'confirmed');
+            title.textContent = T(`${latest} 成像的 ${day.length} 個無 AIS 偵測點，${conf.length} 個在影像上確認是船`,
+                `Of ${day.length} no-AIS detections imaged on ${latest}, ${conf.length} are confirmed ships`);
+            const checked = recs.filter(r => r.v !== 'error');
+            const allConf = checked.filter(r => r.v === 'confirmed').length;
+            const lens = conf.map(r => r.len).filter(v => v != null);
+            const k = [
+                ['hot', `${conf.length} / ${day.length}`, T('最新成像日確認', 'Confirmed, latest date')],
+                ['', `${checked.length ? (allConf / checked.length * 100).toFixed(0) : 0}%`, T(`累計確認率（${fmt(checked.length)} 筆）`, `Confirmation rate (${fmt(checked.length)} checked)`)],
+            ];
+            if (lens.length) {
+                const lo = Math.round(Math.min(...lens)), hi = Math.round(Math.max(...lens));
+                k.push(['', lo === hi ? `${lo} m` : `${lo}–${hi} m`, T('估計船長', 'Estimated length')]);
+            }
+            kp.innerHTML = k.map(([c, v, l]) => `<div class="${c}"><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+            const best = (conf.length ? conf : day).filter(r => r.img).sort((a, b) => (b.peak || 0) - (a.peak || 0))[0];
+            if (!best) { fig.hidden = true; return; }
+            fig.hidden = false;
+            const img = document.getElementById('heroImg');
+            img.src = best.img; img.alt = caption(best);
+            fig.dataset.k = best.img;
+            document.getElementById('heroCap').textContent = `${caption(best)}${best.len != null ? ' · ~' + best.len + ' m' : ''}。${T(tx.cap[0], tx.cap[1])}`;
+        }
 
-            root.innerHTML = dates.map((date, i) => {
-                const rows = byDate[date].slice().sort((a, b) =>
-                    (VERDICT_ORDER[verdictKey(a)] - VERDICT_ORDER[verdictKey(b)]) ||
-                    ((b.peak_ratio || 0) - (a.peak_ratio || 0)));
-                const counts = {};
-                rows.forEach(r => { const k = verdictKey(r); counts[k] = (counts[k] || 0) + 1; });
-                const countHtml = Object.keys(VERDICTS).filter(k => counts[k])
-                    .map(k => `<span class="v-${k}">${VERDICTS[k][0]} ${counts[k]}</span>`).join('');
-                const shown = rows.filter(r => passesFilter(verdictKey(r)));
-                const open = (date in openState) ? openState[date] : i < OPEN_LATEST_DATES;
-                return `<details class="date-group" data-date="${esc(date)}"${open ? ' open' : ''}>` +
-                    `<summary><span class="date-title">${esc(date)}</span>` +
-                    `<span class="date-counts"><span>${zh() ? `取證 ${rows.length} 筆` : `${rows.length} checked`}</span>${countHtml}</span></summary>` +
-                    (shown.length
-                        ? `<div class="chip-grid">${shown.map(chipCard).join('')}</div>`
-                        : `<div class="empty-group">${zh() ? '此日期沒有符合篩選的切片' : 'No chips match this filter on this date'}</div>`) +
+        function renderFunnels() {
+            const box = document.getElementById('funnels');
+            const rows = [['sar', T('雷達 Sentinel-1', 'Radar Sentinel-1')], ['optical', T('光學 Sentinel-2', 'Optical Sentinel-2')]]
+                .filter(([k]) => S.sum[k]);
+            if (!rows.length) { box.innerHTML = ''; return; }
+            box.innerHTML = rows.map(([k, name]) => {
+                const s = S.sum[k];
+                const steps = [
+                    [T('GFW 未配到 AIS', 'No AIS per GFW'), s.dark_total],
+                    [T('扣除固定設施', 'Minus fixed structures'), s.dark_total - s.infrastructure_filtered],
+                    [T('航港局 AIS 重比對後殘餘', 'Left after Port Bureau AIS'), s.residual_dark],
+                ];
+                const max = steps[0][1] || 1;
+                return `<div class="funnel"><h4>${esc(name)}</h4>` + steps.map(([l, v], i) =>
+                    `<div class="row${i === steps.length - 1 ? ' last' : ''}"><span>${esc(l)}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><span>${esc(fmt(v))}</span></div>`
+                ).join('') + `</div>`;
+            }).join('');
+            const s = S.sum.sar || S.sum.optical;
+            document.getElementById('funnelNote').textContent = s && s.updated_at
+                ? T(`比對時間 ${new Date(s.updated_at).toLocaleString()}。光學只在白天晴空時有效，每天涵蓋範圍隨雲量不同；雷達不受雲影響但過境較少。`,
+                    `Matched ${new Date(s.updated_at).toLocaleString()}. Optical works only in clear daylight, so coverage varies with cloud; radar ignores cloud but passes less often.`)
+                : '';
+        }
+
+        function renderSteps() {
+            document.getElementById('steps').innerHTML = TEXT[S.sensor].steps.map(s =>
+                `<div><b>${esc(T(s[0], s[1]))}</b><small>${esc(T(s[2], s[3]))}</small></div>`).join('');
+        }
+
+        const pass = v => S.filter === 'all' || (S.filter === 'hit' ? v === 'confirmed' || v === 'weak' : v === S.filter);
+
+        function card(r, i) {
+            const m = [];
+            if (r.len != null) m.push([T('估計船長', 'Length'), `${r.len} m`]);
+            if (r.peak != null) m.push([T('峰值比', 'Peak'), `${r.peak}×`]);
+            if (r.off != null) m.push([T('距偵測點', 'Offset'), `${r.off} m`]);
+            if (r.wake != null && r.wake !== r.len) m.push([T('含尾流', 'With wake'), `${r.wake} m`]);
+            if (r.cloud != null) m.push([T('中心雲量', 'Cloud'), `${r.cloud}%`]);
+            if (r.time) m.push([T('成像', 'Imaged'), `${r.time} UTC`]);
+            const img = r.img
+                ? `<img src="${esc(r.img)}" alt="${esc(caption(r))}" loading="lazy" decoding="async">`
+                : `<div class="ph">${esc(T('無切片影像', 'No chip image'))}</div>`;
+            return `<article class="card" tabindex="0" data-i="${i}">${img}<div class="meta">` +
+                `<div class="top"><span>${esc(where(r) || `${r.lat.toFixed(2)}, ${r.lon.toFixed(2)}`)}</span><span class="tag ${r.v}">${esc(pick(VERDICTS[r.v]))}</span></div>` +
+                (m.length ? `<dl>${m.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '') +
+                `<div class="err">${esc(r.lat.toFixed(2))}°N ${esc(r.lon.toFixed(2))}°E${r.err ? ' · ' + esc(String(r.err).slice(0, 120)) : ''}${r.note && zh() ? ' · ' + esc(r.note) : ''}</div>` +
+                `</div></article>`;
+        }
+
+        function renderGallery() {
+            const root = document.getElementById('chipReport');
+            document.getElementById('galleryTitle').textContent = T(
+                S.sensor === 'optical' ? '光學切片，依成像日期' : '雷達切片，依成像日期',
+                S.sensor === 'optical' ? 'Optical chips by acquisition date' : 'Radar chips by acquisition date');
+            const recs = S.recs[S.sensor];
+            if (!recs) { root.innerHTML = `<p class="empty">${esc(T('載入中...', 'Loading...'))}</p>`; return; }
+            if (!recs.length) { root.innerHTML = `<p class="empty">${esc(T('取證結果尚未產生或載入失敗', 'Chip results not available yet'))}</p>`; return; }
+            const by = {};
+            recs.forEach((r, i) => (by[r.date] = by[r.date] || []).push([r, i]));
+            const dates = Object.keys(by).sort().reverse();
+            root.innerHTML = dates.map((d, n) => {
+                const rows = by[d].sort((a, b) => (ORDER[a[0].v] - ORDER[b[0].v]) || ((b[0].peak || 0) - (a[0].peak || 0)));
+                const cnt = {};
+                rows.forEach(([r]) => cnt[r.v] = (cnt[r.v] || 0) + 1);
+                const shown = rows.filter(([r]) => pass(r.v));
+                const key = S.sensor + d;
+                const open = key in S.open ? S.open[key] : n < OPEN_LATEST_DATES;
+                return `<details class="day" data-k="${esc(key)}"${open ? ' open' : ''}><summary><span class="d">${esc(d)}</span><span class="c">` +
+                    `<span>${esc(T(`取證 ${rows.length} 筆`, `${rows.length} checked`))}</span>` +
+                    Object.keys(ORDER).filter(k => cnt[k]).map(k => `<span class="${k === 'confirmed' ? 'ok' : ''}">${esc(pick(VERDICTS[k]))} ${cnt[k]}</span>`).join('') +
+                    `</span></summary>` +
+                    (shown.length ? `<div class="grid${S.sensor === 'optical' ? ' wide' : ''}">${shown.map(([r, i]) => card(r, i)).join('')}</div>`
+                        : `<p class="empty">${esc(T('此日期沒有符合篩選的切片', 'No chips match this filter on this date'))}</p>`) +
                     `</details>`;
             }).join('');
-
-            root.querySelectorAll('details.date-group').forEach(el => {
-                el.addEventListener('toggle', () => { openState[el.dataset.date] = el.open; });
-            });
+            root.querySelectorAll('details.day').forEach(el => el.addEventListener('toggle', () => { S.open[el.dataset.k] = el.open; }));
         }
 
-        async function loadChips() {
-            try {
-                const res = await fetch(CHIP_BASE + 'results.json?' + Date.now());
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const list = await res.json();
-                chipRecords = Array.isArray(list) ? list : [];
-                renderStats(chipRecords);
-                renderReport();
-                document.getElementById('dataStatus').textContent = '✅';
-                const latestRun = chipRecords.map(r => String(r.ran_at || '')).sort().pop();
-                if (latestRun) {
-                    document.getElementById('updateInfo').textContent =
-                        (zh() ? '最近一次取證: ' : 'Last forensics run: ') + new Date(latestRun).toLocaleString();
-                }
-            } catch (e) {
-                console.error('Load failed:', e);
-                document.getElementById('dataStatus').textContent = zh()
-                    ? '⏳ 取證結果尚未產生' : '⏳ Chip forensics not available yet';
-                document.getElementById('chipReport').innerHTML =
-                    `<div class="empty-state">${zh() ? '取證結果載入失敗' : 'Failed to load chip forensics'}</div>`;
-            }
+        function renderAll() {
+            document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === S.sensor)));
+            document.getElementById('trapsBand').hidden = S.sensor !== 'optical';
+            renderHero(); renderFunnels(); renderSteps(); renderGallery();
         }
 
-        document.addEventListener('DOMContentLoaded', function () {
-            document.querySelectorAll('.chip-filter').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    chipFilter = btn.dataset.filter;
-                    document.querySelectorAll('.chip-filter').forEach(b => b.classList.toggle('active', b === btn));
-                    renderReport();
-                });
-            });
-            loadChips();
+        function setSensor(s, push) {
+            S.sensor = s;
+            if (push && location.hash !== '#' + s) history.replaceState(null, '', '#' + s);
+            renderAll();
+        }
+
+        const dlg = document.getElementById('zoom');
+        function zoom(r) {
+            if (!r || !r.img) return;
+            const img = document.getElementById('zimg');
+            img.src = r.img; img.alt = caption(r);
+            const cap = document.getElementById('zcap');
+            cap.textContent = caption(r) + '  ';
+            const a = document.createElement('a');
+            a.href = r.img; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T('開啟原圖', 'Open original');
+            cap.appendChild(a);
+            dlg.showModal();
+        }
+
+        async function getJson(url) {
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + Date.now());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const h = location.hash.slice(1);
+            S.sensor = h === 'sar' || h === 'optical' ? h : 'optical';
+            renderAll();
+            document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setSensor(b.dataset.s, true)));
+            document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+                S.filter = b.dataset.f;
+                document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+                renderGallery();
+            }));
+            const root = document.getElementById('chipReport');
+            const pickCard = e => { const c = e.target.closest('.card'); return c ? S.recs[S.sensor][+c.dataset.i] : null; };
+            root.addEventListener('click', e => zoom(pickCard(e)));
+            root.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const r = pickCard(e); if (r) { e.preventDefault(); zoom(r); } } });
+            const fig = document.getElementById('heroFig');
+            const heroRec = () => (S.recs[S.sensor] || []).find(r => r.img === fig.dataset.k);
+            fig.addEventListener('click', () => zoom(heroRec()));
+            fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(heroRec()); } });
+            document.getElementById('zclose').addEventListener('click', () => dlg.close());
+            dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+            window.addEventListener('hashchange', () => { const x = location.hash.slice(1); if (x === 'sar' || x === 'optical') setSensor(x, false); });
+            window.addEventListener('langchange', renderAll);
+
+            let latestRun = '';
+            const loaded = (k, list) => {
+                S.recs[k] = list;
+                list.forEach(r => { if (r.ran && r.ran > latestRun) latestRun = r.ran; });
+                if (latestRun) document.getElementById('updateInfo').textContent =
+                    T('最近一次取證: ', 'Last forensics run: ') + new Date(latestRun).toLocaleString();
+                const st = document.getElementById('dataStatus');
+                if (st) st.textContent = '✅';
+                renderAll();
+            };
+            getJson(CHIP_BASE + 'results.json').then(l => loaded('sar', (Array.isArray(l) ? l : []).map(normSar)))
+                .catch(e => { console.error('SAR chips:', e); loaded('sar', []); });
+            getJson(OPT_BASE + 'results.json').then(l => loaded('optical', (Array.isArray(l) ? l : []).map(normOpt)))
+                .catch(e => { console.error('Optical chips:', e); loaded('optical', []); });
+            [['sar', 'sar_ais_matches.json'], ['optical', 'optical_ais_matches.json']].forEach(([k, f]) =>
+                getJson(f).then(j => { S.sum[k] = Object.assign({ updated_at: j.updated_at }, j.summary || {}); renderFunnels(); })
+                    .catch(e => console.warn(f, e)));
         });
-        // 語言切換時重繪卡片文字
-        window.addEventListener('langchange', renderReport);
+    }
     </script>
     <script defer src="js/mobile-nav.js"></script>
 </body>
