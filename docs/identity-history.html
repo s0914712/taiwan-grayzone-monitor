@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>AIS 身分追蹤 | Identity Tracking - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
-    <meta name="description" content="追蹤台灣周邊海域船隻 AIS 身分變更（船名、呼號、IMO），識別頻繁變更身分的可疑船隻">
-    <meta name="keywords" content="AIS,身分變更,船名變更,呼號,IMO,台灣海峽,identity change,vessel tracking,maritime surveillance">
+    <title>AIS 身分偽冒：台灣周邊誰在用假身分 | AIS Identity Spoofing - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
+    <meta name="description" content="什麼是偽冒的 AIS、台灣周邊有多少船用不存在的 MMSI、一號多船與位置瞬移、為什麼要偽冒，以及這些船現在在哪裡。資料取自交通部航港局 AIS 與本站威脅評分。">
+    <meta name="keywords" content="AIS spoofing,AIS 偽冒,MMSI,假身分,一號多船,身分變更,影子船隊,台灣海峽,Taiwan Strait,OSINT">
     <meta name="author" content="Taiwan Gray Zone &amp; Submarine Cable Monitor">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://s0914712.github.io/taiwan-grayzone-monitor/identity-history.html">
@@ -16,8 +16,8 @@
 
     <!-- Open Graph -->
     <meta property="og:type" content="article">
-    <meta property="og:title" content="AIS 身分追蹤 | Identity Tracking">
-    <meta property="og:description" content="追蹤台灣周邊海域船隻 AIS 身分變更，識別頻繁變更身分的可疑船隻">
+    <meta property="og:title" content="AIS 身分偽冒：台灣周邊誰在用假身分 | AIS Identity Spoofing">
+    <meta property="og:description" content="台灣周邊的船有多少在用不存在的 MMSI、一號多船、位置瞬移，為什麼要偽冒，以及這些船現在在哪裡">
     <meta property="og:url" content="https://s0914712.github.io/taiwan-grayzone-monitor/identity-history.html">
     <meta property="og:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
     <meta property="og:image:width" content="1200">
@@ -30,8 +30,8 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
-    <meta name="twitter:title" content="AIS 身分追蹤 | Identity Tracking">
-    <meta name="twitter:description" content="追蹤台灣周邊海域船隻 AIS 身分變更，識別頻繁變更身分的可疑船隻">
+    <meta name="twitter:title" content="AIS 身分偽冒：台灣周邊誰在用假身分 | AIS Identity Spoofing">
+    <meta name="twitter:description" content="台灣周邊的船有多少在用不存在的 MMSI、一號多船、位置瞬移，為什麼要偽冒，以及這些船現在在哪裡">
 
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -44,7 +44,6 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preload" as="style"
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"
         onload="this.onload=null;this.rel='stylesheet'">
@@ -65,10 +64,11 @@
         "@graph": [
             {
                 "@type": "WebPage",
-                "name": "AIS 身分追蹤 | Identity Tracking",
+                "name": "AIS 身分偽冒：台灣周邊誰在用假身分 | AIS Identity Spoofing",
                 "url": "https://s0914712.github.io/taiwan-grayzone-monitor/identity-history.html",
-                "description": "追蹤台灣周邊海域船隻 AIS 身分變更（船名、呼號、IMO），識別頻繁變更身分的可疑船隻",
+                "description": "什麼是偽冒的 AIS、台灣周邊有多少船用不存在的 MMSI、一號多船與位置瞬移、為什麼要偽冒，以及這些船現在在哪裡。",
                 "inLanguage": "zh-TW",
+                "dateModified": "2026-12-13",
                 "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" }
             },
             {
@@ -79,45 +79,16 @@
                 ]
             },
             {
-                "@type": "NewsArticle",
-                "headline": "AIS 身分追蹤 | AIS Identity Tracking — Taiwan Gray Zone Monitor",
-                "description": "追蹤台灣周邊海域船隻 AIS 身分變更（船名、呼號、IMO），識別頻繁變更身分的可疑船隻。Tracking AIS identity changes (vessel name, call sign, IMO number) to detect suspicious identity manipulation around Taiwan.",
-                "url": "https://s0914712.github.io/taiwan-grayzone-monitor/identity-history.html",
-                "inLanguage": "zh-TW",
-                "publisher": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
-                "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" },
-                "datePublished": "2025-06-07",
-                "dateModified": "2026-12-13",
-                "author": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
-                "image": {
-                    "@type": "ImageObject",
-                    "url": "https://s0914712.github.io/taiwan-grayzone-monitor/cn_gov_vessel_tracks.png"
-                },
-                "about": [
-                    { "@type": "Thing", "name": "AIS Identity Manipulation" },
-                    { "@type": "Thing", "name": "Vessel Name Change Detection" },
-                    { "@type": "Thing", "name": "Gray Zone Maritime Deception" },
-                    { "@type": "Thing", "name": "OSINT Vessel Tracking" }
-                ]
-            },
-            {
                 "@type": "Dataset",
                 "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/identity-history.html#dataset",
-                "name": "Taiwan AIS Identity-Change Events Dataset",
-                "alternateName": "台灣 AIS 身分變更事件資料集",
-                "description": "AIS identity-change events around Taiwan — vessels that changed name, MMSI, or vessel type within a rolling window, a common concealment tactic.",
+                "name": "Taiwan AIS Identity Spoofing and Identity-Change Events",
+                "alternateName": "台灣 AIS 身分偽冒與身分變更資料集",
+                "description": "AIS identity anomalies around Taiwan: transmitters broadcasting impossible MMSIs (unassigned country code or wrong length), one MMSI shared by several hulls, name / call sign / IMO changes, and position spoofing (impossible speed, box and starburst tracks), with fishing-net beacons separated out.",
                 "url": "https://s0914712.github.io/taiwan-grayzone-monitor/identity-history.html",
                 "inLanguage": ["zh-TW", "en"],
                 "isAccessibleForFree": true,
-                "keywords": [
-                    "AIS identity change",
-                    "MMSI",
-                    "vessel name change",
-                    "Taiwan Strait",
-                    "OSINT",
-                    "身分變更"
-                ],
-                "spatialCoverage": { "@type": "Place", "geo": { "@type": "GeoShape", "box": "20 112 28 128" } },
+                "keywords": ["AIS spoofing", "MMSI", "identity change", "shadow fleet", "Taiwan Strait", "OSINT", "身分偽冒", "身分變更"],
+                "spatialCoverage": { "@type": "Place", "geo": { "@type": "GeoShape", "box": "19 116 30 130" } },
                 "license": "https://github.com/s0914712/taiwan-grayzone-monitor/blob/main/LICENSE",
                 "creator": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
                 "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" },
@@ -133,69 +104,101 @@
 
     <style>
         body { overflow-y: auto; }
-        #map { height: 350px; border-radius: 0 0 6px 6px; }
-        .freq-table, .timeline-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 9px;
-            font-family: 'JetBrains Mono', monospace;
-        }
-        .freq-table th, .timeline-table th {
-            text-align: left;
-            padding: 6px 8px;
-            color: var(--text-secondary);
-            border-bottom: 1px solid rgba(0,245,255,0.1);
-            font-weight: 500;
-            font-size: 8px;
-        }
-        .freq-table td, .timeline-table td {
-            padding: 5px 8px;
-            border-bottom: 1px solid rgba(0,245,255,0.03);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 120px;
-        }
-        .freq-table tr:hover, .timeline-table tr:hover {
-            background: rgba(0,245,255,0.03);
-        }
-        .freq-table tr { cursor: pointer; }
-        .change-arrow { color: var(--accent-cyan); margin: 0 2px; }
-        .field-badge {
-            font-size: 7px;
-            padding: 1px 4px;
-            border-radius: 3px;
-            font-weight: 600;
-        }
-        .field-name { background: rgba(0,245,255,0.15); color: var(--accent-cyan); }
-        .field-call_sign { background: rgba(255,107,53,0.15); color: var(--accent-orange); }
-        .field-imo { background: rgba(155,89,182,0.15); color: #9b59b6; }
-        .timeline-scroll {
-            max-height: 500px;
-            overflow-y: auto;
-        }
-        .empty-msg {
-            text-align: center;
-            color: var(--text-secondary);
-            padding: 24px;
-            font-size: 12px;
-        }
+        /* 版面與色彩比照 sar-ais-match.html 的 .fx（同一組淡藍取證報告色） */
+        .fx { --sea: #eef5fb; --deep: #e2eef8; --card: #ffffff; --line: #cfe0ec; --ink: #10283a; --mute: #4d6a7d; --pink: #c8306f; --teal: #0a7f8c; --weak: #a87400;
+              background: var(--sea); color: var(--ink); font: 16px/1.7 "Noto Sans TC", system-ui, sans-serif; }
+        .fx * { box-sizing: border-box; min-width: 0; }
+        .fx h2, .fx h3, .fx h4 { font-family: "Noto Serif TC", serif; line-height: 1.15; margin: 0; color: var(--ink); }
+        .fx h3 { font-size: clamp(24px, 3vw, 34px); font-weight: 900; margin-bottom: 14px; }
+        .fx h4 { font-size: 20px; font-weight: 700; margin: 30px 0 12px; }
+        .fx p { margin: 0 0 14px; max-width: 68ch; }
+        .fx .band { padding: clamp(28px, 4.5vw, 64px) max(5vw, 16px); }
+        .fx .wrap { max-width: 1180px; margin: 0 auto; }
+        .fx .alt { background: var(--deep); }
+        .fx button { font: inherit; }
+        .fx button:focus-visible, .fx .case:focus-visible, .fx summary:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+        .fx .sec-kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); font-weight: 700; margin-bottom: 8px; }
+
+        /* 新聞式開頭：斗大標題 → 導言 → 數字 */
+        .hero { background: linear-gradient(180deg, var(--deep), var(--sea)); border-bottom: 1px solid var(--line); }
+        .hero .wrap { max-width: 980px; }
+        .hero .kicker { font-size: 14px; letter-spacing: .14em; color: var(--pink); font-weight: 700; margin-bottom: 14px; }
+        .hero h2 { font-size: clamp(34px, 6vw, 68px); font-weight: 900; line-height: 1.1; letter-spacing: -.01em; }
+        .hero .dek { font-size: clamp(18px, 2vw, 22px); color: var(--ink); margin: 22px 0 10px !important; max-width: 60ch; line-height: 1.6; }
+        .hero .byline { font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 18px !important; max-width: none; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 28px; margin-top: 26px; }
+        .kpis div { font-size: 14px; color: var(--mute); line-height: 1.45; }
+        .kpis b { display: block; font: 900 clamp(30px, 3.6vw, 44px)/1.05 "Noto Serif TC", serif; color: var(--ink); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+        .kpis .hot b { color: var(--pink); }
+
+        /* 什麼是偽冒：四種手法 */
+        .types { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 22px; }
+        .types div { background: var(--card); border-radius: 8px; padding: 18px 20px; border-top: 3px solid var(--teal); }
+        .types b { display: block; font: 700 19px/1.3 "Noto Serif TC", serif; margin-bottom: 6px; }
+        .types small { color: var(--mute); font-size: 15px; line-height: 1.6; display: block; }
+        .types em { font-style: normal; font-family: "JetBrains Mono", monospace; font-size: 13.5px; background: var(--sea); padding: 0 4px; border-radius: 3px; color: var(--ink); }
+
+        /* 有多少：長條 */
+        .funnels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 22px 44px; margin-top: 12px; }
+        .funnel h4 { margin: 0 0 12px; font-size: 17px; }
+        .funnel .row { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 5.5em; gap: 10px; align-items: center; font-size: 14.5px; margin-bottom: 9px; }
+        .bar { height: 22px; border-radius: 4px; background: var(--line); }
+        .bar i { display: block; height: 100%; border-radius: 4px; background: var(--teal); }
+        .row.last .bar i { background: var(--pink); }
+        .row.muted .bar i { background: #9fb8c9; }
+        .row span:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+        .note { font-size: 13.5px; color: var(--mute); margin-top: 10px; }
+        .behave { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 26px; }
+        .behave div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: 14px; color: var(--mute); line-height: 1.45; }
+        .behave b { display: block; font: 900 30px/1.1 "Noto Serif TC", serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+        /* 為什麼：動機卡 */
+        .whys { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; margin-top: 18px; }
+        .why { background: var(--card); border-radius: 10px; border: 1px solid var(--line); padding: 18px 20px; }
+        .why b { display: block; font: 700 20px/1.3 "Noto Serif TC", serif; color: var(--pink); margin-bottom: 8px; }
+        .why p { font-size: 15.5px; color: var(--mute); margin: 0; }
+        .why p strong { color: var(--ink); }
+
+        /* 現況：地圖 + 案例 + 紀錄 */
+        #map { height: clamp(380px, 62vh, 620px); border-radius: 10px; border: 1px solid var(--line); }
+        .layer-toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+        .layer-toggles button { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+        .layer-toggles button[aria-pressed=false] { opacity: .45; }
+        .layer-toggles i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+        .layer-toggles small { color: var(--mute); font-variant-numeric: tabular-nums; }
+        .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+        .case { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; cursor: pointer; text-align: left; color: var(--ink); width: 100%; display: grid; gap: 6px; align-content: start; }
+        .case:hover { border-color: var(--teal); }
+        .case .tag { justify-self: start; }
+        .case h5 { font: 700 20px/1.3 "Noto Serif TC", serif; margin: 2px 0 0; }
+        .case p { font-size: 14.5px; color: var(--mute); margin: 0; overflow-wrap: anywhere; }
+        .case .meta { font-size: 13px; color: var(--mute); font-family: "JetBrains Mono", monospace; overflow-wrap: anywhere; }
+        .tag { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; background: var(--line); color: var(--ink); white-space: nowrap; }
+        .tag.pink { background: var(--pink); color: #fff; }
+        .tag.teal { background: var(--teal); color: #fff; }
+        .tag.weak { background: #f4d98a; color: #4a3300; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+        .filters button { font-size: 15px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+        .filters button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
+        .tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+        .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .tbl th { text-align: left; font-weight: 700; color: var(--mute); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+        .tbl td { padding: 9px 12px; border-bottom: 1px solid var(--sea); vertical-align: top; }
+        .tbl td.mono { font-family: "JetBrains Mono", monospace; font-size: 13px; white-space: nowrap; }
+        .tbl .chg { font-family: "JetBrains Mono", monospace; font-size: 13px; overflow-wrap: anywhere; }
+        .tbl .chg s { color: var(--mute); }
+        .tbl tr:last-child td { border-bottom: 0; }
+        .empty { color: var(--mute); font-size: 14px; padding: 14px; }
+
+        .caveat { border-left: 3px solid var(--weak); padding: 10px 16px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 15px; color: var(--mute); max-width: none !important; }
+        .fx .ai-summary { max-width: none; margin: 24px 0 0; }
+        .credit { font-size: 13.5px; color: var(--mute); }
+        .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
+
         @media (max-width: 900px) {
-            .freq-table { font-size: 12px; }
-            .timeline-table { font-size: 12px; }
-            .freq-table td, .timeline-table td { padding: 10px 8px; }
-            .stats-row { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px 10px; }
-            .stat-card { padding: 10px 8px; }
-            .stat-card .value { font-size: 22px; }
-            .stat-card .label { font-size: 11px; }
-            #map { height: calc(100vh - 48px - 56px - 20px); max-height: 350px; min-height: 200px; }
-            .main-content { padding-bottom: 72px; }
-        }
-        @media (max-width: 600px) {
-            .stats-row { gap: 6px; padding: 6px 8px; }
-            .stat-card { padding: 8px 6px; }
-            .stat-card .value { font-size: 20px; }
-            .stat-card .label { font-size: 10px; }
+            .funnel .row { grid-template-columns: minmax(0, 1fr) 5em; }
+            .funnel .row .bar { grid-column: 1 / -1; order: 3; }
+            .fx { padding-bottom: 80px; }
         }
     </style>
     <!-- 淡藍色系取證報告風格（須在頁內 <style> 之後，才能覆蓋頁面自訂的深色） -->
@@ -230,95 +233,112 @@
         </div>
     </header>
 
-    <div class="stats-row">
-        <div class="stat-card">
-            <div class="value" id="statTotal">--</div>
-            <div class="label" data-i18n="id.total_events">總事件數</div>
-        </div>
-        <div class="stat-card">
-            <div class="value" id="statVessels">--</div>
-            <div class="label" data-i18n="id.unique_vessels">涉及船隻</div>
-        </div>
-        <div class="stat-card">
-            <div class="value alert" id="stat7d">--</div>
-            <div class="label" data-i18n="id.events_7d">7 天事件</div>
-        </div>
-        <div class="stat-card">
-            <div class="value alert" id="stat24h">--</div>
-            <div class="label" data-i18n="id.events_24h">24h 事件</div>
-        </div>
-    </div>
-
-    <div class="main-content">
-        <div class="panel map-panel">
-            <div class="panel-title" data-i18n="id.map_title">📍 身分變更發生位置</div>
-            <div id="map"></div>
-        </div>
-
-        <div class="panel">
-            <div class="panel-title" data-i18n="id.freq_title">🏴 頻繁變更船隻排行</div>
-            <div class="panel-body">
-                <table class="freq-table">
-                    <thead>
-                        <tr>
-                            <th data-i18n="id.th_mmsi">MMSI</th>
-                            <th data-i18n="id.th_name">目前船名</th>
-                            <th data-i18n="id.th_changes">變更次數</th>
-                            <th data-i18n="id.th_last_change">最近變更</th>
-                        </tr>
-                    </thead>
-                    <tbody id="freqTableBody">
-                        <tr><td colspan="4" class="empty-msg" data-i18n="common.loading">載入中...</td></tr>
-                    </tbody>
-                </table>
+    <main class="fx">
+        <!-- 1. 斗大標題：數字由資料組成（renderHero） -->
+        <section class="band hero">
+            <div class="wrap">
+                <div class="kicker" id="heroKicker"><span class="lang-zh-only">AIS 身分偽冒</span><span class="lang-en-only">AIS IDENTITY SPOOFING</span></div>
+                <h2 id="heroTitle" data-i18n="common.loading">載入中...</h2>
+                <p class="dek" id="heroDek"></p>
+                <div class="kpis" id="kpis"></div>
+                <p class="byline" id="byline"></p>
             </div>
-        </div>
+        </section>
 
-        <div class="panel">
-            <div class="panel-title" data-i18n="id.timeline_title">📋 變更事件時間軸</div>
-            <div class="panel-body">
-                <div class="timeline-scroll">
-                    <table class="timeline-table">
-                        <thead>
-                            <tr>
-                                <th data-i18n="id.th_time">時間</th>
-                                <th data-i18n="id.th_mmsi">MMSI</th>
-                                <th data-i18n="id.th_field">欄位</th>
-                                <th data-i18n="id.th_old">變更前</th>
-                                <th data-i18n="id.th_new">變更後</th>
-                                <th data-i18n="id.th_location">位置</th>
-                            </tr>
-                        </thead>
-                        <tbody id="timelineBody">
-                            <tr><td colspan="6" class="empty-msg" data-i18n="common.loading">載入中...</td></tr>
-                        </tbody>
-                    </table>
+        <!-- 2. 什麼是偽冒的 AIS -->
+        <section class="band">
+            <div class="wrap">
+                <div class="sec-kicker"><span class="lang-zh-only">什麼是偽冒的 AIS</span><span class="lang-en-only">What AIS spoofing is</span></div>
+                <h3><span class="lang-zh-only">AIS 是船自己報的名字和位置，沒有人即時檢查</span><span class="lang-en-only">AIS is a ship's own claim about who and where it is, and nobody checks it in real time</span></h3>
+                <p><span class="lang-zh-only">AIS（船舶自動識別系統）每隔幾秒到幾分鐘，用 VHF 無線電廣播船的身分與位置：9 位數的 MMSI（前三碼代表船籍國）、船名、呼號、IMO 編號（船體終身不變的 7 位數），加上 GPS 座標、航速與航向。</span><span class="lang-en-only">AIS (the Automatic Identification System) broadcasts a ship's identity and position over VHF radio every few seconds to minutes: a 9-digit MMSI whose first three digits name the flag state, the ship's name, call sign and IMO number (a 7-digit number that stays with the hull for life), plus GPS position, speed and course.</span></p>
+                <p><span class="lang-zh-only">這些資料全部由船上的設備自己填、自己送，沒有加密，也沒有任何機關即時查核。只要改一下設定，一艘船就能「變成」另一艘船，或「出現」在另一個地方。偽冒大致有四種：</span><span class="lang-en-only">All of it is entered and sent by the ship's own equipment, unencrypted, and no authority verifies it as it goes out. Change a setting and a ship can become another ship, or appear somewhere else. Spoofing comes in roughly four forms:</span></p>
+                <div class="types">
+                    <div><b><span class="lang-zh-only">假身分</span><span class="lang-en-only">A fake identity</span></b>
+                        <small><span class="lang-zh-only">MMSI 的國籍碼不屬於任何國家、位數不對，或直接用 <em>123456789</em>、<em>413000000</em> 這種預設值。</span><span class="lang-en-only">An MMSI whose country code belongs to no country, with the wrong number of digits, or a default such as <em>123456789</em> or <em>413000000</em>.</span></small></div>
+                    <div><b><span class="lang-zh-only">借身分</span><span class="lang-en-only">A borrowed identity</span></b>
+                        <small><span class="lang-zh-only">好幾艘船共用同一個 MMSI，訊號在不同船號之間跳動；或用無效的 MMSI 冒用另一艘船的船名。</span><span class="lang-en-only">Several hulls share one MMSI, so the signal jumps between hull numbers; or an invalid MMSI broadcasts another ship's name.</span></small></div>
+                    <div><b><span class="lang-zh-only">換身分</span><span class="lang-en-only">A changed identity</span></b>
+                        <small><span class="lang-zh-only">短時間內改船名、呼號或 IMO。受制裁的船改用新名字，廣播的名字和制裁名單登記的不同。</span><span class="lang-en-only">The name, call sign or IMO changes within a short time. A sanctioned ship takes a new name that no longer matches the sanctions list.</span></small></div>
+                    <div><b><span class="lang-zh-only">假位置</span><span class="lang-en-only">A fake position</span></b>
+                        <small><span class="lang-zh-only">兩次回報之間要以飛機的速度才到得了（瞬間移動），或畫出真實航行不會有的方形、星芒狀軌跡。</span><span class="lang-en-only">Two reports that could only be connected at aircraft speed (a teleport), or square and starburst tracks that real navigation never draws.</span></small></div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <!-- 本頁重點 — GEO abstract for answer engines. Deliberately at the bottom and
-         muted (data-placement="footnote"): the interactive map / data is the page's subject. -->
-    <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
-        <h2 class="lang-zh-only">本頁重點</h2>
-        <h2 class="lang-en-only">What this page shows</h2>
-        <p class="lang-zh-only">
-            本頁追蹤 AIS 身分變更事件——船舶在一段時間內改變船名、MMSI 或船舶類型。
-            頻繁變更身分是常見的隱匿手法之一，但也可能源於資料錯誤或正常的所有權／註冊變動。
-        </p>
-        <p class="lang-en-only">
-            This page tracks AIS identity-change events — vessels that change their name, MMSI, or
-            vessel type within a rolling window. Frequent identity changes are a common concealment
-            tactic, but can also stem from data errors or legitimate ownership / registration changes.
-        </p>
-        <ul>
-            <li class="lang-zh-only">以 7 天滾動視窗比對 AIS 廣播的身分欄位。</li>
-            <li class="lang-en-only">Compares AIS-broadcast identity fields over a 7-day rolling window.</li>
-            <li class="lang-zh-only">身分變更偵測每 2 小時更新；變更不等同違規。</li>
-            <li class="lang-en-only">Identity-change detection updates every 2 hours; a change is not itself a violation.</li>
-        </ul>
-    </section>
+        <!-- 3. 多少人偽冒 -->
+        <section class="band alt">
+            <div class="wrap">
+                <div class="sec-kicker"><span class="lang-zh-only">有多少船在偽冒</span><span class="lang-en-only">How many are spoofing</span></div>
+                <h3 id="countTitle"><span class="lang-zh-only">先把漁網信標拿掉，問題才看得清楚</span><span class="lang-en-only">Take out the fishing-net beacons first, and the problem comes into focus</span></h3>
+                <p><span class="lang-zh-only">台灣周邊的 AIS 訊號裡，有大量是掛在漁網上的 AIS 信標：船名寫著電池電壓（<code>12V6</code>）或電量（<code>88%</code>），每隔一段時間就「改名」一次。它們不是船，卻佔了快照的近一半、佔了身分變更紀錄的絕大多數。下面兩組長條先把它們扣掉，再看剩下的船。</span><span class="lang-en-only">A large share of AIS signals around Taiwan come from beacons tied to fishing nets. Their "names" carry a battery voltage (<code>12V6</code>) or charge level (<code>88%</code>) and change every so often. They are not ships, yet they make up close to half the snapshot and most of the identity-change log. The bars below take them out before looking at the ships that remain.</span></p>
+                <div class="funnels" id="funnels"></div>
+                <div class="behave" id="behave"></div>
+                <p class="note" id="countNote"></p>
+            </div>
+        </section>
+
+        <!-- 4. 為什麼偽冒 -->
+        <section class="band">
+            <div class="wrap">
+                <div class="sec-kicker"><span class="lang-zh-only">為什麼要偽冒</span><span class="lang-en-only">Why they do it</span></div>
+                <h3><span class="lang-zh-only">躲制裁、躲查緝，也有的只是沒人管</span><span class="lang-en-only">To dodge sanctions, to dodge enforcement, and sometimes because nobody checks</span></h3>
+                <div class="whys" id="whys"></div>
+            </div>
+        </section>
+
+        <!-- 5. 台灣附近的現況 -->
+        <section class="band alt" id="now">
+            <div class="wrap">
+                <div class="sec-kicker"><span class="lang-zh-only">台灣附近的現況</span><span class="lang-en-only">The picture around Taiwan</span></div>
+                <h3><span class="lang-zh-only">這些船現在在哪裡</span><span class="lang-en-only">Where these ships are now</span></h3>
+                <p id="mapLede"></p>
+                <div class="layer-toggles" id="legend" role="group" aria-label="圖層 Layers"></div>
+                <div id="map" role="region" aria-label="身分異常船隻地圖 Map of identity anomalies"></div>
+
+                <h4><span class="lang-zh-only">值得細看的幾艘</span><span class="lang-en-only">A few worth a closer look</span></h4>
+                <div class="cases" id="cases"><p class="empty" data-i18n="common.loading">載入中...</p></div>
+
+                <h4 id="logTitle"></h4>
+                <div class="filters" role="group" aria-label="變更類型 Change type" id="logFilters"></div>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr>
+                        <th><span class="lang-zh-only">時間 (UTC)</span><span class="lang-en-only">Time (UTC)</span></th>
+                        <th>MMSI</th>
+                        <th><span class="lang-zh-only">船籍</span><span class="lang-en-only">Flag</span></th>
+                        <th><span class="lang-zh-only">判讀</span><span class="lang-en-only">Reading</span></th>
+                        <th><span class="lang-zh-only">變更前 → 變更後</span><span class="lang-en-only">Before → after</span></th>
+                    </tr></thead>
+                    <tbody id="logBody"><tr><td colspan="5" class="empty" data-i18n="common.loading">載入中...</td></tr></tbody>
+                </table></div>
+                <p class="note" id="logNote"></p>
+            </div>
+        </section>
+
+        <section class="band">
+            <div class="wrap">
+                <p class="caveat"><span class="lang-zh-only">判讀限制：單一異常不等於偽冒。MMSI 無效的發射器裡，少數是岸台（MMSI 開頭的 0 被截掉）或安裝時忘了改設定；「瞬間移動」也可能是 GPS 跳點或兩艘船共用 MMSI；改名可能只是換了船東。本頁把這些訊號當成線索，要和航跡、行為、制裁名單一起看。所有結果是研判線索，不是法律認定。</span><span class="lang-en-only">Limits: one anomaly is not proof of spoofing. A few transmitters with invalid MMSIs are coast stations whose leading zero was dropped, or equipment nobody configured; a "teleport" can be a GPS glitch or two ships sharing an MMSI; a name change can be a legitimate sale. This page treats these signals as leads to be read with the track, the behaviour and the sanctions lists. All results are leads, not legal findings.</span></p>
+                <p class="credit"><span class="lang-zh-only">資料：交通部航港局 AIS（快照與身分變更紀錄）、本站威脅評分引擎（14 天活躍船）、國際電信聯盟 MID 國籍碼表。</span><span class="lang-en-only">Data: Maritime and Port Bureau, MOTC (AIS snapshot and identity-change log); this site's threat-scoring engine (vessels active in the last 14 days); ITU Maritime Identification Digits.</span></p>
+                <!-- 本頁重點 — GEO abstract for answer engines, muted footnote (data-placement="footnote"). -->
+                <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
+                    <h2 class="lang-zh-only">本頁重點</h2>
+                    <h2 class="lang-en-only">What this page shows</h2>
+                    <p class="lang-zh-only">
+                        AIS 是船舶自己廣播的身分與位置，沒有加密也沒有即時查核，因此可以被偽冒：亂填不存在的 MMSI、多艘船共用同一個 MMSI、
+                        短時間內改船名呼號 IMO、或竄改位置造成瞬間移動。本頁用交通部航港局 AIS 快照與本站威脅評分，
+                        先排除掛在漁網上的 AIS 信標，再統計台灣周邊有多少船使用不可能存在的 MMSI、出現船號跳動或位置異常，
+                        說明偽冒的常見動機（規避制裁、非法捕撈、灰色地帶行動、設備未設定），並在地圖上標出這些船的位置。異常是研判線索，不是法律認定。
+                    </p>
+                    <p class="lang-en-only">
+                        AIS is a ship's own unencrypted, unverified broadcast of identity and position, so it can be spoofed: an MMSI that cannot exist,
+                        one MMSI shared by several hulls, rapid name / call sign / IMO changes, or a falsified position that teleports. Using the Maritime
+                        and Port Bureau AIS snapshot and this site's threat scoring, this page first removes fishing-net AIS beacons, then counts how many
+                        ships around Taiwan broadcast impossible MMSIs, jump between hull numbers or show position anomalies, explains the usual motives
+                        (sanctions evasion, illegal fishing, gray-zone operations, unconfigured equipment) and maps where those ships are. Anomalies are leads, not legal findings.
+                    </p>
+                </section>
+            </div>
+        </section>
+    </main>
 
     <div class="update-info" id="updateInfo" data-i18n="common.update_time">資料更新時間: --</div>
 
@@ -326,222 +346,410 @@
         <p>Contact: <a href="mailto:s0914712@gmail.com">s0914712@gmail.com</a></p>
     </footer>
 
-    <!-- JavaScript -->
     <script defer src="js/i18n.js"></script>
     <script defer src="js/map-data.js"></script>
-    <script defer src="js/map-baseline.js"></script>
-    <script defer src="js/map-vessels.js"></script>
-    <script defer src="js/vessel-routes-source.js"></script>
-    <script defer src="js/map-routes.js"></script>
-    <script defer src="js/map-cables.js"></script>
-    <script defer src="js/map.js"></script>
-    <script defer src="js/charts.js"></script>
     <script>
-        let map;
+    {
+        const zh = () => (typeof i18n !== 'undefined' ? i18n.getLang() : 'zh') !== 'en';
+        const T = (a, b) => zh() ? a : b;
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const fmt = v => Number(v || 0).toLocaleString();
+        const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+        const utc = iso => { const d = new Date(iso); return isNaN(d) ? '--' :
+            `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 
-        function initMap() {
-            map = L.map('map', {
-                center: [24.0, 121.0],
-                zoom: 6,
-                zoomControl: true,
-                attributionControl: true
-            });
-
-            // CARTO 免費底圖已改為需 API key（無 key 會打上浮水印），改用免金鑰的 Esri 暗色底圖
-            // （World_Dark_Gray 原生只到 z16，maxNativeZoom 讓更深的縮放放大 z16 圖磚而非變空白）
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-                maxNativeZoom: 16, maxZoom: 18, opacity: 0.9,
-                attribution: 'Tiles &copy; Esri'
-            }).addTo(map);
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-                maxNativeZoom: 16, maxZoom: 18, opacity: 0.9
-            }).addTo(map);
+        // ── 身分判讀（純函式）────────────────────────────────────────────
+        // 漁網信標：與 src/analyze_suspicious.py EXCLUSION_RULES 的 mmsi_9xx / mmsi_898 / name_percent /
+        // name_buoy / name_voltage_suffix 同義，另放寬電壓尾碼到 "12V6" 這種 V 後接編號的寫法與 NET FISHING 字樣
+        // （只用於本頁展示分類，不影響評分）。
+        function isBeacon(mmsi, name) {
+            const m = String(mmsi || ''), n = String(name || '').trim().toUpperCase();
+            return m.startsWith('9') || m.startsWith('898') || n.includes('%') || n.includes('BUOY') ||
+                /\d+\.?\d*V\d*$/.test(n) || /NET\s*FISH/.test(n);
         }
-
-        function timeAgo(isoStr) {
-            try {
-                const diff = Date.now() - new Date(isoStr).getTime();
-                const hours = Math.floor(diff / 3600000);
-                if (hours < 1) return i18n.t('idx.identity_just_now');
-                if (hours < 24) return i18n.t('idx.identity_ago_h').replace('{0}', hours);
-                const days = Math.floor(hours / 24);
-                return i18n.t('idx.identity_ago_d').replace('{0}', days);
-            } catch (_) { return '--'; }
+        // MMSI 不可能存在：不是 9 位數，或前三碼不在 ITU MID 表（MapData 的表與 data/mid_flags.json 由測試同步）
+        function invalidMmsi(mmsi) {
+            const m = String(mmsi || '');
+            if (!/^\d{9}$/.test(m)) return 'malformed';
+            if (window.MapData && MapData.getMidFlag(m) == null) return 'unassigned';
+            return null;
         }
-
-        function fieldBadge(field) {
-            const labels = { name: i18n.t('idx.identity_name'), call_sign: i18n.t('idx.identity_callsign'), imo: i18n.t('idx.identity_imo') };
-            return `<span class="field-badge field-${field}">${labels[field] || field}</span>`;
+        const isPlaceholderMmsi = m => /^(\d)\1{8}$/.test(m) || /^\d{3}0{6}$/.test(m) || m === '123456789' || /^\d{3}123456$/.test(m);
+        const normName = s => String(s || '').toUpperCase().replace(/\bNO\b\.?/g, '').replace(/[^A-Z0-9]/g, '');
+        const digitsOf = s => (String(s || '').match(/\d{4,}/g) || []).join('|');
+        const PLACEHOLDER_VAL = /^(0+|1234567|12345678|123456789|9876543|SSD)$/;
+        function imoValid(v) {
+            const s = String(v || '');
+            if (!/^\d{7}$/.test(s)) return false;
+            let sum = 0;
+            for (let i = 0; i < 6; i++) sum += Number(s[i]) * (7 - i);
+            return sum % 10 === Number(s[6]);
         }
-
-        function plotEventsOnMap(events) {
-            events.forEach(ev => {
-                if (ev.lat == null || ev.lon == null) return;
-
-                let color = '#00f5ff';  // default cyan
-                if (ev.multi_field) color = '#ff6b35';  // orange for multi-field
-
-                const changes = (ev.changes || []).map(c =>
-                    `${fieldBadge(c.field)} ${c.old} → ${c.new}`
-                ).join('<br>');
-
-                L.circleMarker([ev.lat, ev.lon], {
-                    radius: 5,
-                    fillColor: color,
-                    color: color,
-                    weight: 1,
-                    opacity: 0.8,
-                    fillOpacity: 0.6
-                }).addTo(map).bindPopup(
-                    `<b style="color:${color}">MMSI ${ev.mmsi}</b><br>` +
-                    `<span style="font-size:10px;color:#888">${new Date(ev.timestamp).toLocaleString()}</span><br>` +
-                    changes
-                );
-            });
-        }
-
-        function renderFreqTable(ranked, identityState) {
-            const tbody = document.getElementById('freqTableBody');
-            if (ranked.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="empty-msg">${i18n.t('id.no_events')}</td></tr>`;
-                return;
+        const blankName = v => { const t = String(v == null ? '' : v).trim().toUpperCase();
+            return t.length <= 1 || /^MMSI-?\d+$/.test(t) || /^0+$/.test(t); };
+        const allDigits = v => (String(v || '').match(/\d+/g) || []).map(d => d.replace(/^0+/, '')).join('|');
+        function lev(a, b) {
+            if (a === b) return 0;
+            let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+            for (let i = 1; i <= a.length; i++) {
+                const cur = [i];
+                for (let j = 1; j <= b.length; j++)
+                    cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                prev = cur;
             }
-
-            tbody.innerHTML = ranked.slice(0, 50).map(r => {
-                const state = identityState[r.mmsi] || {};
-                const name = state.name || r.lastName || r.mmsi;
-                const countColor = r.count >= 5 ? 'var(--accent-red)' : r.count >= 3 ? 'var(--accent-orange)' : 'var(--accent-cyan)';
-
-                return `
-                    <tr onclick="map.setView([${r.lastLat || 24}, ${r.lastLon || 121}], 8)">
-                        <td style="color:var(--accent-cyan)">${r.mmsi}</td>
-                        <td>${(name || '').substring(0, 16)}</td>
-                        <td style="color:${countColor};font-weight:700">${r.count}</td>
-                        <td>${timeAgo(r.lastTime)}</td>
-                    </tr>`;
-            }).join('');
+            return prev[b.length];
         }
-
-        function renderTimeline(events) {
-            const tbody = document.getElementById('timelineBody');
-            if (events.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">${i18n.t('id.no_events')}</td></tr>`;
-                return;
-            }
-
-            // Flatten: one row per field change
-            const rows = [];
-            const sorted = [...events].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-            sorted.forEach(ev => {
-                (ev.changes || []).forEach(ch => {
-                    rows.push({ ...ev, field: ch.field, old: ch.old, new: ch.new });
-                });
-            });
-
-            tbody.innerHTML = rows.slice(0, 200).map(r => {
-                const loc = (r.lat != null && r.lon != null)
-                    ? `${r.lat.toFixed(2)}, ${r.lon.toFixed(2)}`
-                    : '--';
-
-                return `
-                    <tr>
-                        <td>${timeAgo(r.timestamp)}</td>
-                        <td style="color:var(--accent-cyan)">${r.mmsi}</td>
-                        <td>${fieldBadge(r.field)}</td>
-                        <td style="color:var(--text-secondary)">${(r.old || '').substring(0, 16)}</td>
-                        <td style="color:var(--accent-green)">${(r.new || '').substring(0, 16)}</td>
-                        <td>${loc}</td>
-                    </tr>`;
-            }).join('');
-        }
-
-        async function loadData() {
-            try {
-                // Load full identity events
-                let events = [];
-                try {
-                    const evRes = await fetch('identity_events.json?' + Date.now());
-                    if (evRes.ok) events = await evRes.json();
-                } catch (_) { /* no events file yet */ }
-
-                // Load dashboard data for identity state
-                let identityState = {};
-                try {
-                    const stateRes = await fetch('data.json?' + Date.now());
-                    if (stateRes.ok) {
-                        const data = await stateRes.json();
-                        // Use summary from dashboard
-                        const idData = data.identity_events || {};
-                        const summary = idData.summary || {};
-                        document.getElementById('stat7d').textContent = summary.count_7d || 0;
-                        document.getElementById('stat24h').textContent = summary.count_24h || 0;
-                        document.getElementById('updateInfo').textContent =
-                            i18n.t('common.updated') + ' ' + new Date(data.updated_at).toLocaleString();
-                    }
-                } catch (_) {}
-
-                // Overall stats
-                document.getElementById('statTotal').textContent = events.length;
-                const uniqueMmsi = new Set(events.map(e => e.mmsi));
-                document.getElementById('statVessels').textContent = uniqueMmsi.size;
-
-                if (events.length === 0) {
-                    document.getElementById('freqTableBody').innerHTML =
-                        `<tr><td colspan="4" class="empty-msg">${i18n.t('id.no_events')}</td></tr>`;
-                    document.getElementById('timelineBody').innerHTML =
-                        `<tr><td colspan="6" class="empty-msg">${i18n.t('id.no_events')}</td></tr>`;
-                    document.getElementById('dataStatus').textContent = i18n.t('id.no_events').substring(0, 30);
-                    return;
+        // 一筆身分變更事件 → null（漁網信標）、'cosmetic'（空白標點、拼音寫法、缺名佔位）或實質類型
+        function readEvent(ev) {
+            if (isBeacon(ev.mmsi, '')) return null;
+            const ch = ev.changes || [];
+            if (ch.some(c => c.field === 'name' && (isBeacon(ev.mmsi, c.old) || isBeacon(ev.mmsi, c.new)))) return null;
+            let kind = 'cosmetic';
+            const rank = { cosmetic: 0, rename: 1, placeholder: 2, hop: 3 };
+            const up = k => { if (rank[k] > rank[kind]) kind = k; };
+            ch.forEach(c => {
+                const o = String(c.old == null ? '' : c.old).trim(), n = String(c.new == null ? '' : c.new).trim();
+                if (c.field === 'name') {
+                    // 「MMSI-412447677」是航港局在船沒有廣播船名時填的佔位字，不是改名
+                    if (blankName(o) || blankName(n)) return;
+                    const a = normName(o), b = normName(n);
+                    if (!a || !b || a === b || a.includes(b) || b.includes(a)) return;
+                    const la = a.replace(/\d/g, ''), lb = b.replace(/\d/g, '');
+                    // 數字相同、字母只差拼音寫法（SHENG FA FU 7 ↔ SHENG FA FUH NO.7）
+                    if (allDigits(o) === allDigits(n) && lev(la, lb) <= Math.max(2, Math.floor(Math.min(la.length, lb.length) * 0.3))) return;
+                    const da = digitsOf(o), db = digitsOf(n);
+                    if (da && db && da !== db) up('hop'); else up('rename');
+                } else if (c.field === 'call_sign') {
+                    const a = o.toUpperCase().replace(/[^A-Z0-9]/g, ''), b = n.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (!a || !b || a.replace(/^0+/, '') === b.replace(/^0+/, '')) return;
+                    // 在真呼號與 0000000／1234567 之間來回切換：設備沒設定，或兩台發射器共用一個 MMSI
+                    if (PLACEHOLDER_VAL.test(a) || PLACEHOLDER_VAL.test(b)) { up('placeholder'); return; }
+                    if (lev(a, b) <= 1) return;
+                    if (/^\d{4,}$/.test(a) && /^\d{4,}$/.test(b)) up('hop'); else up('rename');
+                } else if (c.field === 'imo') {
+                    if (o === n) return;
+                    if ((n && n !== '0' && !imoValid(n)) || PLACEHOLDER_VAL.test(n)) up('placeholder'); else up('rename');
                 }
+            });
+            if (isPlaceholderMmsi(String(ev.mmsi)) && kind !== 'cosmetic') up('placeholder');
+            return kind;
+        }
+        const KINDS = {
+            hop: ['船號跳動', 'Hull number jump', 'pink', '同一個 MMSI 在不同漁船船號或呼號之間切換，多半是好幾艘船共用一組號碼。', 'One MMSI switching between different hull numbers or call signs, usually several boats sharing one number.'],
+            placeholder: ['佔位／錯誤值', 'Placeholder / invalid value', 'weak', '在真值與 1234567、0000000 或檢查碼錯誤的 IMO 這類不可能是真的值之間切換。', 'Switching between a real value and one that cannot be real: 1234567, 0000000, or an IMO that fails its check digit.'],
+            rename: ['改名換號', 'Renamed', 'teal', '船名、呼號或 IMO 換成另一個（拼音寫法不同、只差空白標點的已排除）。', 'Name, call sign or IMO replaced by a different one (romanisation and spacing variants excluded).'],
+        };
 
-                // Aggregate per vessel
-                const byMmsi = {};
-                events.forEach(ev => {
-                    if (!byMmsi[ev.mmsi]) {
-                        byMmsi[ev.mmsi] = { events: [], lastTime: '', lastLat: null, lastLon: null, lastName: '' };
-                    }
-                    const entry = byMmsi[ev.mmsi];
-                    entry.events.push(ev);
-                    if (!entry.lastTime || ev.timestamp > entry.lastTime) {
-                        entry.lastTime = ev.timestamp;
-                        entry.lastLat = ev.lat;
-                        entry.lastLon = ev.lon;
-                        // Get latest name from changes
-                        const nameChange = (ev.changes || []).find(c => c.field === 'name');
-                        if (nameChange) entry.lastName = nameChange.new;
-                    }
-                });
+        // ── 狀態 ──────────────────────────────────────────────────────────
+        const S = { snap: null, susp: null, events: null, sum: null, logFilter: 'all', map: null, layers: {}, shown: { invalid: true, spoof: true, change: true } };
 
-                const ranked = Object.entries(byMmsi)
-                    .map(([mmsi, d]) => ({
-                        mmsi,
-                        count: d.events.length,
-                        lastTime: d.lastTime,
-                        lastLat: d.lastLat,
-                        lastLon: d.lastLon,
-                        lastName: d.lastName,
-                    }))
-                    .sort((a, b) => b.count - a.count);
+        function analyse() {
+            const vs = (S.snap && S.snap.vessels) || [];
+            const A = { total: vs.length, beacon: 0, ships: 0, invalid: 0, malformed: 0, unassigned: 0, placeholder: 0, invalidList: [] };
+            vs.forEach(v => {
+                const m = String(v.mmsi);
+                if (isBeacon(m, v.name)) { A.beacon++; return; }
+                A.ships++;
+                const bad = invalidMmsi(m);
+                if (bad) {
+                    A.invalid++; A[bad]++;
+                    if (isPlaceholderMmsi(m)) A.placeholder++;
+                    if (v.lat != null && v.lon != null) A.invalidList.push(v);
+                }
+            });
+            const evs = S.events || [];
+            const E = { total: evs.length, nonBeacon: 0, real: 0, hop: 0, placeholder: 0, rename: 0, rows: [], vessels: new Set(), first: null, last: null };
+            evs.forEach(ev => {
+                if (!E.first || ev.timestamp < E.first) E.first = ev.timestamp;
+                if (!E.last || ev.timestamp > E.last) E.last = ev.timestamp;
+                const k = readEvent(ev);
+                if (k === null) return;
+                E.nonBeacon++;
+                if (k === 'cosmetic') return;
+                E.real++; E[k]++; E.vessels.add(ev.mmsi);
+                E.rows.push(Object.assign({ kind: k }, ev));
+            });
+            E.rows.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+            E.hours = (E.first && E.last) ? Math.max(1, Math.round((new Date(E.last) - new Date(E.first)) / 3600000)) : 0;
 
-                // Render
-                plotEventsOnMap(events);
-                renderFreqTable(ranked, {});
-                renderTimeline(events);
-
-                document.getElementById('dataStatus').textContent =
-                    `✅ ${events.length} ${i18n.t('id.total_events').toLowerCase()}`;
-
-            } catch (e) {
-                console.error('Load failed:', e);
-                document.getElementById('dataStatus').textContent = i18n.t('common.error_load');
-            }
+            // 14 天活躍船的位置偽冒／身分異常（威脅評分；明細只含前 250 艘，計數用 summary 的全體數字）
+            const sa = S.susp || {};
+            const sum = sa.summary || {};
+            const seen = {};
+            [].concat(sa.suspicious_vessels || [], sa.all_classifications || []).forEach(v => { if (v && v.mmsi) seen[v.mmsi] = v; });
+            const U = Object.values(seen);
+            const nameList = v => { const a = (v.ais_anomalies || []).find(x => x.type === 'name_change'); return a && a.names ? a.names : (v.names || []); };
+            const spoofOf = v => {
+                const k = [];
+                if (v.spoof_impossible_physics && (v.spoof_physics_details || {}).teleport_count) k.push('teleport');
+                if (v.spoof_box_pattern) k.push('box');
+                if (v.spoof_circle_pattern) k.push('circle');
+                if (v.spoof_starburst_pattern) k.push('starburst');
+                if (v.identity_alias) k.push('alias');
+                if ((v.flags || []).some(f => f.indexOf('身分掩蓋') >= 0)) k.push('conceal');
+                if (nameList(v).length >= 5) k.push('names');
+                if (invalidMmsi(String(v.mmsi))) k.push('invalid');
+                return k;
+            };
+            const B = {
+                physics: sum.spoof_impossible_physics, box: sum.spoof_box_pattern, circle: sum.spoof_circle_pattern,
+                starburst: sum.spoof_starburst_pattern, alias: sum.identity_alias, sanctioned: sum.sanctioned_vessels,
+                active: sum.total_analyzed, updated: sa.updated_at,
+                spoofers: U.map(v => ({ v, k: spoofOf(v), names: nameList(v) })).filter(x => x.k.length && x.v.last_lat != null),
+                conceal: U.filter(v => (v.flags || []).some(f => f.indexOf('身分掩蓋') >= 0)),
+            };
+            return { A, E, B };
         }
 
-        // Initialize (wait for deferred Leaflet / modules to load)
-        document.addEventListener('DOMContentLoaded', function () {
+        // ── 1. 斗大標題 ────────────────────────────────────────────────────
+        function renderHero(R) {
+            const { A, E, B } = R;
+            const when = S.snap && S.snap.updated_at ? utc(S.snap.updated_at) + ' UTC' : '';
+            const t = document.getElementById('heroTitle'), d = document.getElementById('heroDek');
+            if (!A.total) { t.textContent = T('目前沒有 AIS 快照資料', 'No AIS snapshot is available right now'); d.textContent = ''; return; }
+            if (A.invalid) {
+                const k = Math.max(2, Math.round(A.ships / A.invalid));
+                t.textContent = T(`台灣周邊每 ${k} 艘船，就有 1 艘用的是不存在的身分`,
+                                  `Around Taiwan, 1 in ${k} ships is broadcasting an identity that cannot exist`);
+            } else {
+                t.textContent = T(`台灣周邊的 AIS 訊號，${pct(A.beacon, A.total)}% 根本不是船`,
+                                  `${pct(A.beacon, A.total)}% of AIS signals around Taiwan are not ships at all`);
+            }
+            d.textContent = T(
+                `最新一輪交通部航港局 AIS 快照收到 ${fmt(A.total)} 個發射器。其中 ${fmt(A.beacon)} 個（${pct(A.beacon, A.total)}%）是掛在漁網上的信標，不是船；` +
+                `剩下的 ${fmt(A.ships)} 艘船裡，有 ${fmt(A.invalid)} 艘廣播的 MMSI 不屬於任何國家，或位數根本不對。AIS 是船自己報的，沒有人即時檢查。`,
+                `The latest Maritime and Port Bureau AIS snapshot picked up ${fmt(A.total)} transmitters. ${fmt(A.beacon)} of them (${pct(A.beacon, A.total)}%) are beacons tied to fishing nets, not ships. ` +
+                `Of the ${fmt(A.ships)} ships left, ${fmt(A.invalid)} broadcast an MMSI that belongs to no country or has the wrong number of digits. AIS is self-reported, and nobody checks it as it goes out.`);
+            const k = [
+                [A.invalid, T('艘船的 MMSI 不可能存在（本輪快照）', 'ships with an MMSI that cannot exist (this snapshot)'), true],
+                [B.physics, T('艘船 14 天內出現「瞬間移動」等不可能的航跡', 'ships with teleports or other impossible tracks (14 days)')],
+                [E.hop, T(`筆船號跳動，疑似多船共用 MMSI（最近 ${E.hours} 小時）`, `hull-number jumps, likely shared MMSIs (last ${E.hours} h)`)],
+                [B.sanctioned, T('艘受制裁船出現在台灣周邊（14 天）', 'sanctioned ships seen around Taiwan (14 days)')],
+            ].filter(x => x[0] != null);
+            document.getElementById('kpis').innerHTML = k.map(([n, l, hot]) => `<div${hot ? ' class="hot"' : ''}><b>${fmt(n)}</b>${esc(l)}</div>`).join('');
+            document.getElementById('byline').textContent = T(
+                `資料：交通部航港局 AIS ・ 本站威脅評分 ・ 快照 ${when}`,
+                `Data: Maritime and Port Bureau AIS · this site's threat scoring · snapshot ${when}`);
+        }
+
+        // ── 2. 有多少 ────────────────────────────────────────────────────
+        function funnel(title, rows) {
+            const max = Math.max(1, rows[0][1]);
+            return `<div class="funnel"><h4>${esc(title)}</h4>` + rows.map(([label, n, cls], i) =>
+                `<div class="row ${cls || ''}"><span>${esc(label)}</span><div class="bar"><i style="width:${Math.max(n ? 1.5 : 0, n * 100 / max)}%"></i></div><span>${fmt(n)}</span></div>`).join('') + '</div>';
+        }
+        function renderCounts(R) {
+            const { A, E, B } = R;
+            document.getElementById('funnels').innerHTML =
+                funnel(T('本輪快照：誰在廣播', 'This snapshot: who is broadcasting'), [
+                    [T('AIS 發射器', 'AIS transmitters'), A.total],
+                    [T('漁網信標（不是船）', 'Fishing-net beacons (not ships)'), A.beacon, 'muted'],
+                    [T('船', 'Ships'), A.ships],
+                    [T('MMSI 不可能存在', 'MMSI cannot exist'), A.invalid, 'last'],
+                ]) +
+                funnel(T(`身分變更紀錄：最近 ${E.hours} 小時`, `Identity-change log: last ${E.hours} h`), [
+                    [T('變更紀錄', 'Change records'), E.total],
+                    [T('扣掉漁網信標', 'Without net beacons'), E.nonBeacon],
+                    [T('實質變更（排除寫法差異）', 'Real changes (spelling variants out)'), E.real],
+                    [T('船號跳動＋佔位值', 'Hull jumps + placeholder values'), E.hop + E.placeholder, 'last'],
+                ]);
+            const b = [
+                [B.physics, T('艘出現不可能的物理（瞬移、速度航向不符）', 'with impossible physics (teleports, speed/course mismatch)')],
+                [B.box, T('艘畫出方形軌跡', 'drew box-shaped tracks')],
+                [B.starburst, T('艘畫出星芒軌跡', 'drew starburst tracks')],
+                [B.alias, T('艘用無效 MMSI 冒用他船船名', 'used an invalid MMSI with another ship\'s name')],
+                [B.sanctioned, T('艘受制裁油輪', 'sanctioned tankers')],
+            ].filter(x => x[0] != null);
+            document.getElementById('behave').innerHTML = b.map(([n, l]) => `<div><b>${fmt(n)}</b>${esc(l)}</div>`).join('');
+            const parts = [];
+            if (B.active) parts.push(T(`下排數字來自本站威脅評分：最近 14 天出現過的 ${fmt(B.active)} 個 AIS 身分（含漁網信標）。`, `The lower row comes from this site's threat scoring of the ${fmt(B.active)} AIS identities (net beacons included) seen in the last 14 days.`));
+            if (A.invalid) parts.push(T(`不可能存在的 MMSI 中，${fmt(A.unassigned)} 個國籍碼未分配、${fmt(A.malformed)} 個位數不對，${fmt(A.placeholder)} 個是 413000000 這類預設值。`,
+                `Of the impossible MMSIs, ${fmt(A.unassigned)} use an unassigned country code, ${fmt(A.malformed)} have the wrong length and ${fmt(A.placeholder)} are defaults such as 413000000.`));
+            if (E.total >= 5000) parts.push(T(`身分變更紀錄最多保留 5,000 筆，漁網信標改名太頻繁，目前只涵蓋最近 ${E.hours} 小時。`,
+                `The identity-change log keeps at most 5,000 records; net beacons rename so often that it currently covers only the last ${E.hours} hours.`));
+            document.getElementById('countNote').textContent = parts.join(' ');
+        }
+
+        // ── 3. 為什麼 ────────────────────────────────────────────────────
+        function renderWhys(R) {
+            const { B } = R;
+            const c = B.conceal[0];
+            const concealLine = c ? T(`例如 MMSI ${c.mmsi} 現在廣播「${(c.names || [])[0] || ''}」，制裁名單上登記的卻是另一個名字。`,
+                                      `For example, MMSI ${c.mmsi} now broadcasts "${(c.names || [])[0] || ''}", while the sanctions list registers it under another name.`) : '';
+            const cards = [
+                [T('躲制裁', 'Evading sanctions'),
+                 T(`運送俄羅斯、伊朗石油的「影子船隊」常常改船名、換船旗，甚至冒用已報廢船的 IMO，讓買家、港口和保險公司查不到。本站最近 14 天在台灣周邊看到 <strong>${fmt(B.sanctioned)}</strong> 艘受制裁油輪。`,
+                   `The "shadow fleet" moving Russian and Iranian oil renames ships, swaps flags and even borrows the IMO of scrapped hulls so buyers, ports and insurers cannot trace them. This site saw <strong>${fmt(B.sanctioned)}</strong> sanctioned tankers around Taiwan in the last 14 days.`) + ' ' + esc(concealLine)],
+                [T('躲查緝', 'Evading enforcement'),
+                 T('越界作業的漁船關掉 AIS、亂填 MMSI，或好幾艘船共用同一組號碼。海巡追到的永遠是「另一艘」，漁獲紀錄也對不上任何一艘真的船。',
+                   'Boats fishing where they should not switch AIS off, enter a made-up MMSI, or share one number across several hulls. Whoever gives chase is always looking at "another" boat, and catch records match no real vessel.')],
+                [T('灰色地帶的公務船', 'Gray-zone government ships'),
+                 T('本站曾觀測到中國海警船在馬祖、金門附近用 MID 400、766 這種不屬於任何國家的國籍碼廣播（例如 CHINACOASTGUARD14517）。一般的過濾規則會把它當成雜訊丟掉，本站因此對公務船另開例外。',
+                   'This site has seen China Coast Guard cutters near Matsu and Kinmen broadcasting with MID 400 or 766, codes that belong to no country (for example CHINACOASTGUARD14517). Ordinary filters throw these away as noise, so this site makes an exception for government ships.')],
+                [T('也有很多不是故意的', 'Plenty of it is not deliberate'),
+                 T('二手設備沒改 MMSI、安裝時留下出廠預設值、岸台編碼被截掉開頭的 0，或是掛在漁網上的信標。所以單一異常只是線索，要和航跡、行為、制裁名單一起看。',
+                   'Second-hand units still carrying the old MMSI, factory defaults left in place, coast-station codes with the leading zero dropped, or beacons on fishing nets. One anomaly is only a lead; it has to be read with the track, the behaviour and the sanctions lists.')],
+            ];
+            document.getElementById('whys').innerHTML = cards.map(([h, p]) => `<div class="why"><b>${esc(h)}</b><p>${p}</p></div>`).join('');
+        }
+
+        // ── 4. 現況：地圖 ────────────────────────────────────────────────
+        const LAYER_DEF = {
+            invalid: ['#c8306f', 'MMSI 不可能存在', 'Impossible MMSI'],
+            spoof: ['#ff9f1c', '位置或身分異常（14 天）', 'Position or identity anomaly (14 days)'],
+            change: ['#2ec4b6', '船號跳動／佔位值', 'Hull jump / placeholder value'],
+        };
+        const SPOOF_LABEL = {
+            teleport: ['瞬間移動', 'Teleport'], box: ['方形軌跡', 'Box track'], circle: ['圓形軌跡', 'Circle track'],
+            starburst: ['星芒軌跡', 'Starburst track'], alias: ['同名分身', 'Identity alias'], conceal: ['制裁船改名', 'Sanctioned, renamed'],
+            names: ['多個船名', 'Many names'], invalid: ['MMSI 無效', 'Invalid MMSI'],
+        };
+        const flagOf = m => (window.MapData && MapData.getMidFlag(String(m))) || T('無此國籍碼', 'no such country');
+        function initMap() {
+            if (S.map || typeof L === 'undefined') return;
+            S.map = L.map('map', { scrollWheelZoom: false });
+            // 寬螢幕直接看台灣海峽（fitBounds 在寬高比大的容器會退到 zoom 6，大半是內陸）
+            if (document.getElementById('map').clientWidth > 700) S.map.setView([24.3, 120.4], 7);
+            else S.map.fitBounds([[21.8, 117.5], [27.0, 123.0]]);
+            // 與其他頁一致的 Esri Dark Gray（標記顏色是為深底設計的）
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                maxNativeZoom: 16, maxZoom: 18, attribution: 'Tiles &copy; Esri' }).addTo(S.map);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                maxNativeZoom: 16, maxZoom: 18 }).addTo(S.map);
+            Object.keys(LAYER_DEF).forEach(k => { S.layers[k] = L.layerGroup().addTo(S.map); });
+        }
+        function dot(color, r) { return { radius: r || 5, color: '#0a0f1c', weight: 1, fillColor: color, fillOpacity: .9 }; }
+        function renderMap(R) {
             initMap();
-            loadData();
+            if (!S.map) return;
+            const { A, E, B } = R;
+            Object.values(S.layers).forEach(l => l.clearLayers());
+            A.invalidList.forEach(v => {
+                L.circleMarker([v.lat, v.lon], dot(LAYER_DEF.invalid[0], 4)).bindPopup(
+                    `<b>${esc(v.name || v.mmsi)}</b><br>MMSI ${esc(v.mmsi)} · ${esc(flagOf(v.mmsi))}<br>` +
+                    esc(invalidMmsi(String(v.mmsi)) === 'malformed' ? T('MMSI 不是 9 位數', 'MMSI is not 9 digits') : T('國籍碼未分配給任何國家', 'Country code assigned to no country')) +
+                    `<br>${esc(v.type_name || '')} · ${esc(v.speed)} kn`).addTo(S.layers.invalid);
+            });
+            B.spoofers.forEach(({ v, k, names }) => {
+                L.circleMarker([v.last_lat, v.last_lon], dot(LAYER_DEF.spoof[0], 6)).bindPopup(
+                    `<b>${esc(names[names.length - 1] || v.mmsi)}</b><br>MMSI ${esc(v.mmsi)} · ${esc(flagOf(v.mmsi))}<br>` +
+                    esc(k.map(x => T(...SPOOF_LABEL[x])).join('、')) + `<br>${T('風險', 'Risk')} ${esc(v.risk_score)} · ${esc(utc(v.last_seen))} UTC`).addTo(S.layers.spoof);
+            });
+            const latest = {};
+            E.rows.forEach(r => { if (r.kind !== 'rename' && r.lat != null && r.lon != null && !latest[r.mmsi]) latest[r.mmsi] = r; });
+            Object.values(latest).forEach(r => {
+                L.circleMarker([r.lat, r.lon], dot(LAYER_DEF.change[0], 5)).bindPopup(
+                    `<b>MMSI ${esc(r.mmsi)}</b> · ${esc(flagOf(r.mmsi))}<br>${esc(T(KINDS[r.kind][0], KINDS[r.kind][1]))}<br>` +
+                    (r.changes || []).map(c => `${esc(c.field)}: ${esc(c.old)} → ${esc(c.new)}`).join('<br>') + `<br>${esc(utc(r.timestamp))} UTC`).addTo(S.layers.change);
+            });
+            const counts = { invalid: A.invalidList.length, spoof: B.spoofers.length, change: Object.keys(latest).length };
+            document.getElementById('legend').innerHTML = Object.entries(LAYER_DEF).map(([k, [c, a, b]]) =>
+                `<button type="button" data-l="${k}" aria-pressed="${S.shown[k]}"><i style="background:${c}"></i>${esc(T(a, b))} <small>${fmt(counts[k])}</small></button>`).join('');
+            Object.keys(S.layers).forEach(k => { if (!S.shown[k]) S.map.removeLayer(S.layers[k]); });
+            document.getElementById('mapLede').textContent = T(
+                `粉紅點是本輪快照裡 MMSI 不可能存在的船；橘點是最近 14 天被評分引擎抓到位置或身分異常的船（最後位置）；青點是最近 ${E.hours} 小時出現船號跳動或佔位值的船（一般改名只列在下方表格）。點一下看細節。`,
+                `Pink: ships in this snapshot whose MMSI cannot exist. Orange: ships the scoring engine flagged for position or identity anomalies in the last 14 days (last position). Teal: ships with a hull-number jump or placeholder value in the last ${E.hours} hours (plain renames are listed in the table below only). Tap a dot for details.`);
+        }
+
+        // ── 4b. 案例 ─────────────────────────────────────────────────────
+        function renderCases(R) {
+            const { B } = R;
+            const used = new Set(), out = [];
+            const take = (x, tag, title, body) => { if (!x || used.has(x.v.mmsi)) return; used.add(x.v.mmsi); out.push({ x, tag, title, body }); };
+            const sp = B.spoofers;
+            const many = sp.filter(s => s.names.length >= 5).sort((a, b) => b.names.length - a.names.length)[0];
+            if (many) take(many, T('一號多名', 'One number, many names'),
+                T(`一個 MMSI，${many.names.length} 個船名`, `One MMSI, ${many.names.length} names`),
+                T(`14 天內用過：${many.names.slice(0, 8).join('、')}${many.names.length > 8 ? '…' : ''}`, `Used in 14 days: ${many.names.slice(0, 8).join(', ')}${many.names.length > 8 ? '…' : ''}`));
+            sp.filter(s => s.k.includes('conceal')).slice(0, 2).forEach(s => {
+                const f = (s.v.flags || []).findIndex(t => t.indexOf('身分掩蓋') >= 0);
+                take(s, T('制裁船改名', 'Sanctioned, renamed'), s.names[s.names.length - 1] || s.v.mmsi,
+                     zh() ? (s.v.flags || [])[f] : ((s.v.flags_en || [])[f] || (s.v.flags || [])[f]));
+            });
+            const tp = sp.filter(s => s.k.includes('teleport')).sort((a, b) => ((b.v.spoof_physics_details || {}).max_calc_speed_kmh || 0) - ((a.v.spoof_physics_details || {}).max_calc_speed_kmh || 0))[0];
+            if (tp) { const d = tp.v.spoof_physics_details || {};
+                take(tp, T('瞬間移動', 'Teleport'), T(`換算時速 ${Math.round(d.max_calc_speed_kmh)} 公里`, `An implied ${Math.round(d.max_calc_speed_kmh)} km/h`),
+                     T(`兩次回報之間的距離，要以這個速度才到得了；14 天內瞬移 ${d.teleport_count} 次。漁船最快大約 30 公里。`,
+                       `The distance between two reports implies this speed; ${d.teleport_count} teleports in 14 days. A fishing boat tops out around 30 km/h.`)); }
+            const al = sp.find(s => s.k.includes('alias'));
+            if (al) { const f = (al.v.flags || []).findIndex(t => t.indexOf('分身') >= 0);
+                take(al, T('同名分身', 'Identity alias'), al.names[al.names.length - 1] || al.v.mmsi, zh() ? (al.v.flags || [])[f] : ((al.v.flags_en || [])[f] || '')); }
+            const geo = sp.filter(s => s.k.includes('starburst') || s.k.includes('box')).sort((a, b) => b.v.risk_score - a.v.risk_score)[0];
+            if (geo) { const f = (geo.v.flags || []).findIndex(t => /星爆|方形/.test(t));
+                take(geo, T('幾何軌跡', 'Geometric track'), geo.names[geo.names.length - 1] || geo.v.mmsi, zh() ? (geo.v.flags || [])[f] : ((geo.v.flags_en || [])[f] || '')); }
+            const el = document.getElementById('cases');
+            if (!out.length) { el.innerHTML = `<p class="empty">${esc(T('目前沒有足以列出的案例。', 'Nothing stands out right now.'))}</p>`; return; }
+            el.innerHTML = out.map(({ x, tag, title, body }, i) => {
+                const zone = (x.v.geofence || {}).zone;
+                const zl = { internal_waters: ['內水', 'internal waters'], territorial_sea: ['領海', 'territorial sea'], contiguous_zone: ['鄰接區', 'contiguous zone'], eez: ['專屬經濟海域', 'EEZ'] }[zone];
+                return `<button type="button" class="case" data-i="${i}" data-lat="${x.v.last_lat}" data-lon="${x.v.last_lon}">
+                    <span class="tag pink">${esc(tag)}</span><h5>${esc(title)}</h5><p>${esc(body || '')}</p>
+                    <span class="meta">MMSI ${esc(x.v.mmsi)} · ${esc(flagOf(x.v.mmsi))}${zl ? ' · ' + esc(T(zl[0], zl[1])) : ''} · ${esc(utc(x.v.last_seen))} UTC</span></button>`;
+            }).join('');
+        }
+
+        // ── 4c. 實質身分變更紀錄 ──────────────────────────────────────────
+        const LOG_LIMIT = 80;
+        function renderLog(R) {
+            const { E } = R;
+            document.getElementById('logTitle').textContent = T(`最近 ${E.hours} 小時的實質身分變更`, `Real identity changes in the last ${E.hours} hours`);
+            const fl = [['all', '全部', 'All', E.real], ['hop', ...KINDS.hop.slice(0, 2), E.hop], ['placeholder', ...KINDS.placeholder.slice(0, 2), E.placeholder], ['rename', ...KINDS.rename.slice(0, 2), E.rename]];
+            document.getElementById('logFilters').innerHTML = fl.map(([k, a, b, n]) =>
+                `<button type="button" data-f="${k}" aria-pressed="${S.logFilter === k}">${esc(T(a, b))} ${fmt(n)}</button>`).join('');
+            const rows = E.rows.filter(r => S.logFilter === 'all' || r.kind === S.logFilter);
+            const body = document.getElementById('logBody');
+            if (!rows.length) { body.innerHTML = `<tr><td colspan="5" class="empty">${esc(T('這段時間沒有這類變更。', 'No changes of this kind in this period.'))}</td></tr>`; }
+            else body.innerHTML = rows.slice(0, LOG_LIMIT).map(r => `<tr>
+                <td class="mono">${esc(utc(r.timestamp))}</td><td class="mono">${esc(r.mmsi)}</td><td>${esc(flagOf(r.mmsi))}</td>
+                <td><span class="tag ${KINDS[r.kind][2]}">${esc(T(KINDS[r.kind][0], KINDS[r.kind][1]))}</span></td>
+                <td class="chg">${(r.changes || []).map(c => `${esc(c.field)}: <s>${esc(c.old)}</s> → ${esc(c.new)}`).join('<br>')}</td></tr>`).join('');
+            const k = KINDS[S.logFilter];
+            document.getElementById('logNote').textContent = (k ? T(k[3], k[4]) + ' ' : '') +
+                T(`已排除漁網信標、只差空白標點或拼音寫法、以及缺名佔位字的變更；涉及 ${fmt(E.vessels.size)} 艘船${rows.length > LOG_LIMIT ? `，顯示最新 ${LOG_LIMIT} 筆` : ''}。`,
+                  `Net beacons, spacing/romanisation-only changes and missing-name placeholders are excluded; ${fmt(E.vessels.size)} ships involved${rows.length > LOG_LIMIT ? `, newest ${LOG_LIMIT} shown` : ''}.`);
+        }
+
+        function renderAll() {
+            if (!S.snap && !S.events) return;
+            const R = analyse();
+            renderHero(R); renderCounts(R); renderWhys(R); renderMap(R); renderCases(R); renderLog(R);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.addEventListener('langchange', renderAll);
+            document.getElementById('legend').addEventListener('click', e => {
+                const b = e.target.closest('button[data-l]'); if (!b || !S.map) return;
+                const k = b.dataset.l; S.shown[k] = !S.shown[k];
+                b.setAttribute('aria-pressed', S.shown[k]);
+                if (S.shown[k]) S.layers[k].addTo(S.map); else S.map.removeLayer(S.layers[k]);
+            });
+            document.getElementById('logFilters').addEventListener('click', e => {
+                const b = e.target.closest('button[data-f]'); if (!b) return;
+                S.logFilter = b.dataset.f; renderLog(analyse());
+            });
+            document.getElementById('cases').addEventListener('click', e => {
+                const b = e.target.closest('.case'); if (!b || !S.map) return;
+                const lat = Number(b.dataset.lat), lon = Number(b.dataset.lon);
+                if (isFinite(lat) && isFinite(lon)) { S.map.setView([lat, lon], 9); document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            });
+
+            const st = document.getElementById('dataStatus');
+            const getJson = u => fetch(u + '?' + Date.now()).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+            Promise.allSettled([getJson('data.json'), getJson('identity_events.json')]).then(([d, ev]) => {
+                if (d.status === 'fulfilled') {
+                    S.snap = d.value.ais_snapshot || null;
+                    S.susp = d.value.suspicious_analysis || null;
+                    if (d.value.updated_at) document.getElementById('updateInfo').textContent =
+                        T('資料更新時間: ', 'Data updated: ') + new Date(d.value.updated_at).toLocaleString();
+                } else console.error('data.json:', d.reason);
+                S.events = ev.status === 'fulfilled' && Array.isArray(ev.value) ? ev.value : [];
+                if (ev.status !== 'fulfilled') console.warn('identity_events.json:', ev.reason);
+                if (st) st.textContent = (S.snap || S.events.length) ? '✅' : T('載入失敗', 'Load failed');
+                renderAll();
+            });
         });
+    }
     </script>
     <script defer src="js/mobile-nav.js"></script>
 </body>
