@@ -240,6 +240,61 @@ def test_bucket_range_drops_event_started_before_window():
     assert vessels['412']['events'] == {}    # 事件起始日在區間外
 
 
+def test_bucket_range_counts_in_period_event_recorded_after_period():
+    """事件依起始日歸屬：週六開始、下週一才被記錄的徘徊屬於本週。"""
+    acc = agg.new_accumulator()
+    agg.merge_into_accumulator(acc, '2026-07-10', [_row('412', score=9)],
+                               {'412': _meta()}, now_iso='x')
+    agg.merge_into_accumulator(
+        acc, '2026-07-13',   # 下週一
+        [_row('412', score=9, loiter_h=6.0, loiter_kn=1.5,
+              ev=[[24.5, 119.6, 6.0, 1.5, '2026-07-11'],    # 本週事件
+                  [24.6, 119.7, 4.0, 2.0, '2026-07-13']])],  # 下週事件
+        {'412': _meta()}, now_iso='x')
+    # 區間外才出現的船不灌進本週
+    agg.merge_into_accumulator(
+        acc, '2026-07-14',
+        [_row('351', ev=[[25.0, 122.0, 5.0, 1.0, '2026-07-12']])],
+        {'351': _meta()}, now_iso='x')
+
+    report = agg.build_period_report(
+        acc, '2026-07-06', '2026-07-12', {}, {'period': 'weekly'})
+    assert [r['mmsi'] for r in report['vessels']] == ['412']
+    row = report['vessels'][0]
+    assert row['days_seen'] == 1               # 日數仍只算區間內
+    assert row['cable_loiter_events'] == 1
+    assert row['cable_loiter_hours'] == 6.0
+    assert report['summary']['cable_loiter_hours_total'] == 6.0
+    assert len(report['hotspots']) == 1
+
+
+def test_loiter_hours_scoped_to_period_not_track_window():
+    """W49 迴歸：日列的 lh 是 14–28 天航跡視窗的最長徘徊；區間內沒有事件時
+    不得報出滯留時數（否則逐船 721.5h、熱區卻是空的）。"""
+    acc = agg.new_accumulator()
+    agg.merge_into_accumulator(
+        acc, '2026-12-02',
+        [_row('412', score=10, loiter_h=35.0, loiter_kn=0.8,
+              ev=[[24.4, 118.4, 35.0, 0.8, '2026-11-20']])],   # 上上週的舊徘徊
+        {'412': _meta()}, now_iso='x')
+    report = agg.build_period_report(
+        acc, '2026-11-30', '2026-12-06', {}, {'period': 'weekly'})
+    row = report['vessels'][0]
+    assert row['cable_loiter_hours'] == 0
+    assert row['cable_loiter_events'] == 0
+    assert row['cable_loiter_avg_speed_kn'] is None
+    s = report['summary']
+    assert s['cable_loiter_vessels'] == 0
+    assert s['cable_loiter_hours_total'] == 0
+    assert report['hotspots'] == []
+
+    # 不變量：有逐船滯留時數 ⇔ 有熱區
+    for start, end in [('2026-11-16', '2026-11-22'), ('2026-11-30', '2026-12-06')]:
+        r = agg.build_period_report(acc, start, end, {}, {'period': 'weekly'})
+        has_hours = any(v['cable_loiter_hours'] > 0 for v in r['vessels'])
+        assert has_hours == bool(r['hotspots'])
+
+
 def test_build_period_report_summary_and_csv_rows():
     acc = _acc_with_week()
     mid_table = {'412': {'en': 'China', 'zh': '中國'},

@@ -306,11 +306,21 @@ def bucket_range(acc, start_key, end_key):
     """彙整 [start_key, end_key]（含）的日列 → 逐船 aggregate（純函式）。
 
     事件只計「起始日落在區間內」的（14 天航跡視窗會把更早的事件帶進
-    當日快照，不濾會重複灌水）；無起始日的舊格式事件保留。
+    當日快照，不濾會重複灌水）。事件依「起始日」歸屬，不依「被記錄的那天」：
+    區間內船隻的事件會往後掃到累積檔最後一天 —— 週日開始的徘徊要到週一
+    才滿 3h 被記錄，有些船要幾天後才進每日 400 艘名單，這些都是區間內發生的
+    事件（實測 W46/W47 有 40% 的區間內事件只出現在區間之後的日列）。
+    無起始日的舊格式事件無從歸屬，只取區間內日列的。
+
+    海纜滯留時數 `loiter_hours` 同樣只由區間內事件導出（最長一段）。日列的
+    `lh` 是整個 14–28 天航跡視窗的最長連續徘徊，不是區間值 —— 2026-11-27 起
+    AIS 斷線、快照間隔 >4h 偵測不出新徘徊時，`lh` 仍帶著 11 月中的舊徘徊，
+    W49 週報因此出現「逐船滯留 721.5h、事件 0、熱區 0」。
     回傳 (per_mmsi dict, daily_counts, days_present)。
     """
     daily = acc.get('daily', {})
     days = [d for d in sorted(daily) if start_key <= d <= end_key]
+    event_days = [d for d in sorted(daily) if d >= start_key]
     vessels = {}
     daily_counts = {}
     for d in days:
@@ -318,7 +328,7 @@ def bucket_range(acc, start_key, end_key):
         for mmsi, rec in daily[d].items():
             v = vessels.setdefault(mmsi, {
                 'days_seen': 0, 'max_score': 0, 'risk_level': 'normal',
-                'loiter_hours': 0.0, 'loiter_kn_fallback': None,
+                'loiter_hours': 0.0,
                 'cables': set(), 'off_days': 0.0, 'events': {},
                 'non_top10': False, 'sanctioned': False})
             v['days_seen'] += 1
@@ -329,20 +339,31 @@ def bucket_range(acc, start_key, end_key):
                         < RISK_ORDER.get(v['risk_level'], 3))):
                 v['max_score'] = s
                 v['risk_level'] = rec.get('lv', 'normal')
-            if (rec.get('lh') or 0) >= v['loiter_hours']:
-                v['loiter_hours'] = rec.get('lh') or 0
-                v['loiter_kn_fallback'] = rec.get('lk')
             v['off_days'] = max(v['off_days'], rec.get('od') or 0)
             v['cables'].update(rec.get('cb') or [])
+            v['non_top10'] = v['non_top10'] or bool(rec.get('nt'))
+            v['sanctioned'] = v['sanctioned'] or bool(rec.get('sx'))
+
+    for d in event_days:
+        in_period_day = d <= end_key
+        for mmsi, rec in daily[d].items():
+            v = vessels.get(mmsi)
+            if v is None:
+                continue
             for e in rec.get('ev') or []:
                 start = e[4] if len(e) > 4 else None
-                if start and not (start_key <= start <= end_key):
+                if start:
+                    if not (start_key <= start <= end_key):
+                        continue
+                elif not in_period_day:
                     continue
                 k = _ev_key(e)
                 if k not in v['events'] or (e[2] or 0) > (v['events'][k][2] or 0):
                     v['events'][k] = e
-            v['non_top10'] = v['non_top10'] or bool(rec.get('nt'))
-            v['sanctioned'] = v['sanctioned'] or bool(rec.get('sx'))
+
+    for v in vessels.values():
+        v['loiter_hours'] = max(
+            ((e[2] or 0) for e in v['events'].values()), default=0.0)
     return vessels, daily_counts, days
 
 
@@ -360,12 +381,12 @@ def build_period_report(acc, start_key, end_key, mid_table, period_fields,
         meta = meta_all.get(mmsi, {})
         flag = flag_for_mmsi(mmsi, mid_table)
         evs = sorted(v['events'].values(), key=lambda e: -(e[2] or 0))
-        # 事件時數加權均速；區間內無事件時退回滯留時數最大那天的均速
+        # 事件時數加權均速；區間內無事件 → None（不退回舊徘徊的均速）
         sp_h = sum(e[2] for e in evs
                    if isinstance(e[3], (int, float)) and (e[2] or 0) > 0)
         sp_w = sum(e[3] * e[2] for e in evs
                    if isinstance(e[3], (int, float)) and (e[2] or 0) > 0)
-        avg_kn = round(sp_w / sp_h, 1) if sp_h else v['loiter_kn_fallback']
+        avg_kn = round(sp_w / sp_h, 1) if sp_h else None
         ev_hours = sum((e[2] or 0) for e in evs)
         loiter_hours_total += ev_hours
         for e in evs:
