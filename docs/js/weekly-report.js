@@ -222,6 +222,12 @@
             });
     }
 
+    // 頁首新聞式結論（weekly-story.js）的通知；沒有 CustomEvent 的環境（smoke test）直接略過
+    function emitStory(detail) {
+        if (typeof CustomEvent !== 'function' || !window.dispatchEvent) return;
+        try { window.dispatchEvent(new CustomEvent('weeklyreport', detail)); } catch (e) { /* 結論區不擋主功能 */ }
+    }
+
     // ── 報表渲染 ──────────────────────────────────────────
     function renderSummary(report) {
         var s = report.summary || {};
@@ -344,9 +350,9 @@
         $('reportBody').style.display = '';
         $('pendingNotice').style.display = 'none';
         // 頁首的新聞式結論（js/weekly-story.js）依同一份報表重寫
-        window.dispatchEvent(new CustomEvent('weeklyreport', {
+        emitStory({
             detail: { report: report, kind: current.kind, label: current.label, manifest: manifest }
-        }));
+        });
     }
 
     function selectPeriod(kind, label, skipFit) {
@@ -374,7 +380,7 @@
         $('reportBody').style.display = 'none';
         $('pendingNotice').style.display = '';
         $('dataStatus').textContent = zh() ? '⏳ 尚未產生' : '⏳ Pending';
-        window.dispatchEvent(new CustomEvent('weeklyreport', { detail: { report: null } }));
+        emitStory({ detail: { report: null } });
     }
 
     function loadManifest() {
