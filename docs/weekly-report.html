@@ -255,6 +255,19 @@
         </div>
     </header>
 
+    <!-- 新聞週刊式開頭：結論大字 → 導言 → 關鍵數字 → 本期重點（js/weekly-story.js 依該期資料產生） -->
+    <article class="story" id="story" aria-live="polite">
+        <p class="kicker" id="stKicker"><span class="lang-zh-only">高風險船舶週報</span><span class="lang-en-only">High-risk vessel weekly</span></p>
+        <h2 class="story-head" id="stHead" data-i18n="common.loading">載入中...</h2>
+        <p class="story-deck" id="stDeck"></p>
+        <p class="story-meta" id="stMeta"></p>
+        <div class="story-figs" id="stFigs"></div>
+        <div class="story-body" id="stBody"></div>
+    </article>
+
+    <h2 class="story-sec"><span class="lang-zh-only">地圖、分布與逐船清單</span><span class="lang-en-only">Map, breakdowns and vessel list</span>
+        <small><span class="lang-zh-only">選其他期別，上方的結論會跟著換。點表格任一列可在地圖上定位。</span><span class="lang-en-only">Pick another period and the summary above updates. Click any table row to locate it on the map.</span></small></h2>
+
     <div class="main-content">
 
         <!-- 期別選擇 -->
@@ -424,6 +437,7 @@
     <!-- 熱區色階／幾何：與 statistics.html 共用，須在頁面 script 之前載入 -->
     <script defer src="js/hotspot-layer.js"></script>
     <script defer src="js/weekly-report.js"></script>
+    <script defer src="js/weekly-story.js"></script>
     <script defer src="js/mobile-nav.js"></script>
 </body>
 

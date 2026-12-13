@@ -43,7 +43,7 @@ Every app page's header (index, dark-vessels, sar-ais-match, ship-transfers, ide
 ## CSS (`docs/css/main.css`)
 
 ### 淡藍「取證報告」主題（`css/fx-light.css`）
-sar-ais-match / ship-transfers / identity-history / statistics / weekly-report / ais-animation 在 `</head>` 前載入 `css/fx-light.css`（**必須在頁內 `<style>` 之後**，才蓋得過頁面自訂的深色）並在 `<body class="fx-light">`。它在 body 上重新定義 main.css 的設計變數（`--bg-primary` 淡藍 `#eef5fb`、`--bg-card` 白、`--text-primary` `#10283a`、`--accent-cyan` 改深青 `#0a7f8c`、severity／behavior 色階加深以在白底可讀），元件不用逐一改；標題改 Noto Serif TC（各頁字型連結已加 `Noto+Serif+TC:wght@700;900`）。**Leaflet 底圖刻意維持 Dark Gray**：船舶圖示（白色海警、霓虹綠漁船）是為深底設計的，換淺色底圖會看不見。頁內寫死給深底用的 Chart.js 顏色（ship-transfers 每日統計、`statistics.js` 船種長條）已改成淺底色值。其他頁面（index、dark-vessels、network-traffic、blog）仍是原本的深色主題。
+sar-ais-match / ship-transfers / identity-history / statistics / weekly-report / ais-animation 在 `</head>` 前載入 `css/fx-light.css`（**必須在頁內 `<style>` 之後**，才蓋得過頁面自訂的深色）並在 `<body class="fx-light">`。它在 body 上重新定義 main.css 的設計變數（`--bg-primary` 淡藍 `#eef5fb`、`--bg-card` 白、`--text-primary` `#10283a`、`--accent-cyan` 改深青 `#0a7f8c`、severity／behavior 色階加深以在白底可讀），元件不用逐一改；標題改 Noto Serif TC（各頁字型連結已加 `Noto+Serif+TC:wght@700;900`）。**Leaflet 底圖刻意維持 Dark Gray**：船舶圖示（白色海警、霓虹綠漁船）是為深底設計的，換淺色底圖會看不見。**新聞週刊式開頭** `.story`（同檔下半部的 Editorial story block）：週報與旁靠偵測頁在資料區之前先放大字結論 → 導言 → 4 個關鍵數字 → 說明段落。週報由 `js/weekly-story.js` 監聽 `weekly-report.js` 的 `weeklyreport` 事件（同一份報表 JSON、含 manifest 算與前一期差異）產生；旁靠由 `js/sts-story.js` 自行讀 `ship_transfers.json`，「為什麼／怎麼做／成果在哪」三欄是靜態雙語文字（判定門檻改了要同步改這裡）。所有句子由數字組成，欄位缺漏就省略整句。頁內寫死給深底用的 Chart.js 顏色（ship-transfers 每日統計、`statistics.js` 船種長條）已改成淺底色值。其他頁面（index、dark-vessels、network-traffic、blog）仍是原本的深色主題。
 
 ### Design System
 ```css
