@@ -102,7 +102,7 @@
 
     <style>
         body { overflow-y: auto; }
-        .fx { --sea: #071a24; --deep: #04121a; --card: #0c2633; --line: #1b3d4d; --ink: #e8f1f4; --mute: #93aeb9; --pink: #ff5fa2; --teal: #3fd0c9; --weak: #f2c14e;
+        .fx { --sea: #eef5fb; --deep: #e2eef8; --card: #ffffff; --line: #cfe0ec; --ink: #10283a; --mute: #4d6a7d; --pink: #c8306f; --teal: #0a7f8c; --weak: #a87400;
               background: var(--sea); color: var(--ink); font: 16px/1.65 "Noto Sans TC", system-ui, sans-serif; }
         .fx * { box-sizing: border-box; min-width: 0; }
         .fx img { max-width: 100%; display: block; }
@@ -120,13 +120,13 @@
         .hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 44px); align-items: center; }
         .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 24px; padding: 3px; margin-bottom: 18px; background: var(--card); }
         .seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: transparent; color: var(--mute); cursor: pointer; font-size: 15px; }
-        .seg button[aria-pressed=true] { background: var(--teal); color: #04121a; font-weight: 700; }
+        .seg button[aria-pressed=true] { background: var(--teal); color: #fff; font-weight: 700; }
         .lede { color: var(--mute); font-size: 17px; margin-top: 16px !important; }
         .kpis { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 22px; }
         .kpis div { font-size: 14px; color: var(--mute); }
         .kpis b { display: block; font: 900 clamp(26px, 3.2vw, 38px)/1.1 "Noto Serif TC", serif; color: var(--ink); }
         .kpis .hot b { color: var(--pink); }
-        .hero figure { margin: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; cursor: zoom-in; }
+        .hero figure { margin: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; box-shadow: 0 6px 24px rgba(16,40,58,.12); cursor: zoom-in; }
         .hero figure img { width: 100%; max-height: 520px; object-fit: contain; }
         .hero figcaption { font-size: 13.5px; color: var(--mute); padding: 8px 12px; background: var(--card); }
 
@@ -146,7 +146,7 @@
 
         .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
         .filters button { font-size: 15px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
-        .filters button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #04121a; font-weight: 700; }
+        .filters button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
         .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
         .day > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 18px; min-height: 44px; }
         .day > summary::-webkit-details-marker { display: none; }
@@ -157,7 +157,7 @@
         .day .c .ok { color: var(--pink); font-weight: 700; }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; padding: 0 18px 18px; }
         .grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
-        .card { background: var(--sea); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); cursor: zoom-in; }
+        .card { background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); cursor: zoom-in; }
         .card img { width: 100%; background: #000; }
         .grid.wide .card img { aspect-ratio: 900 / 460; object-fit: contain; }
         .grid:not(.wide) .card img { aspect-ratio: 1 / 1; object-fit: contain; }
@@ -165,10 +165,10 @@
         .card .meta { padding: 12px 14px; display: grid; gap: 6px; }
         .card .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 15px; }
         .tag { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; background: var(--line); color: var(--ink); white-space: nowrap; }
-        .tag.confirmed { background: var(--pink); color: #2a0016; }
-        .tag.weak { background: var(--weak); color: #2b2000; }
-        .tag.land { background: #ff9a52; color: #2b1200; }
-        .tag.error { background: #5a2a33; }
+        .tag.confirmed { background: var(--pink); color: #fff; }
+        .tag.weak { background: #f4d98a; color: #4a3300; }
+        .tag.land { background: #f7c39b; color: #4a2100; }
+        .tag.error { background: #f3d0d8; color: #6b1a2c; }
         .card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin: 0; font-size: 13.5px; }
         .card dt { color: var(--mute); }
         .card dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -199,9 +199,11 @@
             .grid { padding: 0 10px 10px; }
         }
     </style>
+    <!-- 淡藍色系取證報告風格（須在頁內 <style> 之後，才能覆蓋頁面自訂的深色） -->
+    <link rel="stylesheet" href="css/fx-light.css">
 </head>
 
-<body>
+<body class="fx-light">
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -215,7 +217,6 @@
             <a href="sar-ais-match.html" class="active"><span class="lang-zh-only">SAR×AIS 比對</span><span class="lang-en-only">SAR×AIS Match</span></a>
             <a href="ship-transfers.html" data-i18n="nav.transfers">旁靠偵測</a>
             <a href="identity-history.html" data-i18n="nav.identity">身分追蹤</a>
-            <a href="cn-fishing-animation.html" data-i18n="nav.cn_fishing">大陸漁船</a>
             <a href="statistics.html" data-i18n="nav.statistics">統計分析</a>
             <a href="weekly-report.html"><span class="lang-zh-only">週報</span><span class="lang-en-only">Weekly</span></a>
             <a href="ais-animation.html" data-i18n="nav.animation">軌跡動畫</a>
