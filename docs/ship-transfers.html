@@ -281,6 +281,45 @@
         </div>
     </header>
 
+    <!-- 新聞週刊式開頭：結論 → 為什麼／怎麼做／成果在哪（js/sts-story.js 依 ship_transfers.json 產生數字） -->
+    <article class="story" id="story" aria-live="polite">
+        <p class="kicker"><span class="lang-zh-only">旁靠偵測 · 近 14 天</span><span class="lang-en-only">Ship-to-ship detection · last 14 days</span></p>
+        <h2 class="story-head" id="stHead" data-i18n="common.loading">載入中...</h2>
+        <p class="story-deck" id="stDeck"></p>
+        <div class="story-figs" id="stFigs"></div>
+        <div class="story-cols">
+            <section>
+                <h3><span class="lang-zh-only">為什麼要盯旁靠</span><span class="lang-en-only">Why watch ships meeting at sea</span></h3>
+                <p class="lang-zh-only">兩艘船在海上貼在一起，就能把油、漁獲或貨物直接換船，不必進港、不用報關。受制裁的油輪靠這種方式把油賣出去，非法漁獲也靠它洗成合法來源。岸上看不到這件事，港口紀錄也不會留下痕跡，<b>唯一留下的線索是兩艘船的 AIS 位置在同一時間重疊</b>。</p>
+                <p class="lang-en-only">When two ships tie up at sea they can move oil, catch or cargo from one hull to the other without entering port or clearing customs. Sanctioned tankers sell oil this way, and illegal catch gets laundered into a legal supply chain. Nobody on shore sees it and no port record is created. <b>The only trace is two ships' AIS positions overlapping at the same time.</b></p>
+            </section>
+            <section>
+                <h3><span class="lang-zh-only">我們怎麼找</span><span class="lang-en-only">How we find them</span></h3>
+                <ol class="lang-zh-only">
+                    <li>每小時取航港局 AIS，比對每一對船的位置。</li>
+                    <li>兩船相距<b>不到 10 公尺</b>、持續<b>1 小時以上</b>，才算一次旁靠；在港內的一律排除。</li>
+                    <li>依特徵打分：船種不同、兩船都靜止、不在漁場內、超過 3 小時、有外國籍船，各自加分；平行拖網的雙拖漁船扣分。</li>
+                    <li>40 分以上列為<b>可疑</b>，雙拖另外標出，其餘為一般。</li>
+                </ol>
+                <ol class="lang-en-only">
+                    <li>Every hour, take Port Bureau AIS and compare every pair of ships.</li>
+                    <li>A meeting counts only when two ships stay <b>under 10 m</b> apart for <b>an hour or more</b>; anything inside a port is excluded.</li>
+                    <li>Score it: different ship types, both stationary, outside fishing grounds, longer than 3 h and a foreign flag each add points; parallel pair trawling subtracts.</li>
+                    <li><b>40 points or more is suspicious</b>; pair trawling is labelled separately; the rest are routine.</li>
+                </ol>
+            </section>
+            <section>
+                <h3><span class="lang-zh-only">成果在哪</span><span class="lang-en-only">Where the results are</span></h3>
+                <p class="lang-zh-only">下方<a href="#map">地圖</a>標出每一次旁靠的位置，點圓點可看兩艘船的航跡；<a href="#dailyChart">每日統計</a>看趨勢；<a href="#transferTable">事件列表</a>可篩選「可疑」逐筆查看。旁靠紀錄也會回饋到<a href="weekly-report.html">高風險船週報</a>：參與可疑旁靠的船加 5 分。</p>
+                <p class="lang-en-only">The <a href="#map">map</a> below marks every meeting; click a dot to see both ships' tracks. The <a href="#dailyChart">daily chart</a> shows the trend, and the <a href="#transferTable">event list</a> can be filtered to suspicious ones. Meetings also feed the <a href="weekly-report.html">high-risk weekly</a>: a ship in a suspicious meeting gets 5 points.</p>
+                <p class="story-meta" id="stNote"></p>
+            </section>
+        </div>
+    </article>
+
+    <h2 class="story-sec"><span class="lang-zh-only">地圖與事件列表</span><span class="lang-en-only">Map and event list</span>
+        <small><span class="lang-zh-only">偵測到旁靠不代表違法：漁船在海上補給、交換漁獲是常態。可疑分數是追查順序，不是結論。</span><span class="lang-en-only">A meeting is not proof of wrongdoing: fishing boats resupply and swap catch at sea all the time. The score sets the order of follow-up, not a verdict.</span></small></h2>
+
     <div class="main-content">
         <div class="panel map-panel">
             <div class="panel-title" data-i18n="sts.map_title">📍 旁靠事件位置分布</div>
@@ -368,6 +407,7 @@
 
     <!-- JavaScript -->
     <script defer src="js/i18n.js"></script>
+    <script defer src="js/sts-story.js"></script>
     <script defer src="js/map-data.js"></script>
     <script defer src="js/map-baseline.js"></script>
     <script defer src="js/map-vessels.js"></script>

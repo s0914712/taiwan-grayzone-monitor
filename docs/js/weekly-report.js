@@ -343,6 +343,10 @@
         $('dlJson').href = base + '.json';
         $('reportBody').style.display = '';
         $('pendingNotice').style.display = 'none';
+        // 頁首的新聞式結論（js/weekly-story.js）依同一份報表重寫
+        window.dispatchEvent(new CustomEvent('weeklyreport', {
+            detail: { report: report, kind: current.kind, label: current.label, manifest: manifest }
+        }));
     }
 
     function selectPeriod(kind, label, skipFit) {
@@ -370,6 +374,7 @@
         $('reportBody').style.display = 'none';
         $('pendingNotice').style.display = '';
         $('dataStatus').textContent = zh() ? '⏳ 尚未產生' : '⏳ Pending';
+        window.dispatchEvent(new CustomEvent('weeklyreport', { detail: { report: null } }));
     }
 
     function loadManifest() {
