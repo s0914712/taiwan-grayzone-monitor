@@ -1,0 +1,36 @@
+name: STS satellite alert → LINE
+
+# 本機管線（localpipe/sts_chips.py）只在「旁靠進行中有衛星拍到目標」時改寫 alert.json 並 push，
+# 這裡以 paths 觸發，一次 push 最多推一則。與每日 LINE 日報（LINEBot.yml）分開：那條一天一次，
+# 這條是即時的發現通知。
+on:
+  push:
+    branches: [main]
+    paths: ['docs/sts_chips/alert.json']
+  workflow_dispatch:
+
+concurrency:
+  group: line-push
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/notify_sts.py
+            docs/sts_chips/alert.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Push LINE
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python src/notify_sts.py
