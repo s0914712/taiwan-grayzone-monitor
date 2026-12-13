@@ -1,5 +1,6 @@
 """supabase_store 的純函式 + PostgREST 請求組裝測試（不觸網）。"""
 import json
+from datetime import datetime, timezone
 
 import pytest
 import requests
@@ -140,27 +141,46 @@ def test_upsert_raises_on_http_error(configured, monkeypatch):
         supabase_store.upsert_routes([{'mmsi': '1'}])
 
 
-def test_stale_delete_filters_on_run_start(configured, monkeypatch):
+def test_expired_delete_filters_on_last_seen_not_run_membership(configured, monkeypatch):
     session = FakeSession([
         FakeResponse(status_code=201),
         FakeResponse(status_code=200, headers={'Content-Range': '*/7'}),
     ])
     monkeypatch.setattr(supabase_store, '_get_session', lambda: session)
-    upserted, deleted = supabase_store.upsert_routes(
-        [{'mmsi': '1'}], run_started_at='2026-08-23T12:00:00+00:00')
+    now = datetime(2026, 12, 13, 12, 0, tzinfo=timezone.utc)
+    upserted, deleted = supabase_store.upsert_routes([{'mmsi': '1'}], now=now)
 
     assert (upserted, deleted) == (1, 7)
     delete = next(c for c in session.calls if c[0] == 'DELETE')
-    # 沒被本輪 upsert 到的列 updated_at 仍停在上一輪 → 已離開保留窗口
-    assert delete[2]['params'] == {'updated_at': 'lt.2026-08-23T12:00:00+00:00'}
+    # 只刪 last_seen 超過 28 天的列；「本輪沒 upsert 到」不再等於過期 ——
+    # 冷的 tier-2 曾因此把仍在活動的商船整列刪掉（2026-12 DA SHENG）
+    assert delete[2]['params'] == {'last_seen': 'lt.2026-11-15T12:00:00+00:00'}
+    assert 'updated_at' not in delete[2]['params']
     assert 'count=exact' in delete[2]['headers']['Prefer']
     # '+' 必須被編碼成 %2B；直接拼進 URL 會被 PostgREST 解成空格 → HTTP 400
     url = requests.Request('DELETE', delete[1], params=delete[2]['params']).prepare().url
-    assert 'updated_at=lt.2026-08-23T12%3A00%3A00%2B00%3A00' in url
+    assert 'last_seen=lt.2026-11-15T12%3A00%3A00%2B00%3A00' in url
 
 
-def test_no_delete_without_run_start(configured, fake_session):
-    supabase_store.upsert_routes([{'mmsi': '1'}])
+def test_upsert_stamps_updated_at_on_every_row(configured, fake_session):
+    # DB default now() 只在 INSERT 生效；ON CONFLICT DO UPDATE 只改 payload 有的欄位。
+    # 不帶 updated_at，既有列的 updated_at 永遠停在第一次寫入。
+    now = datetime(2026, 12, 13, 7, 19, tzinfo=timezone.utc)
+    rows = [supabase_store.route_row(str(i), '', '', '', 'tanker', []) for i in range(3)]
+    supabase_store.upsert_routes(rows, now=now, batch_size=2, prune=False)
+    sent = [r for c in fake_session.calls if c[0] == 'POST' for r in c[2]['json']]
+    assert [r['updated_at'] for r in sent] == [now.isoformat()] * 3
+    assert 'updated_at' not in rows[0]  # 不改呼叫端的 dict
+
+
+def test_retention_matches_tier2_window():
+    import fetch_ais_data
+    assert supabase_store.ROUTE_RETENTION_DAYS == max(
+        fetch_ais_data.AIS_TRACK_COMMERCIAL_MAX_DAYS, fetch_ais_data.AIS_TRACK_MAX_DAYS)
+
+
+def test_no_delete_when_prune_disabled(configured, fake_session):
+    supabase_store.upsert_routes([{'mmsi': '1'}], prune=False)
     assert not [c for c in fake_session.calls if c[0] == 'DELETE']
 
 

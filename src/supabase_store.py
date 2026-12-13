@@ -14,6 +14,7 @@ artifact 會讓部署逾時，所以原本用「單一 commit force-push 到 ves
 僅依賴 stdlib + requests（update-ais.yml 環境只裝 requests + pysocks）。
 """
 import os
+from datetime import datetime, timedelta, timezone
 
 from io_utils import make_retry_session
 
@@ -22,6 +23,11 @@ TABLE = 'vessel_routes'
 # 每批 upsert 的列數。航跡 payload 大（單船最多數百點），批次過大會撞
 # PostgREST 的 request body 上限並拉長單次重試成本。
 UPSERT_BATCH = 200
+
+# 列的保留窗口：last_seen 早於「現在 − 這麼多天」才刪。等於 tier-2 的保留
+# 天數（fetch_ais_data.AIS_TRACK_COMMERCIAL_MAX_DAYS，tier-1 只有 14 天），
+# 測試守住兩者同步。不 import 是因為 fetch_ais_data 會拉進 urllib3/socks 設定。
+ROUTE_RETENTION_DAYS = 28
 
 # Supabase 走一般 HTTPS，不應套用 AIS 專用的 SOCKS5 proxy（那個 proxy 只
 # 通往港務局），故所有請求明確關閉環境變數帶進來的 proxy 設定。
@@ -89,8 +95,13 @@ def route_row(mmsi, name, imo, flag, vtype, track):
     }
 
 
-def upsert_routes(rows, *, run_started_at=None, batch_size=UPSERT_BATCH):
-    """分批 upsert 航跡列；run_started_at 有值時刪除本輪未更新的過期船。
+def upsert_routes(rows, *, now=None, retention_days=ROUTE_RETENTION_DAYS,
+                  prune=True, batch_size=UPSERT_BATCH):
+    """分批 upsert 航跡列，之後刪掉 last_seen 已超過保留窗口的列。
+
+    每一列都明確帶 updated_at（本輪時刻）：DB 的 default now() 只在 INSERT
+    生效，ON CONFLICT DO UPDATE 只改 payload 裡有的欄位，不帶的話既有列的
+    updated_at 永遠停在第一次寫入的時間。
 
     回傳 (upserted, deleted)。任一批失敗會 raise，交由呼叫端決定是否致命。
     """
@@ -99,6 +110,8 @@ def upsert_routes(rows, *, run_started_at=None, batch_size=UPSERT_BATCH):
     if not is_configured(write=True):
         raise RuntimeError('SUPABASE_URL / SUPABASE_SERVICE_KEY 未設定')
 
+    now = now or datetime.now(timezone.utc)
+    stamp = now.isoformat()
     session = _get_session()
     headers = dict(_headers(write=True))
     # merge-duplicates = ON CONFLICT (mmsi) DO UPDATE；minimal 讓回應不帶 body，
@@ -107,7 +120,7 @@ def upsert_routes(rows, *, run_started_at=None, batch_size=UPSERT_BATCH):
 
     upserted = 0
     for i in range(0, len(rows), batch_size):
-        batch = rows[i:i + batch_size]
+        batch = [{**r, 'updated_at': stamp} for r in rows[i:i + batch_size]]
         resp = session.post(_endpoint(), json=batch, headers=headers,
                             timeout=120, proxies=_NO_PROXY)
         if resp.status_code >= 400:
@@ -117,23 +130,30 @@ def upsert_routes(rows, *, run_started_at=None, batch_size=UPSERT_BATCH):
         upserted += len(batch)
 
     deleted = 0
-    if run_started_at:
-        deleted = _delete_stale(session, run_started_at)
+    if prune:
+        cutoff = (now - timedelta(days=retention_days)).isoformat()
+        deleted = _delete_expired(session, cutoff)
     return upserted, deleted
 
 
-def _delete_stale(session, run_started_at):
-    """刪掉本輪沒被 upsert 到的列。
+def _delete_expired(session, cutoff):
+    """刪掉 last_seen 早於 cutoff 的列（船已離開保留窗口）。
 
-    updated_at 有 DB default now()，每次 upsert 都會被觸發改寫；因此
-    updated_at < 本輪開始時間 == 這艘船已離開保留窗口。比先撈 3 萬個 mmsi
-    再比對省下一整趟下載流量。回傳刪除列數（Prefer: count=exact）。
+    刻意**不**用「本輪沒 upsert 到 = 過期」（舊的 updated_at < 本輪開始）：
+    那等於把本輪的軌跡檔當成全集，只要某一輪的 tier-2 是冷的或舊的（Actions
+    快取失效、本機重建中），就會把所有它沒有的商船整列刪掉。2026-11-30 起
+    再加上 updated_at 在衝突時不更新，每一輪都刪掉上一輪已存在的列，表格在
+    「全部」與「只剩新船」之間來回跳（DA SHENG 12-01 有 125 點、12-13 查無）。
+    改看 last_seen 後，某一輪漏掉的船只是本輪沒更新，不會消失。
+
+    一次 DELETE 搞定，不必先撈 3 萬個 mmsi 回來比對。回傳刪除列數
+    （Prefer: count=exact）。
     """
     headers = dict(_headers(write=True))
     headers['Prefer'] = 'return=minimal,count=exact'
     # 走 params= 讓 requests 做 URL 編碼：直接拼進 URL 時 isoformat() 的
-    # '+00:00' 會被 PostgREST 解成空格 → HTTP 400 (22007)，過期列從沒刪過。
-    resp = session.delete(_endpoint(), params={'updated_at': f'lt.{run_started_at}'},
+    # '+00:00' 會被 PostgREST 解成空格 → HTTP 400 (22007)。
+    resp = session.delete(_endpoint(), params={'last_seen': f'lt.{cutoff}'},
                           headers=headers, timeout=120, proxies=_NO_PROXY)
     if resp.status_code >= 400:
         raise RuntimeError(
