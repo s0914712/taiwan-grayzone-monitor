@@ -84,12 +84,24 @@ SPOOF_TELEPORT_KMH = 100.0         # 最大合理速度 ~54kn；超過即瞬移
 SPOOF_SPEED_MISMATCH_RATIO = 3.0   # 計算速度 / 回報速度 比值門檻
 SPOOF_BEARING_MISMATCH_DEG = 60.0  # 計算航向 vs 回報 COG 差異門檻
 PHYSICS_MISMATCH_MAX_DT_HOURS = 1.0  # 速度/航向不符僅在取樣間隔 ≤1h 時檢查
+# 速度/航向不符的判定門檻：次數 **且** 比例。2026-12 本機管線改成每小時快照後，
+# 幾乎每一對相鄰點都落在 1h 內，「≥2 次」的次數門檻讓 14 天航跡只要轉兩次彎
+# 就 +4（不可能物理 9 → 870 艘）。比例門檻讓結果不隨取樣頻率放大。
+PHYSICS_MISMATCH_MIN_COUNT = 2
+PHYSICS_MISMATCH_MIN_RATE = 0.2
+# 航向不符只在「船在航行中、且前後兩點船艏向一致（沒有轉彎）」時才比：
+# 回報的是瞬時船艏向，拿它跟 1h 的位移方向比，船在這一小時內轉彎就會不符。
+# 兩端船艏向一致卻往另一個方向移動，才是真正的物理矛盾。
+PHYSICS_BEARING_MIN_SOG_KN = 5.0      # 兩端 SOG 都要 ≥5kn（排除漂流：船艏向 ≠ 漂移方向）
+PHYSICS_BEARING_STEADY_DEG = 30.0     # 兩端船艏向差 ≤30° 視為沒有轉彎
                                      # （2h 快照下瞬時 SOG vs 平均速度比對無意義）
 SPOOF_ANCHOR_SWING_RADIUS_KM = 0.6   # 圓形軌跡半徑 ≤0.6km + 低速/錨泊 = 錨泊迴旋，非偽訊號
 SPOOF_ANCHOR_SWING_MAX_KNOTS = 2.0   # 錨泊迴旋速度中位數上限
 SPOOF_BOX_ANGLE_TOLERANCE = 25.0   # 90° ± 25° 視為直角轉彎（65°-115°）
 SPOOF_BOX_MIN_TURNS = 3            # 至少 3 次直角轉彎
 SPOOF_BOX_CLOSURE_KM = 5.0         # 起終點 < 5km 視為封閉路徑
+# 封閉路徑也要範圍小：起終點相近的往返航程（外框 220km、459km）不是方形偽訊號
+SPOOF_BOX_MAX_BBOX_KM = 10.0
 SPOOF_CIRCLE_MIN_POINTS = 6        # 圓形偵測最少點數
 SPOOF_CIRCLE_RADIUS_CV = 0.25      # 半徑變異係數門檻 (std/mean < 0.25)
 SPOOF_CIRCLE_MAX_RADIUS_KM = 5.0   # 半徑 > 5km 排除（可能正常航行）
@@ -524,6 +536,9 @@ def check_impossible_physics(track_points):
     - 航向不一致: 計算航向 vs 回報 COG 差異 > SPOOF_BEARING_MISMATCH_DEG
       （速度/航向不符僅在取樣間隔 ≤ PHYSICS_MISMATCH_MAX_DT_HOURS 檢查 —
        常態 2h 快照下「瞬時 SOG vs 區間平均」比對只會製造誤判）
+      航向只在兩端都 ≥ PHYSICS_BEARING_MIN_SOG_KN 且船艏向一致（沒轉彎）時比對，
+      位移方向要與兩端船艏向都不符才算。
+      判定：次數 ≥ PHYSICS_MISMATCH_MIN_COUNT 且佔已檢查對數 ≥ PHYSICS_MISMATCH_MIN_RATE。
     回傳: (is_suspicious, details)
     """
     if len(track_points) < 2:
@@ -534,6 +549,8 @@ def check_impossible_physics(track_points):
     max_calc_speed = 0
     speed_mismatch_count = 0
     bearing_mismatch_count = 0
+    speed_pairs_checked = 0
+    bearing_pairs_checked = 0
     pairs_checked = 0
 
     for i in range(1, len(track_points)):
@@ -582,23 +599,28 @@ def check_impossible_physics(track_points):
             reported_sog = p1.get('speed', 0)
             reported_kmh = reported_sog * 1.852  # knots → km/h
             if calc_speed_kmh > 5 and reported_kmh > 5:  # 避免低速噪音
+                speed_pairs_checked += 1
                 ratio = calc_speed_kmh / reported_kmh
                 if ratio > SPOOF_SPEED_MISMATCH_RATIO or \
                    ratio < (1.0 / SPOOF_SPEED_MISMATCH_RATIO):
                     speed_mismatch_count += 1
 
-            # 航向不一致偵測
-            if dist_km >= 1.0:  # 移動距離夠大才比較航向
+            # 航向不一致偵測：航行中、沒轉彎，位移方向卻與前後船艏向都不符
+            h1, h2 = p1.get('heading'), p2.get('heading')
+            if (dist_km >= 1.0  # 移動距離夠大才比較航向
+                    and _valid_heading(h1) and _valid_heading(h2)
+                    and (p1.get('speed') or 0) >= PHYSICS_BEARING_MIN_SOG_KN
+                    and (p2.get('speed') or 0) >= PHYSICS_BEARING_MIN_SOG_KN
+                    and angular_diff(h1, h2) <= PHYSICS_BEARING_STEADY_DEG):
+                bearing_pairs_checked += 1
                 calc_brg = calc_bearing(lat1, lon1, lat2, lon2)
-                reported_hdg = p1.get('heading')
-                if reported_hdg is not None and reported_hdg > 0:
-                    diff = angular_diff(calc_brg, reported_hdg)
-                    if diff > SPOOF_BEARING_MISMATCH_DEG:
-                        bearing_mismatch_count += 1
+                if (angular_diff(calc_brg, h1) > SPOOF_BEARING_MISMATCH_DEG and
+                        angular_diff(calc_brg, h2) > SPOOF_BEARING_MISMATCH_DEG):
+                    bearing_mismatch_count += 1
 
     is_suspicious = (teleport_count > 0 or
-                     speed_mismatch_count >= 2 or
-                     bearing_mismatch_count >= 2)
+                     _mismatch_hit(speed_mismatch_count, speed_pairs_checked) or
+                     _mismatch_hit(bearing_mismatch_count, bearing_pairs_checked))
 
     return is_suspicious, {
         'teleport_count': teleport_count,
@@ -606,8 +628,21 @@ def check_impossible_physics(track_points):
         'max_calc_speed_kmh': round(max_calc_speed, 1),
         'speed_mismatch_count': speed_mismatch_count,
         'bearing_mismatch_count': bearing_mismatch_count,
+        'speed_pairs_checked': speed_pairs_checked,
+        'bearing_pairs_checked': bearing_pairs_checked,
         'pairs_checked': pairs_checked,
     }
+
+
+def _valid_heading(h):
+    """AIS 船艏向：0 多半是未設定、511 是「無資料」，都不能拿來比。"""
+    return h is not None and 0 < h <= 360
+
+
+def _mismatch_hit(count, checked):
+    """不符次數夠多、且佔已檢查對數的比例夠高，才算物理矛盾。"""
+    return (count >= PHYSICS_MISMATCH_MIN_COUNT and checked > 0 and
+            count / checked >= PHYSICS_MISMATCH_MIN_RATE)
 
 
 def check_box_pattern(track_points):
@@ -660,7 +695,8 @@ def check_box_pattern(track_points):
     bbox_km = haversine_km(min(lats), min(lons), max(lats), max(lons))
 
     is_box = (right_angle_turns >= SPOOF_BOX_MIN_TURNS and
-              (path_closed or bbox_km < 5.0))
+              (bbox_km < 5.0 or
+               (path_closed and bbox_km < SPOOF_BOX_MAX_BBOX_KM)))
 
     details = {
         'right_angle_turns': right_angle_turns,

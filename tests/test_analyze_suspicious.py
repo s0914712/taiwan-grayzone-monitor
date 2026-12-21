@@ -274,6 +274,84 @@ def test_speed_mismatch_checked_at_dense_cadence():
     assert is_susp is True
 
 
+def _hourly_route(legs, speed=12.0):
+    """每小時一點的航線；legs = [(dlat, dlon, heading), ...] 逐小時位移與回報船艏向。"""
+    pts = make_track([(OPEN_LAT, OPEN_LON)] * (len(legs) + 1),
+                     speed=speed, step_hours=1.0)
+    lat, lon = OPEN_LAT, OPEN_LON
+    for i, (dlat, dlon, hdg) in enumerate(legs):
+        pts[i]['heading'] = hdg
+        lat, lon = lat + dlat, lon + dlon
+        pts[i + 1]['lat'], pts[i + 1]['lon'] = lat, lon
+    pts[-1]['heading'] = legs[-1][2]
+    return pts
+
+
+def test_hourly_turns_are_not_bearing_mismatch():
+    """每小時快照下，船在一小時內轉彎 → 船艏向與位移方向不同，但不是偽訊號。
+
+    舊規則（≥2 次不符）讓 14 天航跡只要轉兩次彎就 +4，不可能物理 9 → 870 艘。
+    """
+    legs = []
+    for k in range(8):          # 北行 → 東行 → 北行 …，每次轉彎前後船艏向都不同
+        legs.append((0.2, 0.0, 5.0) if k % 2 == 0 else (0.0, 0.2, 90.0))
+    pts = _hourly_route(legs)
+    # 每段結束時回報的是「下一段」的船艏向（剛轉完彎），兩端船艏向不一致
+    for i in range(len(legs)):
+        pts[i + 1]['heading'] = legs[(i + 1) % len(legs)][2]
+    is_susp, details = asus.check_impossible_physics(pts)
+    assert details['bearing_mismatch_count'] == 0
+    assert is_susp is False
+
+
+def test_steady_heading_moving_sideways_is_bearing_mismatch():
+    """航行中、前後船艏向都指北（5°；0 視為未設定），位置卻一路往東跑 → 真正的物理矛盾。"""
+    pts = _hourly_route([(0.0, 0.2, 5.0)] * 6)
+    is_susp, details = asus.check_impossible_physics(pts)
+    assert details['bearing_mismatch_count'] >= 2
+    assert is_susp is True
+
+
+def test_drifting_vessel_heading_is_not_compared():
+    """低速漂流（SOG <5kn）時船艏向本來就不等於漂移方向 → 不比對。"""
+    pts = _hourly_route([(0.0, 0.02, 5.0)] * 6, speed=1.5)
+    is_susp, details = asus.check_impossible_physics(pts)
+    assert details['bearing_pairs_checked'] == 0
+    assert is_susp is False
+
+
+def test_rare_mismatch_on_long_track_is_not_suspicious():
+    """長航跡裡偶爾兩次不符（<20%）→ 不算；門檻是次數且比例。"""
+    legs = [(0.2, 0.0, 5.0)] * 20 + [(0.0, 0.2, 5.0)] * 2
+    pts = _hourly_route(legs)
+    is_susp, details = asus.check_impossible_physics(pts)
+    assert details['bearing_mismatch_count'] == 2
+    assert details['bearing_pairs_checked'] == 22
+    assert is_susp is False
+
+
+def test_box_round_trip_with_large_extent_is_not_spoofing():
+    """往返航程：起終點相近（封閉）但外框上百公里 → 不是方形偽訊號。"""
+    route = [(23.0, 121.0), (23.0, 122.0), (24.0, 122.0), (24.0, 121.0),
+             (23.0, 121.0), (23.0, 121.9), (23.9, 121.9), (23.0, 121.01)]
+    pts = make_track(route, speed=12.0, step_hours=1.0)
+    is_box, details = asus.check_box_pattern(pts)
+    assert details['right_angle_turns'] >= asus.SPOOF_BOX_MIN_TURNS
+    assert details['path_closed'] is True
+    assert is_box is False
+
+
+def test_box_small_closed_square_still_detected():
+    """2km 見方的封閉方形 → 仍判方形偽訊號。"""
+    d = 0.018
+    route = [(OPEN_LAT, OPEN_LON), (OPEN_LAT, OPEN_LON + d),
+             (OPEN_LAT + d, OPEN_LON + d), (OPEN_LAT + d, OPEN_LON),
+             (OPEN_LAT, OPEN_LON), (OPEN_LAT, OPEN_LON + d)]
+    pts = make_track(route, speed=6.0, step_hours=1.0)
+    is_box, _ = asus.check_box_pattern(pts)
+    assert is_box is True
+
+
 def test_teleport_with_alternating_names_is_mmsi_collision():
     """兩艘船共用 MMSI（名稱交替、位置跳 200km+）→ 記 mmsi_collision，不算瞬移。"""
     pts = []

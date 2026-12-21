@@ -13,6 +13,7 @@ Real-time OSINT monitoring of Taiwan's gray zone maritime activity. Integrates A
 - `data/` — Working/intermediate data (not in the Pages artifact). `data/vessel_routes/{mmsi}.json` is gitignored on main; the canonical store is the **Supabase `vessel_routes` table** (one row per MMSI, `track` as jsonb — `src/supabase_store.py`), which the frontend point-queries by MMSI. 30k route files in main history bloated the repo to 200MB+ and made Pages deployments time out; the older workaround — a single-commit **`vessel-data` branch** force-pushed each run — is still the automatic fallback when `SUPABASE_SERVICE_KEY` is unset
 - **`ais-archive` branch** — permanent AIS snapshot archive for offline track-prediction training (the main tier-1/tier-2 files are append-and-trim, 14/28 days, so they drop old snapshots). `update-ais.yml` writes each run's delta as a **new gzipped file** under `archive/<YYYY-MM>/<DD>/ais_{track,commercial}_<YYYYMMDDTHHMMSSZ>.jsonl.gz`. It used to append into one monthly file; `ais_commercial_2026-08.jsonl` reached 99.95 MiB and the next append blew GitHub's 100 MiB blob limit — GH001, push rejected, and every later run of the month would have hit the same wall. One file per run never approaches the limit, and the step clones with `--filter=blob:none --sparse --no-cone` (current day's directory only) so it no longer downloads ~180MB of existing archive each run. The pre-existing `archive/ais_*_2026-0{7,8}.jsonl` monthly files are left frozen in place. Reassemble locally with `cat archive/2026-08/*/ais_track_*.jsonl.gz | gunzip > ais_track_2026-08.jsonl` (filenames sort chronologically). `src/build_trajectory_dataset.py` reads both layouts directly (see **Trajectory Prediction** below). Not in the Pages artifact
 - `.github/workflows/` — 7 CI workflows (**`pipeline-heartbeat.yml`** every 20 min dispatches the AIS update — hourly daytime / 2h overnight — and the network scan when overdue, because GitHub silently dropped ~2/3 of their own schedule events; see **Trajectory Prediction →「快照間隔的根因與修正」**, full pipeline every 12h incl. once-daily 00:00 UTC gov-vessel track map, **網路異常掃描 every 2h via heartbeat（Cloudflare Radar 國家級 + ADM1 分區級 + IODA 全台 22 縣市可達性）**, `radar-region-probe.yml` 手動觸發的 Radar 縣市粒度能力實測, darkship SAR forensics daily 22:00 UTC, Threads weekly, LINE push **一天只推一次**（00:00 UTC=08:00 TW）：平日推日報，**週一改推高風險船週報、1 號改推月報**（取代當天日報）；週/月報檔由 update-data.yml 同一條 00:00 cron 產出，LINEBot 會輪詢 main 最多 3 小時等檔，等不到就 `--fallback-daily` 改推日報). All data workflows share the `data-pipeline` concurrency group — they commit to main and would otherwise race on rebase
+  - **使用者已停用（2026-12）**：`cloudflare-radar.yml`（網路異常掃描，最後一次 11-29；心跳會跳過停用的 workflow，`docs/cf_radar*.json`／`ioda.json` 因此停在 11 月，網路頁顯示「資料已停止更新」）與 Track CoastGuard（MyShipTracking 私有追蹤）。是刻意取消，不是故障
 - `docs/tw_counties.geojson` — 22 縣市界（geoBoundaries gbOpen TWN ADM1，CC BY 4.0），由 `src/build_tw_counties.py` 精簡後**提交**的靜態資產（81KB）。縣市界幾年才變一次，不進 CI 定期執行。**不要改用 Natural Earth 的 admin-1**：它只有 21 個縣市、缺連江（馬祖），而馬祖正是本專案最關鍵的一塊
 - `chips/` + `reports/` — darkship SAR forensics outputs (chip PNGs, `chips/results.json` cumulative log, daily Markdown reports), committed by `darkship-cron.yml`; **not** in the Pages artifact but public in the repo — a deliberate trade-off chosen when the cron was set up. The public daily report page (`docs/reports/<date>.html`, `generate_report.py`) surfaces this work: SAR×AIS 比對成效 funnel + the latest run's chip images (520px thumbnails in `docs/reports/chips/`, 14-day mtime rotation, `<img onerror>` falls back to the raw.githubusercontent original) with verdict badges
 - `docs/sts_chips/` — **旁靠事件 × 衛星過境**取證：本機管線 darkship job 的 `localpipe/sts_chips.py` 挑出「旁靠進行中剛好有 Sentinel-2（~02:36 UTC）或 Sentinel-1（`data/s1_pass_times.json`）經過」的事件（排除信標、港內），到該點切影像；成像時刻須落在旁靠時窗 ±1.5h 才算數。寫入切片 JPEG + 白名單 `results.json`（只含抓到影像的筆）。**發現**＝在時窗內、拍到目標、非岸際（離 Natural Earth 海岸 ≥1km、光學 land<5%）、非飽和，且（AIS 判為可疑，或目標長 ≥ 單船典型長度 1.5 倍）——只有出現新發現才改寫 `alert.json`，push 後 `sts-line-notify.yml`（paths 觸發，與日報共用 `line-push` 群組）以 `src/notify_sts.py` 推一則 LINE（文字＋最多 4 張圖，圖片 URL 釘在該次 commit）。這是日報之外唯一的即時 LINE 推送。陣列（光學 R/G/B/NIR/SCL、雷達 VV/VH）與兩船 AIS 標籤存本機 `shipcls/data/`，供之後的船舶分類器
@@ -67,7 +68,9 @@ Summary carries `stale_skipped` + `active_window_days`; the dashboard stat tile 
 2. `ais_track_history.json` (tier-1) — CN fishing + suspicious vessel tracks (14 days)
 3. `ais_track_commercial.json` (tier-2) — cargo/tanker/LNG + identity-changed vessel tracks
 4. `cable-geo.json` — Submarine cable route GeoJSON
-5. `identity_events.json` — AIS identity change events (7-day window)
+5. `identity_events.json` — AIS identity change events (7-day window, but capped at 5,000
+   records — `fetch_ais_data.is_beacon_identity_event` drops net-beacon events before the cap;
+   before 2026-12 96.6% of the cap was buoy battery-% renames and the file covered 4.75h)
 6. `un_sanctions_vessels.json` — UN 1718 sanctions vessel list (IMO **and** name match)
 6b. `sanctions_blacklist.json` — multi-agency shadow-fleet tanker blacklist (1400+ vessels: OFAC/UK-FCDO/UANI/EU/SECO/MFAT…), built from `sanctions_blacklist.csv` by `build_sanctions_blacklist.py`. **IMO-match only** (name matching disabled — 1400+ common names collide); merged into the sanction IMO set by `load_sanctions_list()`. On an IMO hit whose AIS-broadcast name ≠ the sanctions-registered name, an identity-concealment flag is raised (`sanction_identity_concealment`)
 7. `itu_mars_cache.json` — ITU MARS ship station registry cache (30-day expiry)
@@ -237,11 +240,23 @@ final_score = round(raw_behavioral_score × type_multiplier) + high_threat_indic
   (calc_bearing vs reported COG > 60°) are **only evaluated when dt ≤ 1h**
   (`PHYSICS_MISMATCH_MAX_DT_HOURS`) — at the normal 2h snapshot cadence, comparing an
   instantaneous SOG against a 2h average speed only produces false positives.
+- **Decision is count AND rate** (`PHYSICS_MISMATCH_MIN_COUNT`=2, `PHYSICS_MISMATCH_MIN_RATE`=0.2
+  of the pairs actually checked), and a bearing pair is only checked when **both** fixes are
+  under way (SOG ≥ `PHYSICS_BEARING_MIN_SOG_KN` 5kn — a drifting boat's heading is not its drift
+  direction) **and** report the same heading (≤ `PHYSICS_BEARING_STEADY_DEG` 30° — the ship didn't
+  turn); the displacement must disagree with *both* headings. Heading 0 / >360 (unset / 511) is
+  never compared. Why: once the local pipeline went hourly (2026-12-11) almost every pair fell
+  under the 1h gate, and "≥2 mismatches anywhere in 14 days" fired on any ship that turned twice
+  within an hour — impossible-physics went 9 → 870 vessels, critical 121 → 349, and the W51
+  weekly report doubled its critical count. On the 12-07→12-21 archive: old rule 1,213 hits
+  hourly vs 3 on the same tracks downsampled to 3h; new rule 31 (24 of them teleports)
 - Skips going-dark gaps (>18h) to avoid false positives
 
 **Box Pattern** (`check_box_pattern`):
 - ≥3 near-90° turns (65°-115° tolerance)
-- Path closed (start-end < 5km) or bounding box < 5km
+- Bounding box < 5km, or path closed (start-end < 5km) **with** bounding box <
+  `SPOOF_BOX_MAX_BBOX_KM` (10km) — a round-trip voyage also ends where it started
+  (bboxes of 220km / 459km were being flagged). Archive 12-07→12-21: 175 → 17 hits
 - Filters stationary points (speed < 0.5kn)
 - Suppressed when the pattern centroid is **in port** (berthing/anchorage maneuvering
   is right-angle turns in a small closed area by nature)
