@@ -45,7 +45,7 @@ AIS_TRACK_COMMERCIAL_DELTA_FILE = os.path.join(DATA_DIR, 'track_commercial_delta
 DASHBOARD_FILE = os.path.join(DOCS_DIR, 'data.json')
 IDENTITY_EVENTS_FILE = os.path.join(DATA_DIR, 'identity_events.json')
 
-# 身分變更事件：保留最近 5000 筆
+# 身分變更事件：保留最近 5000 筆（漁網信標的事件不寫入，見 is_beacon_identity_event）
 IDENTITY_EVENTS_MAX = 5000
 
 # AIS 歷史快照：每天保留 12 筆（每 2 小時一筆），共保留 90 天 = 1080 筆
@@ -699,6 +699,36 @@ def analyze_data(vessels):
 
 # --- 身分變更偵測 ---
 
+_beacon_rules = None
+
+
+def is_beacon_identity_event(event):
+    """這筆身分變更是不是漁網信標／浮標發出的（電量 % 跳動、電壓、BUOY、9xx…）。
+
+    2026-12 實測：5,000 筆上限裡 96.6% 是 `BUOY43146-03-76%` → `-75%` 這種電量變化，
+    檔案只涵蓋 4.75 小時 —— 評分的「近 7 天身分變更」實際只看到 5 小時，tier-2 也把
+    這些信標當成「身分變更船」收進來（歸檔的 tier-2 有 55% 是信標）。
+    排除規則沿用 analyze_suspicious.EXCLUSION_RULES；只因 MMSI 無效／MID 未指配
+    被排除的保留 —— 那是評分「同名分身」安全閥要看的假身分，不是信標。
+    """
+    global _beacon_rules
+    if _beacon_rules is None:
+        try:
+            import analyze_suspicious as _asus
+            _beacon_rules = (_asus.check_exclusion_rules,
+                             set(_asus.ALIAS_OVERRIDABLE_RULES))
+        except Exception as e:  # 規則載入失敗 → 不過濾，寧可多存
+            print(f"⚠️ 載入排除規則失敗，身分事件不過濾信標: {e}")
+            _beacon_rules = (None, set())
+    check, overridable = _beacon_rules
+    if check is None:
+        return False
+    names = {str(c.get(k)) for c in event.get('changes', [])
+             if c.get('field') == 'name' for k in ('old', 'new') if c.get(k)}
+    excluded, matched = check(str(event.get('mmsi', '')), names)
+    return excluded and not {r['id'] for r in matched} <= overridable
+
+
 def detect_identity_changes(vessels, profiles):
     """比對當前船舶資料與歷史 profile，偵測船名/呼號/IMO 變更"""
     events = []
@@ -820,12 +850,15 @@ def save_all(vessels, stats):
     # 2a-1. 偵測身分變更（必須在更新 profile 之前）
     new_events = detect_identity_changes(vessels, profiles)
     if new_events:
-        # 載入既有事件，追加新事件，保留上限
+        # 載入既有事件，追加新事件，濾掉漁網信標（既有檔裡的舊信標事件一併清掉），保留上限
         id_events = load_json(IDENTITY_EVENTS_FILE, [], expect_type=list)
         id_events.extend(new_events)
+        before = len(id_events)
+        id_events = [e for e in id_events if not is_beacon_identity_event(e)]
+        dropped = before - len(id_events)
         id_events = id_events[-IDENTITY_EVENTS_MAX:]
         atomic_write_json(IDENTITY_EVENTS_FILE, id_events)
-        print(f"  🔄 偵測到 {len(new_events)} 筆身分變更事件 (累計 {len(id_events)} 筆)")
+        print(f"  🔄 偵測到 {len(new_events)} 筆身分變更事件 (濾掉信標 {dropped} 筆，累計 {len(id_events)} 筆)")
 
     # 2a-2. 更新 profile（含 last_* 追蹤欄位）
     for v in vessel_list:

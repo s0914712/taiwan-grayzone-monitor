@@ -566,8 +566,8 @@
             if (B.active) parts.push(T(`下排數字來自本站威脅評分：最近 14 天出現過的 ${fmt(B.active)} 個 AIS 身分（含漁網信標）。`, `The lower row comes from this site's threat scoring of the ${fmt(B.active)} AIS identities (net beacons included) seen in the last 14 days.`));
             if (A.invalid) parts.push(T(`不可能存在的 MMSI 中，${fmt(A.unassigned)} 個國籍碼未分配、${fmt(A.malformed)} 個位數不對，${fmt(A.placeholder)} 個是 413000000 這類預設值。`,
                 `Of the impossible MMSIs, ${fmt(A.unassigned)} use an unassigned country code, ${fmt(A.malformed)} have the wrong length and ${fmt(A.placeholder)} are defaults such as 413000000.`));
-            if (E.total >= 5000) parts.push(T(`身分變更紀錄最多保留 5,000 筆，漁網信標改名太頻繁，目前只涵蓋最近 ${E.hours} 小時。`,
-                `The identity-change log keeps at most 5,000 records; net beacons rename so often that it currently covers only the last ${E.hours} hours.`));
+            if (E.total >= 5000) parts.push(T(`身分變更紀錄最多保留 5,000 筆，目前涵蓋最近 ${E.hours} 小時。`,
+                `The identity-change log keeps at most 5,000 records and currently covers the last ${E.hours} hours.`));
             document.getElementById('countNote').textContent = parts.join(' ');
         }
 
