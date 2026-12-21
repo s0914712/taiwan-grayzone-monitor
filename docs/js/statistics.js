@@ -565,7 +565,22 @@
         $('dataStatus').textContent = T('⏳ 尚未產生', '⏳ Pending');
     }
 
-    // 預設看最新的月報：統計頁看的是較長的時間尺度，週報另有 weekly-report.html。
+    // 預設看「結束日最新」的那一期：月中時最新的完整週報比上個月的月報新
+    // （12-21 打開頁面看到的是 11 月月報，W51 已經出來了）。同一天結束時月報優先
+    // ——統計頁看的是較長的時間尺度。只有滿 7 天的週報算數，月初不完整的週不搶預設。
+    function pickDefaultPeriod(m) {
+        var cands = m.monthly.map(function (e) { return { kind: 'monthly', key: e.month, end: e.end || '' }; })
+            .concat(m.weekly.filter(function (e) { return (e.days_covered || 0) >= 7; })
+                .map(function (e) { return { kind: 'weekly', key: e.week, end: e.end || '' }; }));
+        cands.sort(function (a, b) {
+            if (a.end !== b.end) return a.end < b.end ? 1 : -1;
+            return a.kind === 'monthly' ? -1 : (b.kind === 'monthly' ? 1 : 0);
+        });
+        if (cands.length) return cands[0];
+        if (m.weekly.length) return { kind: 'weekly', key: m.weekly[0].week };
+        return null;
+    }
+
     function loadManifest() {
         fetch(MANIFEST_URL + '?' + Date.now())
             .then(function (r) {
@@ -575,8 +590,8 @@
             .then(function (m) {
                 manifest = { weekly: m.weekly || [], monthly: m.monthly || [] };
                 renderPeriodList();
-                if (manifest.monthly.length) selectPeriod('monthly', manifest.monthly[0].month);
-                else if (manifest.weekly.length) selectPeriod('weekly', manifest.weekly[0].week);
+                var def = pickDefaultPeriod(manifest);
+                if (def) selectPeriod(def.kind, def.key);
                 else showPending();
             })
             .catch(function () { showPending(); });

@@ -103,3 +103,33 @@ def test_merge_keys_on_timestamp_not_period_key(monkeypatch, tmp_path):
     snaps = dst.load_merged_snapshots()
     # 用 timestamp 當鍵 → 2 份；若誤用 period_key → 會塌成 1 份
     assert len(snaps) == 2
+
+
+# ── 漁網信標不能當旁靠對象 ────────────────────────────────────────────
+
+def _fv(mmsi, name, lat=24.97156, lon=119.31847, **kw):
+    d = {"mmsi": mmsi, "name": name, "lat": lat, "lon": lon,
+         "speed": 0.5, "heading": 264.0, "type_name": "fishing"}
+    d.update(kw)
+    return d
+
+
+def test_fishing_boat_next_to_its_own_net_beacon_is_not_a_pair():
+    """閩泉台漁06609 與沿用母船船名的信標 MINQUANYU06609-10（MMSI 位數不對）。"""
+    boat = _fv("412451438", "MINQUANTAIYU06609")
+    beacon = _fv("66090010", "MINQUANYU06609-10", lat=24.97161, lon=119.31842,
+                type_name="unknown")
+    assert dst.find_pairs_in_snapshot([boat, beacon]) == []
+
+
+def test_two_real_vessels_alongside_still_pair():
+    a = _fv("412451438", "MINQUANTAIYU06609")
+    b = _fv("413222333", "HAI XING 8", lat=24.97161, lon=119.31842, type_name="tanker")
+    assert len(dst.find_pairs_in_snapshot([a, b])) == 1
+
+
+def test_gov_vessel_with_unassigned_mid_is_kept():
+    """海警船播未指配 MID（CHINACOASTGUARD14517 → 400…）仍要能被偵測旁靠。"""
+    assert not dst.is_nonvessel_transmitter(
+        _fv("400123456", "CHINACOASTGUARD14517", type_name="coastguard"))
+    assert dst.is_nonvessel_transmitter(_fv("66090010", "MINQUANYU06609-10"))

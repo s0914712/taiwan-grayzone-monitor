@@ -479,3 +479,20 @@ def test_summary_flags_whether_geoid_was_differentiated():
                "metric_id": "iqi_bandwidth", "is_speed": True, "anomalies": [],
                "differentiated": False}]
     assert M.build_summary(groups, [])["geoid_differentiated"] is False
+
+
+def test_series_differing_only_by_sampling_jitter_is_geoid_ignored():
+    """2026-11 實際資料：四個分區只差 0.01 Mbps、Speed Test 一字不差 —— 是全國值。"""
+    speed = {"bandwidth_download": 124.14, "latency_idle": 74.09}
+    groups = [_group("taipei", [13.86, 14.46, 14.32, 14.4102], speed),
+              _group("takao", [13.86, 14.46, 14.31, 14.4176], speed),
+              _group("fukien", [13.86, 14.46, 14.32, 14.4102], speed),
+              _group("taiwan_province", [13.86, 14.46, 14.31, 14.4176], speed)]
+    assert M.detect_geoid_ignored(groups) is True
+
+
+def test_real_regional_differences_survive_tolerance():
+    groups = [_group("taipei", [14.2, 14.3], {"bandwidth_download": 124.7}),
+              _group("fukien", [14.2, 14.8], {"bandwidth_download": 124.7})]
+    assert M.detect_geoid_ignored(groups) is False
+

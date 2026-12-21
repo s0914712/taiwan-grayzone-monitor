@@ -554,7 +554,7 @@ def county_records_from_groups(groups, roster=None, differentiated=True):
 
 
 def detect_geoid_ignored(groups):
-    """四個分區的值完全相同 → Radar 靜默忽略了 `geoId`。
+    """四個分區的值（在取樣抖動內）完全相同 → Radar 靜默忽略了 `geoId`。
 
     **這是實跑管線才抓到的假陽性**（2026-08-29）：探測只驗「HTTP 200 且有值」，
     但 quality 端點對 `geoId` 是照收不誤、照回全國值。四個地理位置差極遠的分區
@@ -563,17 +563,41 @@ def detect_geoid_ignored(groups):
 
     偵測到就不能把這些數字當分區值用：寧可只顯示一個全國值，也不要在地圖上畫出
     四塊「各自量到的網速」。
+
+    比對要容許**取樣抖動**：2026-11 的四個分區序列最多差 0.01 Mbps（14.4102 vs
+    14.4176），Speed Test 每個欄位一字不差 —— 明明是全國值，完全相等的比對卻判成
+    「各分區不同」，圖例顯示了四個 14.4 Mbps 的「分區」。真正不同的分區差距是數倍
+    （金馬 vs 臺北），`GEOID_IGNORED_REL_TOL` 的 1% 遠在兩者之間。
     """
     available = [g for g in groups if g.get("status") == "available"]
     if len(available) < 2:
         return False
 
-    def signature(group):
-        return (json.dumps(group.get("series", {}).get("values")),
-                json.dumps(group.get("speed_test"), sort_keys=True))
+    def series(group):
+        return group.get("series", {}).get("values") or []
 
-    first = signature(available[0])
-    return all(signature(g) == first for g in available[1:])
+    first = available[0]
+    return all(_values_close(series(g), series(first)) and
+               _values_close(g.get("speed_test"), first.get("speed_test"))
+               for g in available[1:])
+
+
+GEOID_IGNORED_REL_TOL = 0.01
+
+
+def _values_close(a, b, rel=GEOID_IGNORED_REL_TOL):
+    """兩份序列／Speed Test 摘要在相對誤差 rel 內逐項相同（None 只等於 None）。"""
+    if isinstance(a, dict) or isinstance(b, dict):
+        if not isinstance(a, dict) or not isinstance(b, dict) or a.keys() != b.keys():
+            return False
+        return all(_values_close(a[k], b[k], rel) for k in a)
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
+        if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)) or len(a) != len(b):
+            return False
+        return all(_values_close(x, y, rel) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= rel * max(abs(a), abs(b), 1e-9)
+    return a == b
 
 
 def build_summary(groups, counties):

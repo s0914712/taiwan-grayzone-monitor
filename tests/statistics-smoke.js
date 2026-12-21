@@ -1,7 +1,7 @@
 /**
  * Smoke test — 統計分析頁（docs/statistics.html + js/statistics.js）
  * 新聞式長文頁：資料組成的斗大標題 → 熱區地圖與排行 → 船種／船籍長條圖 → 逐週折線。
- * 舊的暗船趨勢／軍演預測／SCFI 圖表全部移除。驗證：期別 chips（預設最新月報）→
+ * 舊的暗船趨勢／軍演預測／SCFI 圖表全部移除。驗證：期別 chips（預設結束日最新的一期）→
  * 標題與熱區地名 → 熱區圖層 → 長條圖 → 逐週折線 → 無熱區與空狀態，
  * 並守住「舊內容不得回歸」與「熱區色階走共用模組」。
  */
@@ -153,8 +153,23 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
     assert(el.periodListWeekly.innerHTML.includes('2026-W35'), 'weekly chip rendered');
     assert(el.periodListMonthly.innerHTML.includes('2026-08'), 'monthly chip rendered');
-    assert(el.periodListMonthly.innerHTML.includes('active'), 'latest month auto-selected');
-    assert(!el.periodListWeekly.innerHTML.includes('active'), 'only one period active');
+    // 預設＝結束日最新的一期：滿 7 天的 W36（09-06 結束）比 8 月月報新
+    assert(el.periodListWeekly.innerHTML.includes('aria-pressed="true" data-kind="weekly" data-label="2026-W36"'),
+        'newest full week auto-selected');
+    assert(!el.periodListMonthly.innerHTML.includes('active'), 'only one period active');
+
+    // 月報結束日不早於最新完整週 → 月報優先；不滿 7 天的週不搶預設
+    const monthEnv = makeEnv({
+        weekly: [{ week: '2026-W36', start: '2026-08-31', end: '2026-09-06', days_covered: 2 },
+                 { week: '2026-W35', start: '2026-08-24', end: '2026-08-30', days_covered: 7 }],
+        monthly: [{ month: '2026-08', start: '2026-08-01', end: '2026-08-31', days_covered: 31 }],
+    });
+    monthEnv.domReady.forEach((fn) => fn());
+    await tick(); await tick(); await tick();
+    assert(monthEnv.elements.periodListMonthly.innerHTML.includes('active'),
+        'monthly report wins when it ends no earlier than the newest full week');
+    assert(!monthEnv.elements.periodListWeekly.innerHTML.includes('active'),
+        'partial week does not take the default');
 
     // 斗大標題由數字與熱區地名組成
     assert(el.heroTitle.textContent.includes('303'), 'headline carries cable-loiter vessel count');

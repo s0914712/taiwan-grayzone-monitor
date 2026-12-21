@@ -16,6 +16,36 @@ from geo_utils import haversine_km
 from geofence import PORTS, CN_PORTS, PORT_EXCLUSION_KM, CN_PORT_EXCLUSION_KM, is_in_port
 from io_utils import atomic_write_json
 
+GOV_TYPES = ("coastguard", "msa", "rescue", "research")
+_exclusion_check = None
+
+
+def is_nonvessel_transmitter(v):
+    """漁網信標／浮標／無效 MMSI 的發射器不能當旁靠對象。
+
+    原本只濾名稱含 % 或 BUOY，漏掉沿用母船船名的信標（MINQUANYU06609-10，
+    MMSI 66090010 位數不對）：14 天 134 件旁靠裡有 66 件一方是信標，漁船跟
+    自己的漁網信標並排就被判成可疑旁靠，還替那艘漁船在評分加 5 分。
+    排除規則與威脅評分同一套（analyze_suspicious.EXCLUSION_RULES）；公務船
+    例外 —— 海警船也會播未指配的 MID（CHINACOASTGUARD14517 播 400）。
+    """
+    global _exclusion_check
+    name = v.get("name", "") or ""
+    if "%" in name or "BUOY" in name.upper():
+        return True
+    if v.get("gov") or v.get("type_name") in GOV_TYPES:
+        return False
+    if _exclusion_check is None:
+        try:
+            from analyze_suspicious import check_exclusion_rules
+            _exclusion_check = check_exclusion_rules
+        except Exception as e:  # 規則載入失敗 → 只用上面的名稱規則
+            print(f"⚠️ 載入排除規則失敗，旁靠只濾 %/BUOY: {e}")
+            _exclusion_check = False
+    if not _exclusion_check:
+        return False
+    return _exclusion_check(str(v.get("mmsi", "")), {name})[0]
+
 DATA_DIR = Path("data")
 DOCS_DIR = Path("docs")
 # tier-1 軌跡歷史已搬至 docs/；tier-2（商船/油輪/身分變更船）在 data/
@@ -143,9 +173,8 @@ def find_pairs_in_snapshot(vessels):
         lon = v.get("lon")
         if lat is None or lon is None:
             continue
-        # 排除浮標與漁具（名稱含 % 或 BUOY）
-        vname = v.get("name", "") or ""
-        if "%" in vname or "BUOY" in vname.upper():
+        # 排除浮標、漁網信標、無效 MMSI（與威脅評分同一套排除規則）
+        if is_nonvessel_transmitter(v):
             continue
         speed = v.get("speed", 0) or 0
         if speed > MAX_SPEED_KN:

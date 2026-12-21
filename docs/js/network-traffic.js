@@ -906,15 +906,36 @@
         marker.openPopup();
     }
 
+    // 掃描每 2 小時一輪；超過這個時數沒更新就不能再說「目前」怎樣。
+    // 2026-12 掃描 workflow 停用後，頁面拿 11-29 的資料寫了三週「目前未見持續性異常」。
+    var STALE_HOURS = 6;
+    function dataAgeHours() {
+        if (state.isDemo || !state.data || !state.data.generated_at) return null;
+        var ts = new Date(state.data.generated_at).getTime();
+        return isNaN(ts) ? null : (Date.now() - ts) / 3600000;
+    }
+
     function renderCurrentStatus() {
         var current = currentEvents();
         var hero = el('currentStatus');
-        hero.classList.toggle('is-alert', current.length > 0);
+        var age = dataAgeHours();
+        var stale = age != null && age > STALE_HOURS;
+        hero.classList.toggle('is-alert', current.length > 0 && !stale);
+        hero.classList.toggle('is-stale', stale);
+        var updated = state.data.generated_at ? new Date(state.data.generated_at).toLocaleString() : '--';
+        if (stale) {
+            var days = Math.floor(age / 24);
+            var ago = days >= 1 ? t(days + ' 天', days + ' day' + (days > 1 ? 's' : ''))
+                : t(Math.round(age) + ' 小時', Math.round(age) + ' hours');
+            el('statusConclusion').textContent = t('資料已停止更新 ' + ago + '，無法判斷目前狀態',
+                'Data stopped updating ' + ago + ' ago — current status unknown');
+            el('statusMeta').textContent = t('以下為最後一次掃描的結果 · 更新 ', 'Showing the last scan · updated ') + updated;
+            return;
+        }
         el('statusConclusion').textContent = current.length
             ? t(current.length + ' 個監測訊號仍異常', current.length + ' monitored signal(s) remain abnormal')
             : t('目前未見持續性異常', 'No sustained anomaly detected now');
-        el('statusMeta').textContent = t('依最新可用資料判定 · 更新 ', 'Based on latest available data · updated ') +
-            (state.data.generated_at ? new Date(state.data.generated_at).toLocaleString() : '--');
+        el('statusMeta').textContent = t('依最新可用資料判定 · 更新 ', 'Based on latest available data · updated ') + updated;
     }
 
     function renderIslands() {
@@ -1355,8 +1376,10 @@
         renderOutages();
         el('updateInfo').textContent = t('資料更新時間: ', 'Updated: ') +
             (state.data.generated_at ? new Date(state.data.generated_at).toLocaleString() : '--');
+        var ageH = dataAgeHours();
         el('dataStatus').textContent = state.isDemo ? t('示範資料', 'Demo data') :
-            (Object.keys(state.sourceErrors).length ? '⚠' : '✅');
+            ((ageH != null && ageH > STALE_HOURS) ? t('⚠ 已停更', '⚠ Stale') :
+                (Object.keys(state.sourceErrors).length ? '⚠' : '✅'));
     }
 
     async function load() {
