@@ -131,6 +131,14 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'docs', 'js', 'networ
     assert(html.includes('leaflet@1.9.4'), 'Leaflet runtime is loaded');
     assert(html.includes('id="trendPanel"'), 'trend panel contract exists');
     assert(elements.statusConclusion.textContent, 'current status rendered');
+    // 提交的 cf_radar.json 若已超過 6 小時沒更新，標題不能再說「目前」怎樣
+    const cfAgeH = (Date.now() - new Date(cf.generated_at).getTime()) / 3600000;
+    if (cfAgeH > 6) {
+        assert(elements.statusConclusion.textContent.includes('停止更新'),
+            'stale data is labelled as stale, not as "no anomaly now"');
+        assert(!elements.statusConclusion.textContent.includes('目前未見'),
+            'stale data never claims there is no anomaly right now');
+    }
     assert(elements.islandStatus.innerHTML.includes('金門'), 'Kinmen card rendered');
     assert(elements.islandStatus.innerHTML.includes('馬祖'), 'Matsu card rendered');
     assert(elements.islandStatus.innerHTML.includes('資料不足'), 'missing Matsu is not misreported as online');
