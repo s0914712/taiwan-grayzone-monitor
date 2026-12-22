@@ -337,8 +337,202 @@
             });
     }
 
+    // ── 資料涵蓋與方法變更 ────────────────────────────────
+    var Q_LABEL = {
+        good: ['資料完整', 'Complete data'], degraded: ['資料有缺口', 'Gaps in data'],
+        poor: ['資料嚴重不足', 'Severely incomplete'], unknown: ['涵蓋度未知', 'Coverage unknown']
+    };
+    function qColor(n) {
+        // 一天 12 個 2 小時時段
+        if (n >= 10) return '#1f8a5b';
+        if (n >= 6) return '#c98a00';
+        if (n >= 1) return '#d35400';
+        return '#c0392b';
+    }
+
+    function renderQuality(report) {
+        var cov = report.coverage, notes = report.method_notes || [];
+        var panel = $('qualityPanel');
+        if (!panel) return;
+        if (!cov && !notes.length) { panel.style.display = 'none'; return; }
+        panel.style.display = '';
+        var q = cov && cov.known ? cov.quality : 'unknown';
+        $('qBadge').className = 'q-badge q-' + q;
+        $('qBadge').textContent = (Q_LABEL[q] || Q_LABEL.unknown)[zh() ? 0 : 1];
+        var txt = '';
+        if (cov && cov.known) {
+            var pct = Math.round(cov.fill_rate * 100);
+            txt = zh()
+                ? '本期 ' + cov.slots_expected + ' 個 2 小時時段中，' + cov.slots_filled +
+                  ' 個有 AIS 快照（' + pct + '%）；最長斷檔 ' + cov.max_gap_h + ' 小時' +
+                  (cov.median_interval_h != null ? '，快照間隔中位數 ' + cov.median_interval_h + ' 小時' : '') + '。'
+                : cov.slots_filled + ' of ' + cov.slots_expected + ' two-hour slots had an AIS snapshot (' +
+                  pct + '%); longest gap ' + cov.max_gap_h + ' h' +
+                  (cov.median_interval_h != null ? ', median interval ' + cov.median_interval_h + ' h' : '') + '.';
+            if (q !== 'good') {
+                txt += zh()
+                    ? '快照稀疏時，低速徘徊與旁靠需要連續觀測才成立，時數與船數會被系統性低估 —— 這不代表船變少。'
+                    : ' Sparse snapshots break the continuous observation that loitering and STS need, so hours and counts are biased low; it does not mean fewer ships.';
+            }
+            if (cov.partial) {
+                txt += zh() ? '（快照紀錄從 ' + String(cov.since).slice(0, 10) + ' 才開始，之前的天數未計）'
+                            : ' (snapshot log starts ' + String(cov.since).slice(0, 10) + '; earlier days not counted)';
+            }
+        } else if (cov) {
+            txt = zh() ? '本期沒有快照紀錄可查（紀錄只保留 90 天）。' : 'No snapshot log for this period (kept 90 days).';
+        }
+        $('qText').textContent = txt;
+        var days = cov && cov.per_day ? Object.keys(cov.per_day).sort() : [];
+        $('qDays').innerHTML = days.map(function (d) {
+            var n = cov.per_day[d];
+            return '<div class="day-cell" style="background:' + qColor(n) + '" title="' + esc(d) + '">' +
+                esc(d.slice(5)) + '<br><b>' + n + '</b>/12</div>';
+        }).join('');
+        $('qNotes').innerHTML = notes.map(function (n) {
+            var tag = n.scope === 'in_period'
+                ? '<span class="tag tag-warn">' + (zh() ? '本期內變更' : 'changed this period') + '</span>'
+                : n.scope === 'after_period'
+                    ? '<span class="tag tag-warn">' + (zh() ? '本期之後才變更 —— 本期數字是變更前的算法' : 'changed after this period — figures predate it') + '</span>'
+                    : '<span class="tag tag-muted">' + (zh() ? '上期之後變更' : 'changed since last period') + '</span>';
+            return '<li><b class="mono">' + esc(n.date) + '</b>' + tag + '　' + esc(zh() ? n.zh : n.en) + '</li>';
+        }).join('');
+    }
+
+    // ── 各海纜曝險 ───────────────────────────────────────
+    function renderCables(report) {
+        var list = report.cable_exposure;
+        var panel = $('cablePanel');
+        if (!panel) return;
+        if (!list) { panel.style.display = 'none'; return; }
+        panel.style.display = '';
+        $('cableTable').innerHTML = list.slice(0, 12).map(function (c) {
+            var t = c.by_type || {};
+            var top = (c.top_vessels || [])[0];
+            return '<tr data-mmsi="' + esc(top ? top.mmsi : '') + '">' +
+                '<td>' + esc(c.name) + (c.sanctioned_vessels
+                    ? ' <span class="tag tag-warn">' + (zh() ? '制裁船 ' : 'sanctioned ') + c.sanctioned_vessels + '</span>' : '') + '</td>' +
+                '<td class="num">' + c.loiter_hours + '</td>' +
+                '<td class="num">' + c.vessels + '</td>' +
+                '<td class="num">' + c.max_event_hours + '</td>' +
+                '<td class="num">' + HotspotLayer.speedLabel(c.avg_speed_kn) + '</td>' +
+                '<td class="mono">' + (t.commercial || 0) + ' / ' + (t.fishing || 0) + ' / ' +
+                ((t.gov || 0) + (t.other || 0)) + '</td>' +
+                '<td>' + (top ? esc(top.name || ('MMSI ' + top.mmsi)) + ' <span class="v-mmsi">' +
+                    esc(zh() ? top.flag_zh : top.flag_en) + ' · ' + top.hours + ' h</span>' : '—') + '</td></tr>';
+        }).join('') || '<tr><td colspan="7">' +
+            (zh() ? '本期沒有可指派到海纜的徘徊事件' : 'No loiter events could be assigned to a cable this period') + '</td></tr>';
+        var un = report.cable_exposure_unassigned_events || 0;
+        $('cableNote').textContent = zh()
+            ? '一次「徘徊事件」= 同一艘船在海纜 5 公里內、低於 5 節、連續 3 小時以上；以事件中心點最近的海纜（6 公里內）歸屬。' +
+              (un ? un + ' 件事件中心離所有海纜超過 6 公里，未列入。' : '') + '港內停泊不計。'
+            : 'A loiter event = one vessel within 5 km of a cable, below 5 kn, for 3+ consecutive hours; assigned to the cable nearest its centre (within 6 km).' +
+              (un ? ' ' + un + ' event(s) centred more than 6 km from any cable are not listed.' : '') + ' In-port berthing is excluded.';
+        bindFocusRows('#cableTable tr[data-mmsi]');
+    }
+
+    // ── 制裁船 ───────────────────────────────────────────
+    function renderSanctions(report) {
+        var list = report.sanctioned;
+        var panel = $('sanctionPanel');
+        if (!panel) return;
+        if (!list) { panel.style.display = 'none'; return; }
+        panel.style.display = '';
+        $('sanctionTable').innerHTML = list.slice(0, 40).map(function (x) {
+            var conceal = x.identity_concealment
+                ? ' <span class="tag tag-warn">' + (zh() ? '船名與登記不符' : 'name ≠ listing') + '</span>' : '';
+            return '<tr data-mmsi="' + esc(x.mmsi) + '">' +
+                '<td><div class="v-name">' + (esc(x.ais_name) || '—') + conceal + '</div><div class="v-mmsi mono">' + esc(x.mmsi) + '</div></td>' +
+                '<td><div>' + (esc(x.registered_name) || '—') + '</div><div class="v-mmsi mono">' + (x.imo ? 'IMO ' + esc(x.imo) : '') + '</div></td>' +
+                '<td>' + (x.programs && x.programs.length ? esc(x.programs.join(', ')) : '—') + '</td>' +
+                '<td>' + esc(zh() ? x.flag_zh : x.flag_en) + '</td>' +
+                '<td class="num">' + (x.days_seen || 0) + '</td>' +
+                '<td class="num">' + (x.cable_loiter_hours > 0 ? x.cable_loiter_hours : '—') + '</td>' +
+                '<td class="num">' + (x.offshore_loiter_days > 0 ? x.offshore_loiter_days : '—') + '</td>' +
+                '<td class="num">' + (x.sts_count ? x.sts_count : '—') + '</td></tr>';
+        }).join('') || '<tr><td colspan="8">' + (zh() ? '本期沒有制裁名單上的船' : 'No sanctioned vessels this period') + '</td></tr>';
+        var c = (report.summary || {}).sanction_identity_concealment;
+        var missing = list.filter(function (x) { return !x.imo; }).length;
+        $('sanctionNote').textContent = (zh()
+            ? '以 IMO 比對聯合國 1718 名單與多國影子船隊黑名單（OFAC／英國／歐盟／瑞士／紐西蘭／UANI 等）。' +
+              (c ? c + ' 艘 AIS 廣播的船名與制裁登記名不同 —— 改名是影子船隊常見的掩護手法。' : '') +
+              '上榜代表需要追查，不代表船上正在進行違規交易。'
+            : 'Matched by IMO against the UN 1718 list and a multi-agency shadow-fleet blacklist (OFAC / UK / EU / Switzerland / NZ / UANI and others).' +
+              (c ? ' ' + c + ' broadcast a different name from the listing — renaming is a common shadow-fleet cover.' : '') +
+              ' A listing is a lead to follow up, not proof of an illicit transfer.') +
+            (missing ? (zh() ? '（' + missing + ' 艘的登記資料暫缺：在記錄登記資料之前累積，且已離開目前的 14 天評分視窗）'
+                             : ' (' + missing + ' without listing details: accumulated before details were recorded and no longer in the current 14-day scoring window)') : '');
+        bindFocusRows('#sanctionTable tr[data-mmsi]');
+    }
+
+    // ── 常客與新面孔 ─────────────────────────────────────
+    function renderRecurrence(report) {
+        var r = report.recurrence;
+        var panel = $('recurrencePanel');
+        if (!panel) return;
+        if (!r) { panel.style.display = 'none'; return; }
+        panel.style.display = '';
+        var figs = [[r.persistent_vessels, zh() ? '常客' : 'Regulars']];
+        if (r.history_sufficient) {
+            figs.push([r.returning_vessels, zh() ? '前 4 週曾上榜' : 'Listed before']);
+            figs.push([r.new_vessels, zh() ? '新面孔' : 'Newcomers']);
+        }
+        $('recFigs').innerHTML = figs.map(function (f) {
+            return '<div><b>' + (f[0] == null ? '—' : Number(f[0]).toLocaleString()) + '</b>' + esc(f[1]) + '</div>';
+        }).join('');
+        $('recTable').innerHTML = (r.persistent || []).slice(0, 10).map(function (v) {
+            return '<tr data-mmsi="' + esc(v.mmsi) + '"><td><div class="v-name">' + (esc(v.name) || '—') +
+                '</div><div class="v-mmsi">' + esc(typeLabel(v.vessel_type)) + ' · ' + esc(zh() ? v.flag_zh : v.flag_en) + '</div></td>' +
+                '<td class="num">' + v.prior_weeks_flagged + '/' + r.lookback_weeks + '</td>' +
+                '<td class="num">' + v.days_seen + '</td>' +
+                '<td class="num">' + v.max_risk_score + '</td></tr>';
+        }).join('') || '<tr><td colspan="4">—</td></tr>';
+        $('recNote').textContent = r.history_sufficient
+            ? (zh() ? '常客＝前 4 週中至少 3 週也在高風險名單上，長期盤據比單次出現更值得追。新面孔＝前 4 週都沒出現；評分規則或快照頻率改變時新面孔會暴增，請對照上方「方法變更」。每日只累積前 400 艘，名單外不等於沒有出現。'
+                    : 'Regulars were also listed in at least 3 of the previous 4 weeks — persistent presence matters more than a one-off. Newcomers were not listed in any of them; rule or cadence changes inflate this number, so check the method notes above. Only the top 400 vessels a day are accumulated.')
+            : (zh() ? '回看期只累積了 ' + r.history_days + ' 天（需 21 天以上），暫不判定新面孔。'
+                    : 'Only ' + r.history_days + ' day(s) of history in the lookback (21+ needed), so newcomers are not classified yet.');
+        bindFocusRows('#recTable tr[data-mmsi]');
+    }
+
+    // ── 觸發指標分布 ─────────────────────────────────────
+    function renderSignals(report) {
+        var sg = report.signals;
+        var panel = $('signalPanel');
+        if (!panel) return;
+        if (!sg) { panel.style.display = 'none'; return; }
+        panel.style.display = '';
+        var counts = sg.counts || {}, labels = sg.labels || {};
+        var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+        var max = keys.length ? counts[keys[0]] : 0;
+        $('signalBars').innerHTML = keys.map(function (k) {
+            var l = labels[k] || [k, k];
+            return '<div class="sig-row"><span>' + esc(zh() ? l[0] : l[1]) + '</span>' +
+                '<span><span class="sig-bar" style="display:block;width:' + (max ? Math.max(1, counts[k] / max * 100) : 0) + '%"></span></span>' +
+                '<span class="sig-num">' + counts[k] + '</span></div>';
+        }).join('') || '<div class="panel-note">' + (zh()
+            ? '本期的日資料是在記錄觸發指標之前累積的，下一期起才有這張分布。'
+            : 'This period was accumulated before indicators were recorded; the breakdown starts next period.') + '</div>';
+        var n = sg.vessels_with_signals || 0, total = (report.summary || {}).unique_highrisk || 0;
+        $('signalNote').textContent = keys.length ? (zh()
+            ? '一艘船通常同時觸發多項；以 ' + n + ' 艘有指標紀錄的船計' + (n < total ? '（本期共 ' + total + ' 艘，其餘在記錄上線前累積）' : '') + '。某一項突然暴增時，先懷疑規則或資料，再懷疑威脅。'
+            : 'Most vessels trip several at once; based on ' + n + ' vessel(s) with indicator records' + (n < total ? ' (of ' + total + '; the rest predate recording)' : '') + '. When one indicator spikes, suspect the rules or data before the threat.') : '';
+    }
+
+    function bindFocusRows(sel) {
+        Array.prototype.forEach.call(document.querySelectorAll(sel), function (tr) {
+            tr.addEventListener('click', function () {
+                if (tr.dataset.mmsi) focusVessel(tr.dataset.mmsi);
+            });
+        });
+    }
+
     function renderReport(report) {
         renderSummary(report);
+        renderQuality(report);
+        renderCables(report);
+        renderSanctions(report);
+        renderRecurrence(report);
+        renderSignals(report);
         plotHotspots(report.hotspots || []);
         plotVessels(report.vessels || []);
         renderHotspotTable(report.hotspots || []);

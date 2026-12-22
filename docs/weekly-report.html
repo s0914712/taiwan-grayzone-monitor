@@ -213,6 +213,24 @@
 
         #updateInfo { padding: 6px 12px 14px; font-size: var(--fs-label); color: var(--text-secondary); }
 
+        /* 資料涵蓋／方法變更（aggregate_highrisk.coverage_stats / method_notes） */
+        .quality-panel { margin-top: 14px; }
+        .quality-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 10px 12px 4px; }
+        .q-badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: var(--fs-caption); font-weight: 700; color: #fff; }
+        .q-good { background: #1f8a5b; } .q-degraded { background: #c98a00; } .q-poor { background: #c0392b; } .q-unknown { background: #7a8899; }
+        .q-text { font-size: var(--fs-body); color: var(--text-primary); line-height: 1.7; }
+        .day-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; padding: 6px 12px 10px; }
+        .day-cell { border-radius: 4px; padding: 4px 6px; font-size: var(--fs-label); color: #fff; text-align: center; line-height: 1.4; }
+        .method-notes { margin: 0; padding: 0 12px 12px 30px; font-size: var(--fs-caption); color: var(--text-primary); line-height: 1.75; }
+        .method-notes li { margin-top: 4px; }
+        .tag { display: inline-block; padding: 0 6px; margin-left: 4px; border-radius: 3px; font-size: var(--fs-label); border: 1px solid currentColor; }
+        .tag-warn { color: #c0392b; } .tag-muted { color: var(--text-secondary); }
+        .sig-row { display: grid; grid-template-columns: minmax(140px, 220px) 1fr 52px; gap: 8px; align-items: center; padding: 3px 12px; font-size: var(--fs-caption); }
+        .sig-bar { height: 10px; border-radius: 3px; background: var(--accent-cyan); min-width: 2px; }
+        .sig-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+        .panel-note { padding: 6px 12px 10px; font-size: var(--fs-label); color: var(--text-secondary); line-height: 1.7; }
+        .rec-figs { display: flex; flex-wrap: wrap; gap: 18px; padding: 10px 12px 2px; font-size: var(--fs-caption); color: var(--text-secondary); }
+        .rec-figs b { display: block; font-size: 22px; color: var(--text-primary); }
         .panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         @media (max-width: 900px) {
             #map { max-height: 380px; min-height: 240px; }
@@ -319,6 +337,14 @@
 
             <div class="coverage-note" id="coverageNote" style="display:none"></div>
 
+            <!-- 資料涵蓋與方法變更：數字能不能跟上一期比，先看這裡 -->
+            <div class="panel quality-panel" id="qualityPanel" style="display:none">
+                <div class="panel-title"><span class="lang-zh-only">📶 資料涵蓋與方法變更（數字能不能比，先看這裡）</span><span class="lang-en-only">📶 Data coverage &amp; method changes (read before comparing periods)</span></div>
+                <div class="quality-head"><span class="q-badge" id="qBadge"></span><span class="q-text" id="qText"></span></div>
+                <div class="day-strip" id="qDays"></div>
+                <ul class="method-notes" id="qNotes"></ul>
+            </div>
+
             <!-- 地圖 -->
             <div class="panel map-panel">
                 <div class="panel-title"><span class="lang-zh-only">📍 低速徘徊熱區（0.1° 網格）＋ 高風險船位置 ＋ 海纜路線</span><span class="lang-en-only">📍 Loitering hotspots (0.1° grid) + high-risk vessel positions + cable routes</span></div>
@@ -371,6 +397,73 @@
                         </tr></thead>
                         <tbody id="hotspotTable"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- 各海纜曝險 -->
+            <div class="panel" style="margin-top:16px" id="cablePanel">
+                <div class="panel-title"><span class="lang-zh-only">🔌 各海纜曝險（徘徊事件指派到最近的海纜；點列定位該纜停最久的船）</span><span class="lang-en-only">🔌 Exposure by cable (loiter events assigned to the nearest cable; click to locate its longest-staying vessel)</span></div>
+                <div class="table-scroll">
+                    <table class="rpt-table">
+                        <thead><tr>
+                            <th><span class="lang-zh-only">海纜</span><span class="lang-en-only">Cable</span></th>
+                            <th class="num"><span class="lang-zh-only">低速停留 h</span><span class="lang-en-only">Loiter h</span></th>
+                            <th class="num"><span class="lang-zh-only">船數</span><span class="lang-en-only">Vessels</span></th>
+                            <th class="num"><span class="lang-zh-only">最長一次 h</span><span class="lang-en-only">Longest h</span></th>
+                            <th class="num"><span class="lang-zh-only">均速 kn</span><span class="lang-en-only">Avg kn</span></th>
+                            <th><span class="lang-zh-only">船種（商／漁／其他）</span><span class="lang-en-only">Mix (merchant / fishing / other)</span></th>
+                            <th><span class="lang-zh-only">停最久的船</span><span class="lang-en-only">Longest-staying vessel</span></th>
+                        </tr></thead>
+                        <tbody id="cableTable"></tbody>
+                    </table>
+                </div>
+                <div class="panel-note" id="cableNote"></div>
+            </div>
+
+            <!-- 制裁船名冊 -->
+            <div class="panel" style="margin-top:16px" id="sanctionPanel">
+                <div class="panel-title"><span class="lang-zh-only">🚫 本期出現的制裁船（IMO 比對；點列可定位地圖）</span><span class="lang-en-only">🚫 Sanctioned vessels seen this period (IMO match; click to locate)</span></div>
+                <div class="table-scroll">
+                    <table class="rpt-table">
+                        <thead><tr>
+                            <th><span class="lang-zh-only">AIS 船名 / MMSI</span><span class="lang-en-only">AIS name / MMSI</span></th>
+                            <th><span class="lang-zh-only">制裁登記名 / IMO</span><span class="lang-en-only">Listed name / IMO</span></th>
+                            <th><span class="lang-zh-only">制裁機構</span><span class="lang-en-only">Listed by</span></th>
+                            <th><span class="lang-zh-only">船籍</span><span class="lang-en-only">Flag</span></th>
+                            <th class="num"><span class="lang-zh-only">出現天數</span><span class="lang-en-only">Days</span></th>
+                            <th class="num"><span class="lang-zh-only">海纜停留 h</span><span class="lang-en-only">Cable h</span></th>
+                            <th class="num"><span class="lang-zh-only">外海徘徊天</span><span class="lang-en-only">Offshore d</span></th>
+                            <th class="num">STS</th>
+                        </tr></thead>
+                        <tbody id="sanctionTable"></tbody>
+                    </table>
+                </div>
+                <div class="panel-note" id="sanctionNote"></div>
+            </div>
+
+            <div class="panel-grid" style="margin-top:16px">
+                <!-- 常客與新面孔 -->
+                <div class="panel" id="recurrencePanel">
+                    <div class="panel-title"><span class="lang-zh-only">🔁 常客與新面孔（回看前 4 週）</span><span class="lang-en-only">🔁 Regulars vs. newcomers (previous 4 weeks)</span></div>
+                    <div class="rec-figs" id="recFigs"></div>
+                    <div class="table-scroll">
+                        <table class="rpt-table">
+                            <thead><tr>
+                                <th><span class="lang-zh-only">常客（前 4 週有 ≥3 週上榜）</span><span class="lang-en-only">Regulars (listed ≥3 of prior 4 weeks)</span></th>
+                                <th class="num"><span class="lang-zh-only">週數</span><span class="lang-en-only">Weeks</span></th>
+                                <th class="num"><span class="lang-zh-only">本期天數</span><span class="lang-en-only">Days</span></th>
+                                <th class="num"><span class="lang-zh-only">分數</span><span class="lang-en-only">Score</span></th>
+                            </tr></thead>
+                            <tbody id="recTable"></tbody>
+                        </table>
+                    </div>
+                    <div class="panel-note" id="recNote"></div>
+                </div>
+                <!-- 觸發指標分布 -->
+                <div class="panel" id="signalPanel">
+                    <div class="panel-title"><span class="lang-zh-only">🧭 為什麼上榜（觸發指標 → 船數）</span><span class="lang-en-only">🧭 Why they were listed (indicator → vessels)</span></div>
+                    <div id="signalBars" style="padding:8px 0"></div>
+                    <div class="panel-note" id="signalNote"></div>
                 </div>
             </div>
 

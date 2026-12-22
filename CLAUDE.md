@@ -272,7 +272,8 @@ final_score = round(raw_behavioral_score × type_multiplier) + high_threat_indic
 
 ### Output
 - `data/suspicious_vessels.json` — Top 50 suspicious vessels + top 200 classifications + full summary stats
-- `data/highrisk_snapshot.json`（**gitignored** — update-ais.yml 一天寫 ~17 次）— 全部 suspicious 的 compact 列（`compact_highrisk_row`），供 `aggregate_highrisk.py` 累積成週/月報；`cable_details` 另帶 `loiter_events`（每段 ≥3h 徘徊的起訖/中心/均速，cap 5）與 `loiter_avg_speed_kn`
+- `data/highrisk_snapshot.json`（**gitignored** — update-ais.yml 一天寫 ~17 次）— 全部 suspicious 的 compact 列（`compact_highrisk_row`），供 `aggregate_highrisk.py` 累積成週/月報；`cable_details` 另帶 `loiter_events`（每段 ≥3h 徘徊的起訖/中心/均速，cap 5）與 `loiter_avg_speed_kn`；另有 `sig`（觸發指標代碼 `HIGHRISK_SIGNALS`）、`sts`、`sxi`（制裁登記資料）
+- **週/月報的「數字能不能比」**：報表帶 `coverage`（AIS 快照涵蓋率，讀 `docs/ais_history.json`）與 `method_notes`（`aggregate_highrisk.METHOD_CHANGES`）。**改評分規則或快照節奏時，在 `METHOD_CHANGES` 加一筆**（日期＝生效 UTC 日＋中英文說明），之後每一期週/月報、網頁與 LINE 推送都會自動標示「本期內變更／上期之後變更」。另有 `cable_exposure`（各海纜曝險）、`recurrence`（常客／新面孔）、`sanctioned`（制裁船名冊）、`signals`（觸發指標分布）—— 詳見 `src/CLAUDE.md` 的 `aggregate_highrisk.py`
 - Summary includes per-criterion trigger counts, risk distribution, exclusion breakdown
 - Every classification carries `flags` (Chinese — LINE/Threads/weekly reports use these) **and an index-aligned `flags_en`** for the English UI. Always add a flag with `add_flag(classification, zh, en)`, never by appending to `flags` directly — `tests/test_analyze_suspicious.py::test_flags_en_aligned_and_english_only` checks alignment and that no CJK leaks into `flags_en`. The frontend reads them through `i18n.flagsOf(v)`, which falls back to `flags` if the lists ever disagree in length. English cable names come from `cable_display_name(slug)` (`docs/taiwan_cables.json` `name`).
 

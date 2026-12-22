@@ -345,3 +345,38 @@ def test_select_top_skips_cargo_not_seen_recently():
     here = _vessel('B', [], score=9)
     data = {'suspicious_analysis': {'suspicious_vessels': [gone, here]}}
     assert sm.select_top_commercial_vessel(data, now=NOW)['mmsi'] == 'B'
+
+
+def test_build_period_template_new_sections():
+    rep = dict(REPORT)
+    rep['summary'] = dict(REPORT['summary'], persistent_vessels=12,
+                          new_vessels=30, sanction_identity_concealment=1)
+    rep['coverage'] = {'known': True, 'quality': 'poor', 'fill_rate': 0.19,
+                       'max_gap_h': 35.2}
+    rep['method_notes'] = [{'date': '2026-12-11', 'scope': 'in_period',
+                            'zh': '改為每小時快照', 'en': 'x'},
+                           {'date': '2026-12-01', 'scope': 'since_previous',
+                            'zh': '不該出現', 'en': 'x'}]
+    rep['cable_exposure'] = [
+        {'name': 'TPKM3', 'loiter_hours': 765.8, 'vessels': 43,
+         'max_event_hours': 37.9},
+        {'name': 'EMPTY', 'loiter_hours': 0, 'vessels': 0,
+         'max_event_hours': 0}]
+    rep['sanctioned'] = [{'mmsi': '422222000', 'ais_name': 'GUIBEIYU88888',
+                          'registered_name': 'HENNA', 'flag_zh': '伊朗',
+                          'cable_loiter_hours': 3.0, 'sts_count': 2}]
+    t = sm.build_period_template(rep, 'weekly')
+    assert '常客（前 4 週≥3 週上榜）12 艘，新面孔 30 艘' in t
+    assert '資料涵蓋 19%（最長斷檔 35.2 小時）' in t
+    assert '2026-12-11 方法變更：改為每小時快照' in t
+    assert '不該出現' not in t
+    assert '1. TPKM3 — 765.8h／43 艘／最長一次 37.9h' in t
+    assert 'EMPTY' not in t
+    assert '制裁船 1 艘（1 艘 AIS 船名與登記不符）' in t
+    assert 'GUIBEIYU88888／登記 HENNA（伊朗） 海纜停留 3h、旁靠 2 次' in t
+
+
+def test_build_period_template_good_coverage_no_warning():
+    rep = dict(REPORT, coverage={'known': True, 'quality': 'good',
+                                 'fill_rate': 1.0, 'max_gap_h': 2.0})
+    assert '資料涵蓋' not in sm.build_period_template(rep, 'weekly')

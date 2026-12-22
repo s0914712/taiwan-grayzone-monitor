@@ -53,7 +53,9 @@ jobs:
           node tests/network-national-only-smoke.js
 
       - name: Run weekly report page smoke test (期別清單 + 徘徊熱區地圖)
-        run: node tests/weekly-report-smoke.js
+        run: |
+          node tests/weekly-report-smoke.js
+          node tests/weekly-story-smoke.js
 
       - name: Run statistics page smoke test (熱區地圖 + 船種/船籍分布)
         run: node tests/statistics-smoke.js

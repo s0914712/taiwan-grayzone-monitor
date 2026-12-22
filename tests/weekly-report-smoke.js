@@ -77,6 +77,47 @@ const REPORT = {
         },
     ],
 };
+// 加值區塊（aggregate_highrisk：coverage / method_notes / cable_exposure /
+// sanctioned / recurrence / signals）—— 舊報表沒有這些鍵，用 LEGACY 驗證會隱藏
+const REPORT_PLUS = Object.assign({}, REPORT, {
+    coverage: {
+        known: true, partial: false, snapshots: 16, slots_filled: 16, slots_expected: 84,
+        fill_rate: 0.19, median_interval_h: 6.29, max_gap_h: 35.2, quality: 'poor',
+        per_day: { '2026-08-24': 3, '2026-08-25': 0, '2026-08-26': 12 },
+    },
+    method_notes: [
+        { date: '2026-08-26', scope: 'in_period', zh: '改為每小時快照', en: 'Hourly snapshots' },
+        { date: '2026-09-02', scope: 'after_period', zh: '偽冒規則修正', en: 'Spoofing fix' },
+    ],
+    cable_exposure: [{
+        slug: 'apcn-2', name: 'APCN-2', loiter_hours: 120.4, events: 3, vessels: 2,
+        max_event_hours: 80.1, avg_speed_kn: null, median_distance_km: 1.2,
+        by_type: { commercial: 1, fishing: 1 }, sanctioned_vessels: 1,
+        top_vessels: [{ mmsi: '413000001', name: 'TEST CARGO', vessel_type: 'cargo',
+                        hours: 80.1, flag_zh: '中國', flag_en: 'China' }],
+    }],
+    cable_exposure_unassigned_events: 2,
+    sanctioned: [{
+        mmsi: '422222000', ais_name: 'GUIBEIYU<b>', registered_name: 'HENNA', imo: '9212929',
+        programs: ['OFAC', 'UN'], identity_concealment: true, flag_zh: '伊朗', flag_en: 'Iran',
+        days_seen: 4, cable_loiter_hours: 3.0, offshore_loiter_days: 0, sts_count: 2,
+    }],
+    recurrence: {
+        lookback_weeks: 4, history_days: 28, history_sufficient: true, persistent_min_weeks: 3,
+        persistent_vessels: 1, new_vessels: 5, returning_vessels: 7,
+        persistent: [{ mmsi: '413000001', name: 'TEST CARGO', vessel_type: 'cargo',
+                       flag_zh: '中國', flag_en: 'China', prior_weeks_flagged: 4,
+                       days_seen: 3, max_risk_score: 25 }],
+        new_top: [],
+    },
+    signals: {
+        vessels_with_signals: 2,
+        counts: { cl: 2, sx: 1 },
+        labels: { cl: ['海纜旁低速徘徊', 'Cable loitering'], sx: ['制裁名單', 'Sanctions list'] },
+    },
+});
+REPORT_PLUS.summary = Object.assign({}, REPORT.summary, { sanction_identity_concealment: 1 });
+
 const CABLES = {
     type: 'FeatureCollection',
     features: [{
@@ -197,7 +238,7 @@ function makeEnv(manifest, opts) {
                 return { ok: true, json: async () => CABLES };
             }
             if (/^reports\/(weekly|monthly)\/[^?]+\.json/.test(url)) {
-                return { ok: true, json: async () => REPORT };
+                return { ok: true, json: async () => opts.report || REPORT };
             }
             return { ok: false, status: 404, json: async () => ({}) };
         },
@@ -320,6 +361,48 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
         'vessel types render in English when lang=en');
     assert(en.elements.byFlagList.innerHTML.includes('China'),
         'flag names render in English when lang=en');
+
+    // ── 加值區塊 ────────────────────────────────────────────────────────
+    ['id="qualityPanel"', 'id="cableTable"', 'id="sanctionTable"', 'id="recTable"',
+     'id="signalBars"'].forEach((id) => assert(html.includes(id), `page must carry ${id}`));
+    assert.strictEqual(el.qualityPanel.style.display, 'none',
+        'legacy report (no coverage / notes) hides the quality panel');
+    assert.strictEqual(el.cablePanel.style.display, 'none', 'legacy report hides cable exposure');
+
+    const plus = makeEnv(MANIFEST, { report: REPORT_PLUS });
+    plus.domReady.forEach((fn) => fn());
+    await tick(); await tick(); await tick();
+    const pe = plus.elements;
+    assert.strictEqual(pe.qualityPanel.style.display, '', 'quality panel shown');
+    assert(pe.qBadge.className.includes('q-poor'), 'poor coverage badge');
+    assert(pe.qText.textContent.includes('16') && pe.qText.textContent.includes('19%') &&
+           pe.qText.textContent.includes('35.2'), 'coverage sentence carries slots / rate / gap');
+    assert(pe.qText.textContent.includes('低估'), 'poor coverage explains the downward bias');
+    assert((pe.qDays.innerHTML.match(/day-cell/g) || []).length === 3, 'one cell per day');
+    assert(pe.qNotes.innerHTML.includes('本期內變更') && pe.qNotes.innerHTML.includes('變更前的算法'),
+        'method notes tagged by scope');
+    assert(pe.cableTable.innerHTML.includes('APCN-2') && pe.cableTable.innerHTML.includes('120.4'),
+        'cable exposure row rendered');
+    assert(pe.cableTable.innerHTML.includes('—'), 'null avg speed is a dash, never 0');
+    assert(pe.cableTable.innerHTML.includes('1 / 1 / 0'), 'vessel mix merchant / fishing / other');
+    assert(pe.cableNote.textContent.includes('2 件'), 'unassigned events disclosed');
+    assert(pe.sanctionTable.innerHTML.includes('HENNA') && pe.sanctionTable.innerHTML.includes('IMO 9212929'),
+        'sanction roster shows listed name + IMO');
+    assert(pe.sanctionTable.innerHTML.includes('船名與登記不符'), 'identity concealment tagged');
+    assert(!pe.sanctionTable.innerHTML.includes('<b>') && pe.sanctionTable.innerHTML.includes('&lt;b&gt;'),
+        'AIS names are escaped');
+    assert(pe.recFigs.innerHTML.includes('新面孔') && pe.recTable.innerHTML.includes('4/4'),
+        'recurrence figures + regulars table');
+    assert(pe.signalBars.innerHTML.includes('海纜旁低速徘徊') &&
+           pe.signalBars.innerHTML.indexOf('海纜旁低速徘徊') < pe.signalBars.innerHTML.indexOf('制裁名單'),
+        'signal bars sorted by count with labels from the report');
+
+    const plusEn = makeEnv(MANIFEST, { report: REPORT_PLUS, lang: 'en' });
+    plusEn.domReady.forEach((fn) => fn());
+    await tick(); await tick(); await tick();
+    assert(plusEn.elements.qBadge.textContent === 'Severely incomplete', 'badge in English');
+    assert(plusEn.elements.signalBars.innerHTML.includes('Cable loitering'), 'signal labels in English');
+    assert(!/[\u4e00-\u9fff]/.test(plusEn.elements.qText.textContent), 'no CJK in English coverage text');
 
     console.log('✅ weekly report smoke test passed — manifest, hotspots, vessels, downloads, pending state');
 })().catch((err) => { console.error(err); process.exitCode = 1; });

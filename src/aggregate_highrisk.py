@@ -64,6 +64,50 @@ RISK_ORDER = {'critical': 0, 'high': 1, 'medium': 2, 'normal': 3}
 WEEKLY_GRACE_WEEKDAYS = (0, 1, 2)   # 週一~三（GitHub cron 延遲/漏跑是常態）
 MONTHLY_GRACE_DAYS = 3              # 每月 1-3 日
 
+AIS_HISTORY_FILE = DOCS_DIR / 'ais_history.json'   # 每 2 小時時段一筆的快照紀錄（90 天）
+SLOT_HOURS = 2               # fetch_ais_data 的 period 時段長度（一天 12 格）
+COVERAGE_GAP_WARN_H = 6      # 最長斷檔超過此時數 → 資料品質降級
+COVERAGE_GAP_POOR_H = 24     # 斷一整天 → 品質差（徘徊/旁靠時數會被低估）
+CABLE_ASSIGN_MAX_KM = 6.0    # 徘徊事件中心 → 最近海纜的指派上限（中心會偏離實際航跡）
+CABLE_TOP_VESSELS = 5
+RECURRENCE_WEEKS = 4         # 常客／新面孔回看週數（45 天保留足夠）
+RECURRENCE_MIN_HISTORY_DAYS = 21   # 回看期累積不足 3 週 → 不下「新面孔」判定
+PERSISTENT_MIN_WEEKS = 3
+
+# 觸發訊號代碼 → (中文, English)；代碼定義見 analyze_suspicious.HIGHRISK_SIGNALS
+SIGNAL_LABELS = {
+    'cp': ('靠近海纜', 'Near cable'),
+    'cl': ('海纜旁低速徘徊', 'Cable loitering'),
+    'zz': ('之字航行', 'Zigzag'),
+    'd2': ('200 米等深線活動', '200 m contour'),
+    'ai': ('AIS 異常（改名／關機／身分變更）', 'AIS anomalies'),
+    'nt': ('權宜或少見船籍', 'Rare / FoC flag'),
+    'sx': ('制裁名單', 'Sanctions list'),
+    'sc': ('制裁船身分掩蓋', 'Sanctioned identity concealment'),
+    'sp': ('物理不可能（瞬移）', 'Impossible physics'),
+    'sb': ('方框偽冒軌跡', 'Box spoofing'),
+    'sr': ('圓形偽冒軌跡', 'Circle spoofing'),
+    'ss': ('星芒偽冒軌跡', 'Starburst spoofing'),
+    'im': ('ITU 登記不符', 'ITU MARS mismatch'),
+    'st': ('旁靠 (STS)', 'Ship-to-ship transfer'),
+    'ol': ('外海長期徘徊', 'Offshore loitering'),
+    'sv': ('割草式測線', 'Survey pattern'),
+    'gf': ('公務船編隊', 'Gov formation'),
+    'gc': ('伴航公務船', 'Gov companion'),
+    'ia': ('同名分身', 'Identity alias'),
+}
+
+# 方法／資料節奏變更紀錄 —— 跨越這些日期的期別數字不能直接比較。
+# 新增規則變更時在這裡加一筆（日期 = 生效的 UTC 日）。
+METHOD_CHANGES = [
+    {'date': '2026-12-11',
+     'zh': '本機管線改為每小時快照：海纜徘徊與旁靠（STS 門檻 1 小時，兩個快照即成立）更容易被觀測到，與更早的期別不能直接比較。',
+     'en': 'Local pipeline moved to hourly snapshots: cable loitering and ship-to-ship transfers (1 h threshold, now met by two snapshots) are observed more often, so counts are not comparable with earlier periods.'},
+    {'date': '2026-12-21',
+     'zh': '評分規則修正：「物理不可能／方框」偽冒改為次數＋比例並要求航行中，身分變更與旁靠排除漁網信標 —— critical 船數因此大幅下降，不代表威脅減少。',
+     'en': 'Scoring fix: impossible-physics and box spoofing now need both a count and a rate on vessels under way, and identity changes / STS exclude net beacons. Critical counts drop sharply because of this, not because threats fell.'},
+]
+
 CSV_COLUMNS = [
     'mmsi', 'name', 'vessel_type', 'gov_category',
     'flag_mid', 'flag_en', 'flag_zh',
@@ -75,6 +119,9 @@ CSV_COLUMNS = [
     'arrival_port', 'arrival_time_utc',
     'time_at_sea_hours', 'time_at_sea_note',
     'last_lat', 'last_lon', 'last_zone', 'last_seen_utc',
+    'prior_weeks_flagged', 'sts_count', 'signals',
+    'sanction_registered_name', 'sanction_imo', 'sanction_programs',
+    'sanction_identity_concealment',
 ]
 
 
@@ -265,7 +312,14 @@ def merge_into_accumulator(acc, date_key, rows, metas,
             'ev': [list(e) for e in (row.get('ev') or [])],
             'nt': 1 if row.get('non_top10_flag') else 0,
             'sx': 1 if row.get('sanctioned') else 0,
+            'sg': sorted(set(row.get('sig') or [])),
+            'st': row.get('sts') or 0,
         }
+        # 舊快照沒有 sig/sts：不寫空鍵，彙整端才分得出「沒觸發」與「沒記錄」
+        if row.get('sig') is None:
+            del new['sg']
+        if not new['st']:
+            del new['st']
         rec = day.get(mmsi)
         if rec is None:
             day[mmsi] = new
@@ -281,6 +335,11 @@ def merge_into_accumulator(acc, date_key, rows, metas,
         rec['ev'] = _merge_events(rec.get('ev'), new['ev'])
         rec['nt'] = max(rec.get('nt', 0), new['nt'])
         rec['sx'] = max(rec.get('sx', 0), new['sx'])
+        if 'sg' in new or 'sg' in rec:
+            rec['sg'] = sorted(set(rec.get('sg', [])) | set(new.get('sg', [])))
+        st = max(rec.get('st', 0), new.get('st', 0))
+        if st:
+            rec['st'] = st
 
     for mmsi, meta in (metas or {}).items():
         vessels[str(mmsi)] = meta
@@ -320,7 +379,8 @@ def bucket_range(acc, start_key, end_key):
                 'days_seen': 0, 'max_score': 0, 'risk_level': 'normal',
                 'loiter_hours': 0.0, 'loiter_kn_fallback': None,
                 'cables': set(), 'off_days': 0.0, 'events': {},
-                'non_top10': False, 'sanctioned': False})
+                'non_top10': False, 'sanctioned': False,
+                'signals': set(), 'signal_days': 0, 'sts': 0})
             v['days_seen'] += 1
             s = rec.get('s', 0)
             if (s > v['max_score']
@@ -343,15 +403,366 @@ def bucket_range(acc, start_key, end_key):
                     v['events'][k] = e
             v['non_top10'] = v['non_top10'] or bool(rec.get('nt'))
             v['sanctioned'] = v['sanctioned'] or bool(rec.get('sx'))
+            if 'sg' in rec:
+                v['signals'].update(rec['sg'])
+                v['signal_days'] += 1
+            v['sts'] = max(v['sts'], rec.get('st') or 0)
     return vessels, daily_counts, days
+
+
+# ══════════════════════════════════════════════════════════════════
+# 週報加值區塊：資料涵蓋／方法變更／各海纜曝險／常客與新面孔／制裁船
+# ══════════════════════════════════════════════════════════════════
+
+def _day(key):
+    return datetime.strptime(key, '%Y-%m-%d').date()
+
+
+def _quantile(xs, q):
+    xs = sorted(xs)
+    if not xs:
+        return None
+    i = (len(xs) - 1) * q
+    lo = int(i)
+    hi = min(lo + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (i - lo)
+
+
+def load_snapshot_times(path=AIS_HISTORY_FILE):
+    """docs/ais_history.json → 快照時刻 list[datetime]（UTC，已排序）。
+
+    該檔每 2 小時時段只留最新一筆（period_key 去重），保留 90 天、提交進
+    repo —— 是唯一能回答「那一週到底抓到幾次 AIS」的紀錄（累積檔只記船，
+    快照斷掉時船數照樣會掉，看不出是船少了還是資料少了）。
+    """
+    out = []
+    for e in load_json(path, [], expect_type=list) or []:
+        t = _parse_ts(e.get('timestamp')) if isinstance(e, dict) else None
+        if t:
+            out.append(t)
+    return sorted(set(out))
+
+
+def coverage_stats(times, start_key, end_key, now=None):
+    """區間內 AIS 快照涵蓋度（純函式）。
+
+    以 2 小時時段計：期望 12 格/天，實際有快照的格數 = 涵蓋率。最長斷檔含
+    區間兩端（區間從 00:00 開始卻到中午才有第一個快照，那半天就是斷檔）；
+    紀錄本身晚於區間起點開始時（`partial`），起點改從第一筆紀錄算。
+    回傳 dict；區間內完全沒有紀錄 → {'known': False}。
+    """
+    t0 = datetime.combine(_day(start_key), datetime.min.time(), timezone.utc)
+    t1 = datetime.combine(_day(end_key) + timedelta(days=1),
+                          datetime.min.time(), timezone.utc)
+    if now is not None and now < t1:
+        t1 = now
+    pts = [t for t in times if t0 <= t < t1]
+    if not pts:
+        return {'known': False}
+    partial = bool(times) and times[0] > t0
+    begin = max(t0, times[0]) if partial else t0
+    slots = {(t - begin).total_seconds() // (SLOT_HOURS * 3600) for t in pts}
+    expected = max(1, int(-(-(t1 - begin).total_seconds()
+                            // (SLOT_HOURS * 3600))))
+    seq = [begin] + pts + [t1]
+    gaps = [((b - a).total_seconds() / 3600, a, b)
+            for a, b in zip(seq, seq[1:])]
+    inner = [(b - a).total_seconds() / 3600 for a, b in zip(pts, pts[1:])]
+    worst = max(gaps, key=lambda g: g[0])
+    per_day = Counter(t.date().isoformat() for t in pts)
+    n_days = (_day(end_key) - _day(start_key)).days + 1
+    all_days = [(_day(start_key) + timedelta(days=i)).isoformat()
+                for i in range(n_days)]
+    if partial:
+        all_days = [d for d in all_days if d >= begin.date().isoformat()]
+    max_gap = round(worst[0], 1)
+    fill = round(min(len(slots), expected) / expected, 3)
+    if max_gap >= COVERAGE_GAP_POOR_H or fill < 0.5:
+        quality = 'poor'
+    elif max_gap > COVERAGE_GAP_WARN_H or fill < 0.8:
+        quality = 'degraded'
+    else:
+        quality = 'good'
+    return {
+        'known': True,
+        'partial': partial,
+        'since': begin.isoformat() if partial else None,
+        'snapshots': len(pts),
+        'slots_filled': min(len(slots), expected),
+        'slots_expected': expected,
+        'slot_hours': SLOT_HOURS,
+        'fill_rate': fill,
+        'median_interval_h': (round(_quantile(inner, 0.5), 2)
+                              if inner else None),
+        'p90_interval_h': round(_quantile(inner, 0.9), 2) if inner else None,
+        'max_gap_h': max_gap,
+        'max_gap_from': worst[1].isoformat(),
+        'max_gap_to': worst[2].isoformat(),
+        'days_with_data': sum(1 for d in all_days if per_day.get(d)),
+        'days_total': len(all_days),
+        'per_day': {d: per_day.get(d, 0) for d in all_days},
+        'quality': quality,
+    }
+
+
+def method_notes(start_key, end_key, prev_start_key=None,
+                 changes=METHOD_CHANGES):
+    """與本期相關的方法變更。
+
+    scope：`in_period`（區間內，本期數字新舊規則混算）、`since_previous`
+    （上一期起點到本期起點之間，與上期不可直接比）、`after_period`（區間
+    結束後才修正 —— 只在回補重產舊期別時出現，提醒本期用的是舊規則）。
+    """
+    out = []
+    for c in changes:
+        d = c['date']
+        if start_key <= d <= end_key:
+            scope = 'in_period'
+        elif prev_start_key and prev_start_key <= d < start_key:
+            scope = 'since_previous'
+        elif d > end_key:
+            scope = 'after_period'
+        else:
+            continue
+        out.append({'date': d, 'scope': scope, 'zh': c['zh'], 'en': c['en']})
+    return out
+
+
+def load_cable_index():
+    """海纜線段（含 slug）+ 顯示名查表；缺檔/失敗 → ([], fallback)。"""
+    try:
+        from analyze_suspicious import load_cable_segments, cable_display_name
+        return load_cable_segments(), cable_display_name
+    except Exception as e:  # pragma: no cover - 缺檔時週報其他部分照常
+        print(f'⚠️ 海纜線段載入失敗，略過各海纜曝險: {e}')
+        return [], (lambda slug: slug)
+
+
+def nearest_cable_slug(lat, lon, segments, max_km=CABLE_ASSIGN_MAX_KM):
+    """事件中心 → (最近海纜 slug, 距離 km)；max_km 內沒有 → (None, None)。"""
+    from analyze_suspicious import point_to_segment_distance_km
+    pad = max_km / 100.0 + 0.01
+    best = (None, None)
+    for seg in segments:
+        la0, lo0, la1, lo1 = seg['bbox']
+        if lat < la0 - pad or lat > la1 + pad or lon < lo0 - pad or lon > lo1 + pad:
+            continue
+        pts = seg['points']
+        for i in range(len(pts) - 1):
+            d = point_to_segment_distance_km(lat, lon, pts[i][0], pts[i][1],
+                                             pts[i + 1][0], pts[i + 1][1])
+            if d <= max_km and (best[1] is None or d < best[1]):
+                best = (seg.get('slug'), d)
+    return best
+
+
+def _type_bucket(vt):
+    if vt in ('cargo', 'tanker', 'lng'):
+        return 'commercial'
+    if vt == 'fishing':
+        return 'fishing'
+    if vt in GOV_TYPES:
+        return 'gov'
+    return 'other'
+
+
+def cable_exposure(vessels, meta_all, mid_table, segments,
+                   name_of=lambda s: s, max_km=CABLE_ASSIGN_MAX_KM,
+                   top_n=CABLE_TOP_VESSELS):
+    """各海纜曝險表（純函式；segments 可注入合成資料）。
+
+    每個區間內去重後的徘徊事件，以中心點指派給 max_km 內最近的海纜。
+    回傳 (list 依滯留時數降冪, 未能指派的事件數)。熱區格看的是「哪片海」，
+    這張表回答的是「哪條纜」—— 斷纜時要問的是後者。
+    """
+    cables = {}
+    unassigned = 0
+    for mmsi, v in vessels.items():
+        meta = meta_all.get(mmsi, {})
+        vt = meta.get('type') or 'unknown'
+        for e in v['events'].values():
+            slug, dist = nearest_cable_slug(e[0], e[1], segments, max_km)
+            if not slug:
+                unassigned += 1
+                continue
+            c = cables.setdefault(slug, {
+                'slug': slug, 'name': name_of(slug), 'loiter_hours': 0.0,
+                'events': 0, 'max_event_hours': 0.0, '_sp_w': 0.0,
+                '_sp_h': 0.0, '_vessels': {}, '_dist': []})
+            h = e[2] or 0
+            c['loiter_hours'] += h
+            c['events'] += 1
+            c['max_event_hours'] = max(c['max_event_hours'], h)
+            c['_dist'].append(dist)
+            if isinstance(e[3], (int, float)) and h > 0:
+                c['_sp_w'] += e[3] * h
+                c['_sp_h'] += h
+            pv = c['_vessels'].setdefault(mmsi, {
+                'mmsi': mmsi, 'name': meta.get('name') or '',
+                'vessel_type': vt, 'hours': 0.0, 'events': 0,
+                'sanctioned': v.get('sanctioned', False),
+                'risk_level': v.get('risk_level')})
+            pv['hours'] += h
+            pv['events'] += 1
+    out = []
+    for c in cables.values():
+        vs = sorted(c['_vessels'].values(),
+                    key=lambda x: (-x['hours'], x['mmsi']))
+        for x in vs:
+            x['hours'] = round(x['hours'], 1)
+            f = flag_for_mmsi(x['mmsi'], mid_table)
+            x['flag_zh'], x['flag_en'] = f['zh'], f['en']
+        by_type = Counter(_type_bucket(x['vessel_type']) for x in vs)
+        out.append({
+            'slug': c['slug'], 'name': c['name'],
+            'loiter_hours': round(c['loiter_hours'], 1),
+            'events': c['events'],
+            'vessels': len(vs),
+            'max_event_hours': round(c['max_event_hours'], 1),
+            'avg_speed_kn': (round(c['_sp_w'] / c['_sp_h'], 1)
+                             if c['_sp_h'] else None),
+            'median_distance_km': round(_quantile(c['_dist'], 0.5), 2),
+            'by_type': dict(by_type),
+            'sanctioned_vessels': sum(1 for x in vs if x['sanctioned']),
+            'top_vessels': vs[:top_n],
+        })
+    out.sort(key=lambda c: (-c['loiter_hours'], c['slug']))
+    return out, unassigned
+
+
+def prior_week_presence(acc, start_key, weeks=RECURRENCE_WEEKS):
+    """區間起點前 weeks 個 7 天窗，每艘船出現在幾個窗（純函式）。
+
+    回傳 (counts {mmsi: n}, history_days = 回看期內實際有累積的天數)。
+    """
+    daily = acc.get('daily', {})
+    start = _day(start_key)
+    counts = Counter()
+    history_days = 0
+    for w in range(weeks):
+        hi = start - timedelta(days=7 * w + 1)
+        lo = hi - timedelta(days=6)
+        seen = set()
+        for d in daily:
+            if lo.isoformat() <= d <= hi.isoformat():
+                history_days += 1
+                seen.update(daily[d].keys())
+        counts.update(seen)
+    return dict(counts), history_days
+
+
+def recurrence_summary(rows, history_days, weeks=RECURRENCE_WEEKS):
+    """常客／新面孔摘要（rows 已帶 prior_weeks_flagged）。"""
+    enough = history_days >= RECURRENCE_MIN_HISTORY_DAYS
+    persistent = [r for r in rows
+                  if r['prior_weeks_flagged'] >= PERSISTENT_MIN_WEEKS]
+    new = [r for r in rows if r['prior_weeks_flagged'] == 0]
+    def brief(r):
+        return {k: r.get(k) for k in (
+            'mmsi', 'name', 'vessel_type', 'flag_zh', 'flag_en',
+            'max_risk_score', 'risk_level', 'days_seen',
+            'prior_weeks_flagged', 'cable_loiter_hours', 'sanctioned')}
+    persistent.sort(key=lambda r: (-r['prior_weeks_flagged'],
+                                   -r['days_seen'], -r['max_risk_score'],
+                                   r['mmsi']))
+    new_top = sorted(new, key=lambda r: (-r['max_risk_score'],
+                                         -r['cable_loiter_hours'], r['mmsi']))
+    return {
+        'lookback_weeks': weeks,
+        'history_days': history_days,
+        'history_sufficient': enough,
+        'persistent_min_weeks': PERSISTENT_MIN_WEEKS,
+        'persistent_vessels': len(persistent),
+        'new_vessels': len(new) if enough else None,
+        'returning_vessels': len(rows) - len(new) if enough else None,
+        'persistent': [brief(r) for r in persistent[:15]],
+        'new_top': [brief(r) for r in new_top[:10]] if enough else [],
+    }
+
+
+def load_sanction_fallback(path=DATA_DIR / 'suspicious_vessels.json'):
+    """目前評分輸出的制裁命中 → {mmsi: compact sanction info}。
+
+    累積檔的船隻 meta 在 2026-12-22 之前沒有記制裁登記資料；制裁名單是
+    以 IMO 比對的靜態清單，同一 MMSI 的登記資料不會隨週次改變，所以舊期別
+    用現在的評分結果補上。查不到（船已離開 14 天視窗）就留空。
+    """
+    d = load_json(path, None, expect_type=dict) or {}
+    try:
+        from analyze_suspicious import compact_sanction_info
+    except Exception:  # pragma: no cover
+        return {}
+    out = {}
+    for c in (d.get('all_classifications') or []) + \
+            (d.get('suspicious_vessels') or []):
+        info = compact_sanction_info(c) if isinstance(c, dict) else None
+        if info and c.get('mmsi'):
+            out[str(c['mmsi'])] = info
+    return out
+
+
+def sanctioned_roster(rows, meta_all, fallback=None):
+    """制裁船名冊（rows = build_period_report 的逐船列）。"""
+    out = []
+    fallback = fallback or {}
+    for r in rows:
+        if not r.get('sanctioned'):
+            continue
+        sx = ((meta_all.get(r['mmsi'], {}) or {}).get('sanction')
+              or fallback.get(r['mmsi']) or {})
+        out.append({
+            'mmsi': r['mmsi'],
+            'ais_name': r.get('name') or '',
+            'registered_name': sx.get('name'),
+            'imo': sx.get('imo'),
+            'programs': sx.get('programs') or [],
+            'vessel_class': sx.get('class'),
+            'identity_concealment': bool(sx.get('conceal')),
+            'vessel_type': r.get('vessel_type'),
+            'flag_zh': r.get('flag_zh'), 'flag_en': r.get('flag_en'),
+            'max_risk_score': r.get('max_risk_score'),
+            'days_seen': r.get('days_seen'),
+            'cable_loiter_hours': r.get('cable_loiter_hours'),
+            'offshore_loiter_days': r.get('offshore_loiter_days'),
+            'sts_count': r.get('sts_count'),
+            'last_lat': r.get('last_lat'), 'last_lon': r.get('last_lon'),
+            'last_zone': r.get('last_zone'),
+            'last_seen_utc': r.get('last_seen_utc'),
+        })
+    out.sort(key=lambda x: (-(x['max_risk_score'] or 0), x['mmsi']))
+    return out
+
+
+def signal_breakdown(vessels):
+    """觸發指標 → 船數（只算有 sg 紀錄的船；舊日列不計入分母）。"""
+    known = [v for v in vessels.values() if v.get('signal_days')]
+    c = Counter()
+    for v in known:
+        c.update(v['signals'])
+    order = list(SIGNAL_LABELS)
+    return {
+        'vessels_with_signals': len(known),
+        'counts': {k: c[k] for k in order if c.get(k)},
+        # 前端直接用這份標籤，不另外維護一份代碼表
+        'labels': {k: list(SIGNAL_LABELS[k]) for k in order if c.get(k)},
+    }
 
 
 def build_period_report(acc, start_key, end_key, mid_table, period_fields,
                         max_vessels=REPORT_MAX_VESSELS,
-                        max_cells=HOTSPOT_MAX_CELLS):
-    """組出週/月報的完整 JSON 結構（純函式）。"""
+                        max_cells=HOTSPOT_MAX_CELLS,
+                        snapshot_times=None, cable_segments=None,
+                        cable_name=lambda s: s, prev_start_key=None,
+                        now=None, sanction_fallback=None):
+    """組出週/月報的完整 JSON 結構（純函式）。
+
+    snapshot_times（`load_snapshot_times()`）→ `coverage`；cable_segments
+    （`load_cable_index()`）→ `cable_exposure`；兩者為 None 時該區塊省略，
+    舊測試與冷啟動不受影響。
+    """
     vessels, daily_counts, days = bucket_range(acc, start_key, end_key)
     meta_all = acc.get('vessels', {})
+    prior, history_days = prior_week_presence(acc, start_key)
 
     rows = []
     hotspot_events = []
@@ -403,7 +814,21 @@ def build_period_report(acc, start_key, end_key, mid_table, period_fields,
             'last_lon': meta.get('last_lon'),
             'last_zone': meta.get('zone'),
             'last_seen_utc': meta.get('last_seen'),
+            'prior_weeks_flagged': prior.get(mmsi, 0),
+            'sts_count': v.get('sts', 0),
+            'signals': [k for k in SIGNAL_LABELS if k in v.get('signals', ())],
         })
+        # 制裁欄位只寫在制裁船上（逐船明細 500 列，空欄位會讓檔案多 ~1/3；
+        # CSV 缺鍵自動留空）
+        sx = (meta.get('sanction')
+              or (sanction_fallback or {}).get(mmsi) or {})
+        if v['sanctioned'] and sx:
+            rows[-1].update({
+                'sanction_registered_name': sx.get('name'),
+                'sanction_imo': sx.get('imo'),
+                'sanction_programs': sx.get('programs') or [],
+                'sanction_identity_concealment': bool(sx.get('conceal')),
+            })
 
     rows.sort(key=lambda r: (-r['max_risk_score'],
                              RISK_ORDER.get(r['risk_level'], 3), r['mmsi']))
@@ -430,10 +855,17 @@ def build_period_report(acc, start_key, end_key, mid_table, period_fields,
             if r['offshore_loiter_days'] >= OFFSHORE_LOITER_MIN_DAYS),
         'non_top10_flag_vessels': sum(1 for r in rows if r['non_top10_flag']),
         'sanctioned_vessels': sum(1 for r in rows if r['sanctioned']),
+        'sts_vessels': sum(1 for r in rows if r['sts_count']),
         'by_type': dict(by_type.most_common()),
         'by_flag': by_flag,
         'daily_counts': daily_counts,
     }
+    sanctioned = sanctioned_roster(rows, meta_all, sanction_fallback)
+    summary['sanction_identity_concealment'] = sum(
+        1 for x in sanctioned if x['identity_concealment'])
+    recurrence = recurrence_summary(rows, history_days)
+    summary['persistent_vessels'] = recurrence['persistent_vessels']
+    summary['new_vessels'] = recurrence['new_vessels']
 
     report = dict(period_fields)
     report.update({
@@ -445,8 +877,20 @@ def build_period_report(acc, start_key, end_key, mid_table, period_fields,
         'vessel_detail_cap': max_vessels,
         'summary': summary,
         'hotspots': build_stat_grid(hotspot_events)[:max_cells],
+        'method_notes': method_notes(start_key, end_key, prev_start_key),
+        'recurrence': recurrence,
+        'sanctioned': sanctioned,
+        'signals': signal_breakdown(vessels),
         'vessels': rows[:max_vessels],
     })
+    if snapshot_times is not None:
+        report['coverage'] = coverage_stats(snapshot_times, start_key,
+                                            end_key, now=now)
+    if cable_segments is not None:
+        exposure, unassigned = cable_exposure(
+            vessels, meta_all, mid_table, cable_segments, cable_name)
+        report['cable_exposure'] = exposure
+        report['cable_exposure_unassigned_events'] = unassigned
     return report
 
 
@@ -520,7 +964,15 @@ def build_manifest_entry(report):
         'critical': s.get('critical'),
         'cable_loiter_vessels': s.get('cable_loiter_vessels'),
         'cable_loiter_hours_total': s.get('cable_loiter_hours_total'),
+        'sanctioned_vessels': s.get('sanctioned_vessels'),
     }
+    cov = report.get('coverage') or {}
+    if cov.get('known'):
+        entry['coverage_quality'] = cov.get('quality')
+        entry['coverage_fill_rate'] = cov.get('fill_rate')
+    if any(n.get('scope') == 'in_period'
+           for n in report.get('method_notes') or []):
+        entry['method_change'] = True
     if report.get('week'):
         entry['week'] = report['week']
     if report.get('month'):
@@ -571,7 +1023,10 @@ def write_report_csv(path, rows):
         for r in rows:
             out = dict(r)
             out['cables_nearby'] = ';'.join(r.get('cables_nearby') or [])
-            for k in ('non_top10_flag', 'sanctioned'):
+            out['signals'] = ';'.join(r.get('signals') or [])
+            out['sanction_programs'] = ';'.join(r.get('sanction_programs') or [])
+            for k in ('non_top10_flag', 'sanctioned',
+                      'sanction_identity_concealment'):
                 out[k] = 1 if r.get(k) else 0
             w.writerow(out)
 
@@ -628,6 +1083,8 @@ def run_accumulate(args):
             'zone': row.get('zone'),
             'voyage': voyage,
         }
+        if row.get('sxi'):
+            metas[mmsi]['sanction'] = row['sxi']
 
     acc = load_json(ACCUMULATOR_FILE, None, expect_type=dict)
     if not acc or not isinstance(acc.get('daily'), dict):
@@ -657,9 +1114,15 @@ def run_weekly(args):
         return 0
 
     acc = _load_accumulator_or_warn()
+    segments, cable_name = load_cable_index()
     report = build_period_report(
         acc, start.isoformat(), end.isoformat(), load_mid_flags(),
-        {'period': 'weekly', 'week': label})
+        {'period': 'weekly', 'week': label},
+        snapshot_times=load_snapshot_times(), cable_segments=segments,
+        cable_name=cable_name,
+        prev_start_key=(start - timedelta(days=7)).isoformat(),
+        now=datetime.now(timezone.utc),
+        sanction_fallback=load_sanction_fallback())
     if report['days_covered'] < 7:
         print(f'ℹ️ 該週累積僅 {report["days_covered"]} 天（冷啟動/漏跑）— 照常產出')
     atomic_write_json(out_json, report)
@@ -700,9 +1163,15 @@ def run_monthly(args):
         return 0
 
     acc = _load_accumulator_or_warn()
+    segments, cable_name = load_cable_index()
+    prev_label, prev_start, _ = previous_month(start)
     report = build_period_report(
         acc, start.isoformat(), end.isoformat(), load_mid_flags(),
-        {'period': 'monthly', 'month': label})
+        {'period': 'monthly', 'month': label},
+        snapshot_times=load_snapshot_times(), cable_segments=segments,
+        cable_name=cable_name, prev_start_key=prev_start.isoformat(),
+        now=datetime.now(timezone.utc),
+        sanction_fallback=load_sanction_fallback())
 
     # 逐週 mini 摘要（月報素材；一律從日列重算，不讀週檔 — ISO 週跨月界）
     weeks = {}

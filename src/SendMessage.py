@@ -350,7 +350,33 @@ def build_period_template(report, mode):
         f"合計 {summary.get('cable_loiter_hours_total', 0):g} 小時")
     if summary.get("offshore_loiter_vessels"):
         lines.append(f"離岸長期徘徊商船 {summary['offshore_loiter_vessels']} 艘")
+    if summary.get("persistent_vessels"):
+        tail = (f"，新面孔 {summary['new_vessels']} 艘"
+                if summary.get("new_vessels") is not None else "")
+        lines.append(f"常客（前 4 週≥3 週上榜）{summary['persistent_vessels']} 艘{tail}")
     lines.append("")
+
+    # 資料可信度先講：快照稀疏或方法變更時，與上期的差距不全是船的行為
+    cov = (report or {}).get("coverage") or {}
+    if cov.get("known") and cov.get("quality") != "good":
+        lines.append(
+            f"⚠️ 資料涵蓋 {round((cov.get('fill_rate') or 0) * 100)}%"
+            f"（最長斷檔 {cov.get('max_gap_h', 0):g} 小時），徘徊時數與船數偏低")
+    for n in (report or {}).get("method_notes") or []:
+        if n.get("scope") == "in_period":
+            lines.append(f"⚠️ {n['date']} 方法變更：{n['zh']}")
+    if lines[-1] != "":
+        lines.append("")
+
+    cables = (report or {}).get("cable_exposure") or []
+    cables = [c for c in cables if (c.get("loiter_hours") or 0) > 0]
+    if cables:
+        lines.append("🔌 海纜曝險 TOP3（低速停留）：")
+        for i, c in enumerate(cables[:3], 1):
+            lines.append(
+                f"{i}. {c['name']} — {c['loiter_hours']:g}h／{c['vessels']} 艘"
+                f"／最長一次 {c['max_event_hours']:g}h")
+        lines.append("")
 
     hotspots = (report or {}).get("hotspots") or []
     if hotspots:
@@ -374,6 +400,26 @@ def build_period_template(report, mode):
             lines.append(
                 f"{i}. {name}（{v.get('mmsi')}）{v.get('vessel_type', '?')}／"
                 f"{v.get('flag_zh', '未知')} 分數 {v.get('max_risk_score', 0)}{tail}")
+        lines.append("")
+
+    sanctioned = (report or {}).get("sanctioned") or []
+    if sanctioned:
+        conceal = summary.get("sanction_identity_concealment") or 0
+        head = f"🚫 制裁船 {len(sanctioned)} 艘"
+        if conceal:
+            head += f"（{conceal} 艘 AIS 船名與登記不符）"
+        lines.append(head + "：")
+        for x in sanctioned[:3]:
+            name = x.get("ais_name") or f"MMSI {x.get('mmsi')}"
+            reg = x.get("registered_name")
+            alias = f"／登記 {reg}" if reg and reg != name else ""
+            extra = []
+            if x.get("cable_loiter_hours"):
+                extra.append(f"海纜停留 {x['cable_loiter_hours']:g}h")
+            if x.get("sts_count"):
+                extra.append(f"旁靠 {x['sts_count']} 次")
+            lines.append(f"・{name}{alias}（{x.get('flag_zh') or '?'}）"
+                         + (f" {'、'.join(extra)}" if extra else ""))
         lines.append("")
 
     expected = 7 if mode == "weekly" else 28

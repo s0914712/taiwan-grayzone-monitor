@@ -2467,6 +2467,53 @@ def classify_vessel(profile, track_points, identity_events=None,
     return classification
 
 
+# 週報「觸發指標分布」用的訊號代碼（aggregate_highrisk.SIGNAL_LABELS 對應中英文）。
+# 代碼短是因為累積檔每天存 400 艘 × 45 天；順序即輸出順序。
+HIGHRISK_SIGNALS = (
+    ('cp', 'cable_proximity'),
+    ('cl', 'cable_loitering'),
+    ('zz', 'zigzag_pattern'),
+    ('d2', 'depth_200m_activity'),
+    ('ai', 'ais_anomalies'),
+    ('nt', 'non_top10_flag'),
+    ('sx', 'sanctioned'),
+    ('sc', 'sanction_identity_concealment'),
+    ('sp', 'spoof_impossible_physics'),
+    ('sb', 'spoof_box_pattern'),
+    ('sr', 'spoof_circle_pattern'),
+    ('ss', 'spoof_starburst_pattern'),
+    ('im', 'itu_mars_mismatch'),
+    ('st', 'sts_transfer'),
+    ('ol', 'offshore_loitering'),
+    ('sv', 'survey_pattern'),
+    ('gf', 'gov_formation'),
+    ('gc', 'gov_companion'),
+    ('ia', 'identity_alias'),
+)
+
+
+def highrisk_signals(c):
+    """classification → 觸發的訊號代碼 list（純函式，順序固定）。"""
+    return [code for code, key in HIGHRISK_SIGNALS if c.get(key)]
+
+
+def compact_sanction_info(c):
+    """制裁命中 → 週報制裁船名冊需要的最小欄位；未命中回 None。"""
+    if not c.get('sanctioned'):
+        return None
+    si = c.get('sanction_info') or {}
+    out = {
+        'imo': si.get('imo'),
+        'name': si.get('name'),
+        'programs': sorted(si.get('programs') or []),
+        'class': si.get('class'),
+        'flag': si.get('flag'),
+        'by': si.get('matched_by'),
+        'conceal': bool(c.get('sanction_identity_concealment')),
+    }
+    return {k: v for k, v in out.items() if v not in (None, '', [])} or None
+
+
 def compact_highrisk_row(c):
     """可疑船 classification → 週報累積用 compact 列（純函式）。
 
@@ -2502,6 +2549,9 @@ def compact_highrisk_row(c):
         'last_lon': c.get('last_lon'),
         'last_seen': c.get('last_seen'),
         'zone': gf.get('zone'),
+        'sig': highrisk_signals(c),
+        'sts': c.get('sts_count') or 0,
+        'sxi': compact_sanction_info(c),
     }
 
 

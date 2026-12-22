@@ -112,8 +112,25 @@
             return '<div class="' + f[0] + '"><b>' + esc(fmt(f[1])) + '</b><span>' + esc(f[2]) + '</span>' + f[3] + '</div>';
         }).join('');
 
-        // 本期重點：分數最高的船、船籍組成、海纜熱區
+        // 本期重點：資料可信度（先講）、分數最高的船、船籍組成、海纜熱區、哪條纜、常客
         var body = [];
+        var cov = r.coverage, notes = r.method_notes || [];
+        var caveat = [];
+        if (cov && cov.known && cov.quality !== 'good') {
+            caveat.push(T('這一期只有 ' + Math.round(cov.fill_rate * 100) + '% 的 2 小時時段抓到 AIS 快照，最長斷了 ' + cov.max_gap_h +
+                          ' 小時，徘徊時數與船數會被低估。',
+                          'Only ' + Math.round(cov.fill_rate * 100) + '% of two-hour slots had an AIS snapshot this period (longest gap ' +
+                          cov.max_gap_h + ' h), so loitering hours and counts are biased low.'));
+        }
+        var changed = notes.filter(function (x) { return x.scope === 'in_period'; });
+        if (changed.length) {
+            caveat.push(T('本期內評分方法或資料頻率有變更（' + changed.map(function (x) { return x.date; }).join('、') + '），與上一期的差距有一部分來自方法本身。',
+                          'The scoring method or data cadence changed during this period (' + changed.map(function (x) { return x.date; }).join(', ') +
+                          '), so part of the change from last period comes from the method itself.'));
+        }
+        if (caveat.length) {
+            body.push('<p><b>' + esc(T('先看資料', 'Read this first')) + '</b>　' + esc(caveat.join(T('', ' '))) + '</p>');
+        }
         var top = (r.vessels || []).slice().sort(function (a, b) { return (b.max_risk_score || 0) - (a.max_risk_score || 0); })[0];
         if (top) {
             var flag = zh() ? top.flag_zh : top.flag_en;
@@ -150,6 +167,29 @@
             body.push('<p><b>' + esc(T('海纜旁', 'Near the cables')) + '</b>　' +
                 esc(T('本期沒有形成徘徊熱區，地圖上不會有色塊；曾在海纜旁停留的船仍列在下方逐船表的「海纜滯留」欄。',
                       'No loitering hotspot formed this period, so the map has no shaded cells; ships that lingered near cables are still in the vessel table below (cable-loiter column).')) + '</p>');
+        }
+        var cx = (r.cable_exposure || [])[0];
+        if (cx && cx.loiter_hours > 0) {
+            var cx2 = (r.cable_exposure || [])[1];
+            var topV = (cx.top_vessels || [])[0];
+            body.push('<p><b>' + esc(T('哪一條海纜', 'Which cable')) + '</b>　' +
+                esc(T(cx.name + ' 旁的低速停留最多：' + cx.vessels + ' 艘船合計 ' + fmt(Math.round(cx.loiter_hours)) + ' 小時，最長一次 ' + cx.max_event_hours + ' 小時' +
+                        (topV ? '（' + (topV.name || 'MMSI ' + topV.mmsi) + '）' : '') + '。' +
+                        (cx2 && cx2.loiter_hours > 0 ? '其次是 ' + cx2.name + '（' + fmt(Math.round(cx2.loiter_hours)) + ' 小時）。' : ''),
+                      'Low-speed lingering was heaviest along ' + cx.name + ': ' + cx.vessels + ' vessel(s), ' + fmt(Math.round(cx.loiter_hours)) +
+                        ' h in total, the longest single stay ' + cx.max_event_hours + ' h' + (topV ? ' (' + (topV.name || 'MMSI ' + topV.mmsi) + ')' : '') + '.' +
+                        (cx2 && cx2.loiter_hours > 0 ? ' Next was ' + cx2.name + ' (' + fmt(Math.round(cx2.loiter_hours)) + ' h).' : ''))) + '</p>');
+        }
+        var rec = r.recurrence;
+        if (rec && rec.persistent_vessels) {
+            var rtop = (rec.persistent || [])[0];
+            body.push('<p><b>' + esc(T('老面孔', 'Regulars')) + '</b>　' +
+                esc(T(fmt(rec.persistent_vessels) + ' 艘船在前 4 週中至少 3 週也上了高風險名單' +
+                        (rtop ? '，例如 ' + (rtop.name || 'MMSI ' + rtop.mmsi) + '（' + (zh() ? rtop.flag_zh : rtop.flag_en) + typeName(rtop.vessel_type) + '）' : '') + '。' +
+                        (rec.history_sufficient && rec.new_vessels != null ? '另有 ' + fmt(rec.new_vessels) + ' 艘是前 4 週都沒出現的新面孔。' : ''),
+                      fmt(rec.persistent_vessels) + ' vessel(s) were also listed in at least 3 of the previous 4 weeks' +
+                        (rtop ? ', e.g. ' + (rtop.name || 'MMSI ' + rtop.mmsi) + ' (' + (rtop.flag_en || '') + ' ' + typeName(rtop.vessel_type) + ')' : '') + '.' +
+                        (rec.history_sufficient && rec.new_vessels != null ? ' ' + fmt(rec.new_vessels) + ' were not listed in any of those weeks.' : ''))) + '</p>');
         }
         body.push('<p><b>' + esc(T('怎麼算出來的', 'How this is scored')) + '</b>　' +
             esc(T('每小時的 AIS 船位經威脅評分引擎打分：靠近海纜、低速徘徊、之字航行、身分變更、制裁名單、權宜船籍等共 14 項指標，8 分以上列為高風險、12 分以上為 critical。分數是追查線索，不是違法認定。',

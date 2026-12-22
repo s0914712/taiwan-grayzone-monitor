@@ -896,6 +896,31 @@ def test_compact_highrisk_row_tolerates_missing_fields():
     assert row['ev'] == []
     assert row['loiter_kn'] is None
     assert row['zone'] is None
+    assert row['sig'] == [] and row['sts'] == 0 and row['sxi'] is None
+
+
+def test_compact_highrisk_row_signals_and_sanction():
+    c = {'mmsi': '422222000', 'risk_score': 12, 'cable_proximity': True,
+         'ais_anomalies': [{'type': 'name_change'}], 'sanctioned': True,
+         'sanction_identity_concealment': True, 'sts_transfer': True,
+         'sts_count': 2, 'zigzag_pattern': False, 'survey_pattern': False,
+         'sanction_info': {'name': 'HENNA', 'imo': '9212929',
+                           'programs': ['UN', 'OFAC'], 'class': 'VLCC/ULCC',
+                           'matched_by': 'imo', 'program_dates': {'UN': 'x'}}}
+    row = asus.compact_highrisk_row(c)
+    assert row['sig'] == ['cp', 'ai', 'sx', 'sc', 'st']
+    assert row['sts'] == 2
+    assert row['sxi'] == {'imo': '9212929', 'name': 'HENNA',
+                          'programs': ['OFAC', 'UN'], 'class': 'VLCC/ULCC',
+                          'by': 'imo', 'conceal': True}
+
+
+def test_highrisk_signal_codes_match_weekly_labels():
+    """每個訊號代碼都要有週報的中英文標籤，否則前端會顯示裸代碼。"""
+    import aggregate_highrisk
+    codes = [c for c, _ in asus.HIGHRISK_SIGNALS]
+    assert len(codes) == len(set(codes))
+    assert set(codes) == set(aggregate_highrisk.SIGNAL_LABELS)
 
 
 def test_names_fall_back_to_track_when_profile_empty():
