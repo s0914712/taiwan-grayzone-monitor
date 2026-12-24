@@ -133,3 +133,48 @@ def test_gov_vessel_with_unassigned_mid_is_kept():
     assert not dst.is_nonvessel_transmitter(
         _fv("400123456", "CHINACOASTGUARD14517", type_name="coastguard"))
     assert dst.is_nonvessel_transmitter(_fv("66090010", "MINQUANYU06609-10"))
+
+
+def test_same_vessel_two_transponders_is_not_a_pair():
+    """同一艘船開兩台 AIS（兩個 MMSI、船名正規化後相同）不是旁靠。"""
+    a = _fv("412448294", "MIN PU YU 55558")
+    b = _fv("412442367", "MINPUYU55558", lat=24.97157, lon=119.31848, type_name="other")
+    assert dst.find_pairs_in_snapshot([a, b]) == []
+    c = _fv("412444321", "MINLONGYU66829")
+    d = _fv("412466829", "66829", lat=24.97157, lon=119.31848, type_name="unknown")
+    assert dst.find_pairs_in_snapshot([c, d]) == []
+
+
+def test_same_vessel_rule_keeps_different_boats():
+    assert not dst.same_vessel({"name": "MIN SHI YU 06979"}, {"name": "MIN SHI YU 06959"})
+    assert not dst.same_vessel({"name": "MINLONGYU66829"}, {"name": "829"})      # 太短
+    assert not dst.same_vessel({"name": ""}, {"name": ""})
+
+
+def test_fishing_type_corrected_from_name():
+    """MINPUYU 報 other 不算「船種不同」。"""
+    a = _fv("412448294", "MINPUYU51868", type_name="other", speed=3)
+    b = _fv("412552562", "MINLIANYU60011", speed=3)
+    _, _, f = dst.classify_transfer(a, b, 2, None)
+    assert "different_types" not in f
+
+
+def test_fishing_raft_stationary_not_suspicious():
+    """兩艘大陸漁船在漁場外併靠靜止 —— 港內／錨地避風的典型樣子，不列可疑。"""
+    a = _fv("412448294", "MINLIANYU61498", speed=0.2)
+    b = _fv("412552562", "MINLIANYU60011", speed=0.1)
+    cls, score, f = dst.classify_transfer(a, b, 5, None)
+    assert cls != "suspicious" and "stationary" not in f
+
+
+def test_cargo_fishing_stationary_still_suspicious():
+    a = _fv("412448294", "MINLIANYU61498", speed=0.2)
+    b = _fv("412552562", "SHUN LI 998", speed=0.1, type_name="cargo")
+    cls, _, f = dst.classify_transfer(a, b, 4, None)
+    assert cls == "suspicious" and {"different_types", "stationary"} <= set(f)
+
+
+def test_tanker_tanker_stationary_still_suspicious():
+    a = _fv("667001234", "FUSHUN8", speed=0.2, type_name="tanker")
+    b = _fv("631000123", "FU YUN8", speed=0.1, type_name="tanker")
+    assert dst.classify_transfer(a, b, 3.5, None)[0] == "suspicious"

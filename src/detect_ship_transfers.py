@@ -8,6 +8,7 @@ Classify as pair trawling vs. suspicious transfer.
 """
 
 import json
+import re
 import math
 from datetime import datetime, timezone
 from pathlib import Path
@@ -45,6 +46,48 @@ def is_nonvessel_transmitter(v):
     if not _exclusion_check:
         return False
     return _exclusion_check(str(v.get("mmsi", "")), {name})[0]
+
+_fishing_by_name = None
+
+
+def effective_type(v):
+    """旁靠計分用的船種：大陸漁船的 AIS 船種常報錯（MINPUYU55558 報 other），
+    依船名規則校正成 fishing，與威脅評分同一套（fetch_ais_data.is_cn_fishing_vessel）。
+    公務船優先於船名（`^XIANG` 會誤中向陽紅）。"""
+    global _fishing_by_name
+    t = v.get("type_name") or "unknown"
+    if v.get("gov") or t in GOV_TYPES:
+        return t
+    if _fishing_by_name is None:
+        try:
+            from fetch_ais_data import is_cn_fishing_vessel
+            _fishing_by_name = is_cn_fishing_vessel
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠️ 載入漁船船名規則失敗，旁靠船種只看 AIS: {e}")
+            _fishing_by_name = False
+    if _fishing_by_name and _fishing_by_name(v.get("name") or ""):
+        return "fishing"
+    return t
+
+
+def _norm_name(name):
+    return re.sub(r"[^A-Z0-9]", "", (name or "").upper())
+
+
+def same_vessel(v1, v2):
+    """同一艘船的兩台 AIS（兩個 MMSI）—— 不是旁靠。
+
+    2026-12 線上 14 天 203 件旁靠裡 26 件是這種：MINPUYU55558／MIN PU YU 55558、
+    MINLONGYU66829／66829，相距 1–8 m，其中 17 件被判為可疑。比對正規化船名
+    （去空白標點）相同，或一方是 ≥4 位純數字且為另一方的結尾。"""
+    a, b = _norm_name(v1.get("name")), _norm_name(v2.get("name"))
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    return short.isdigit() and len(short) >= 4 and long_.endswith(short)
+
 
 DATA_DIR = Path("data")
 DOCS_DIR = Path("docs")
@@ -101,8 +144,8 @@ def classify_transfer(v1, v2, duration_hours, in_hotspot):
     score = 0
     factors = []
 
-    type1 = v1.get("type_name", "unknown")
-    type2 = v2.get("type_name", "unknown")
+    type1 = effective_type(v1)
+    type2 = effective_type(v2)
     speed1 = v1.get("speed", 0) or 0
     speed2 = v2.get("speed", 0) or 0
     heading1 = v1.get("heading")
@@ -115,8 +158,13 @@ def classify_transfer(v1, v2, duration_hours, in_hotspot):
         score += 30
         factors.append("different_types")
 
-    # 雙方近乎靜止
-    if speed1 < 1 and speed2 < 1:
+    both_fishing = type1 == "fishing" and type2 == "fishing"
+
+    # 雙方近乎靜止 —— 兩艘漁船併靠靜止不加分：漁船隊歇息、避風本來就成排併靠。
+    # 2026-12 用 Sentinel-1／2 查證旁靠當下的 29 張影像，被判可疑的漁船對全部是
+    # 漁港、錨地裡整排併靠的漁船；原本「非台籍 +10、不在漁場 +15、靜止 +15」
+    # 剛好 40 分，福建沿岸任兩艘停在一起的漁船都會變成可疑（佔可疑的 73%）。
+    if speed1 < 1 and speed2 < 1 and not both_fishing:
         score += 15
         factors.append("stationary")
 
@@ -139,7 +187,6 @@ def classify_transfer(v1, v2, duration_hours, in_hotspot):
         factors.append("foreign_flag")
 
     # 雙拖減分：雙方都是漁船、平行航向、在漁場內、速度 2-6kn
-    both_fishing = type1 == "fishing" and type2 == "fishing"
     parallel = heading_diff(heading1, heading2) < PARALLEL_HEADING_DEG
     both_moving = (PAIR_TRAWL_SPEED_MIN <= speed1 <= PAIR_TRAWL_SPEED_MAX and
                    PAIR_TRAWL_SPEED_MIN <= speed2 <= PAIR_TRAWL_SPEED_MAX)
@@ -202,6 +249,8 @@ def find_pairs_in_snapshot(vessels):
             # 精確距離
             dist = haversine_km(lat1, lon1, lat2, lon2)
             if dist < ALONGSIDE_DISTANCE_KM:
+                if same_vessel(v1, v2):
+                    continue
                 pair_key = tuple(sorted([str(v1.get("mmsi", "")), str(v2.get("mmsi", ""))]))
                 pairs.append((pair_key, v1, v2, dist))
 
