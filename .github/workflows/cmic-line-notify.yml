@@ -1,0 +1,35 @@
+name: NS-CMIC vessel alert → LINE
+
+# src/cmic_monitor.py 只在「OFAC NS-CMIC 集團關聯船進入台灣 24 浬／海纜旁低速逗留，或名單異動」時改寫
+# docs/cmic/alert.json 並 push；這裡以 paths 觸發，一次 push 推一則。與旁靠衛星通知、每日日報共用 line-push 群組。
+on:
+  push:
+    branches: [main]
+    paths: ['docs/cmic/alert.json']
+  workflow_dispatch:
+
+concurrency:
+  group: line-push
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/notify_cmic.py
+            docs/cmic/alert.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Push LINE
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python src/notify_cmic.py

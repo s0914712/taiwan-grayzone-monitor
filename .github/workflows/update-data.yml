@@ -116,6 +116,13 @@ jobs:
           python src/analyze_suspicious.py
         continue-on-error: true
 
+      # NS-CMIC 監控 + 另查 80 艘候選船的 GFW 登記船東（快取 data/cmic_owner_cache.json，90 天）
+      - name: NS-CMIC vessel monitor (with registry owners)
+        env:
+          GFW_API_TOKEN: ${{ secrets.GFW_API_TOKEN }}
+        run: python src/cmic_monitor.py --owners 80
+        continue-on-error: true
+
       # 高風險船累積：讀 analyze_suspicious 的完整 snapshot（gitignored），
       # 優先排序取前 400 艘/日 merge 進 data/highrisk_accumulator.json（45 天）。
       # 只在本 workflow 跑 — update-ais.yml 一天 17 輪、且 14 天評分視窗下
