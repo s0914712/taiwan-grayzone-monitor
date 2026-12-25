@@ -828,6 +828,28 @@ def publish_to_threads(text, image_urls, user_id, access_token, app_secret):
     return result
 
 
+def check_threads_token(user_id, access_token, app_secret):
+    """唯讀檢查權杖（GET /me），不發文。長效權杖 60 天過期，排程停了幾個月就會失效。"""
+    params = {"fields": "id,username", "access_token": access_token}
+    if app_secret:
+        params["appsecret_proof"] = _make_appsecret_proof(access_token, app_secret)
+    try:
+        r = requests.get("https://graph.threads.net/v1.0/me", params=params, timeout=30)
+    except requests.RequestException as e:
+        print(f"❌ Threads 權杖檢查連線失敗：{e}")
+        return False
+    if r.status_code != 200:
+        err = (r.json().get("error", {}) if r.headers.get("content-type", "").startswith("application/json") else {})
+        print(f"❌ Threads 權杖無效或已過期（HTTP {r.status_code}，{err.get('type', '')} {err.get('code', '')}）："
+              "請重新產生長效權杖並更新 THREADS_ACCESS_TOKEN secret")
+        return False
+    me = r.json()
+    if user_id and str(me.get("id")) != str(user_id):
+        print(f"⚠️ 權杖帳號 id 與 THREADS_USER_ID 不符")
+    print(f"✅ Threads 權杖有效（@{me.get('username')}）")
+    return True
+
+
 def publish_prepared(post_file, dry_run=False):
     """發一則人工確認過的貼文（`publish-threads.yml` 的 `post_file` 輸入）。
 
@@ -852,13 +874,16 @@ def publish_prepared(post_file, dry_run=False):
     image_urls = [f"https://raw.githubusercontent.com/{repo}/{sha}/{p}" for p in images]
     for u in image_urls:
         print(f"🖼  {u}")
-    if dry_run:
-        print("\n🏁 Dry-run mode — not publishing")
-        return
     user_id = os.environ.get("THREADS_USER_ID")
     access_token = os.environ.get("THREADS_ACCESS_TOKEN")
     app_secret = os.environ.get("THREADS_APP_SECRET")
-    if not all([user_id, access_token, app_secret]):
+    has_creds = all([user_id, access_token, app_secret])
+    if has_creds and not check_threads_token(user_id, access_token, app_secret):
+        sys.exit(1)
+    if dry_run:
+        print("\n🏁 Dry-run mode — not publishing")
+        return
+    if not has_creds:
         print("❌ Missing Threads API env vars (THREADS_USER_ID, THREADS_ACCESS_TOKEN, THREADS_APP_SECRET)")
         sys.exit(1)
     print(f"📤 Publishing prepared post to Threads ({len(image_urls)} image(s))...")

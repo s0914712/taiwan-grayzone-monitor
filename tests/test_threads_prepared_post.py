@@ -44,3 +44,16 @@ def test_missing_image_fails(tmp_path, monkeypatch):
     (tmp_path / f).write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(SystemExit):
         P.publish_prepared(f, dry_run=True)
+
+
+def test_expired_token_stops_before_publishing(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "BASE_DIR", tmp_path)
+    for k in ("THREADS_USER_ID", "THREADS_ACCESS_TOKEN", "THREADS_APP_SECRET"):
+        monkeypatch.setenv(k, "x")
+    monkeypatch.setattr(P, "check_threads_token", lambda *a: False)
+    called = []
+    monkeypatch.setattr(P, "publish_to_threads", lambda *a, **k: called.append(a))
+    f = write_post(tmp_path, "ok")
+    with pytest.raises(SystemExit):
+        P.publish_prepared(f, dry_run=False)
+    assert called == []
