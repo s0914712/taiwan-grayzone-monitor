@@ -61,6 +61,12 @@ jobs:
         run: python src/cmic_monitor.py
         continue-on-error: true
 
+      # 中國公務船異常動態：移動中的編隊、進入台灣東部／巴士海峽、進入台灣 24 浬
+      # → docs/gov_ops/alert.json（gov-ops-line-notify.yml 推 LINE）。見 src/gov_ops_alert.py
+      - name: Gov vessel ops alert
+        run: python src/gov_ops_alert.py
+        continue-on-error: true
+
       - name: Extract all vessel routes
         run: python src/extract_all_routes.py
         env:

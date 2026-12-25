@@ -1,0 +1,35 @@
+name: Gov vessel ops alert → LINE
+
+# src/gov_ops_alert.py 只在「移動中的公務船編隊、公務船進入台灣東部／巴士海峽或台灣 24 浬」時改寫
+# docs/gov_ops/alert.json 並 push；這裡以 paths 觸發，一次 push 推一則。與旁靠衛星通知、NS-CMIC 通知、每日日報共用 line-push 群組。
+on:
+  push:
+    branches: [main]
+    paths: ['docs/gov_ops/alert.json']
+  workflow_dispatch:
+
+concurrency:
+  group: line-push
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src/notify_gov_ops.py
+            docs/gov_ops/alert.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Push LINE
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python src/notify_gov_ops.py

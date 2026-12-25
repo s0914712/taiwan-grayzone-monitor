@@ -16,8 +16,9 @@ Real-time OSINT monitoring of Taiwan's gray zone maritime activity. Integrates A
   - **使用者已停用（2026-12）**：`cloudflare-radar.yml`（網路異常掃描，最後一次 11-29；心跳會跳過停用的 workflow，`docs/cf_radar*.json`／`ioda.json` 因此停在 11 月，網路頁顯示「資料已停止更新」）與 Track CoastGuard（MyShipTracking 私有追蹤）。是刻意取消，不是故障
 - `docs/tw_counties.geojson` — 22 縣市界（geoBoundaries gbOpen TWN ADM1，CC BY 4.0），由 `src/build_tw_counties.py` 精簡後**提交**的靜態資產（81KB）。縣市界幾年才變一次，不進 CI 定期執行。**不要改用 Natural Earth 的 admin-1**：它只有 21 個縣市、缺連江（馬祖），而馬祖正是本專案最關鍵的一塊
 - `chips/` + `reports/` — darkship SAR forensics outputs (chip PNGs, `chips/results.json` cumulative log, daily Markdown reports), committed by `darkship-cron.yml`; **not** in the Pages artifact but public in the repo — a deliberate trade-off chosen when the cron was set up. The public daily report page (`docs/reports/<date>.html`, `generate_report.py`) surfaces this work: SAR×AIS 比對成效 funnel + the latest run's chip images (520px thumbnails in `docs/reports/chips/`, 14-day mtime rotation, `<img onerror>` falls back to the raw.githubusercontent original) with verdict badges
-- `docs/sts_chips/` — **旁靠事件 × 衛星過境**取證：本機管線 darkship job 的 `localpipe/sts_chips.py` 挑出「旁靠進行中剛好有 Sentinel-2（~02:36 UTC）或 Sentinel-1（`data/s1_pass_times.json`）經過」的事件（排除信標、港內），到該點切影像；成像時刻須落在旁靠時窗 ±1.5h 才算數。寫入切片 JPEG + 白名單 `results.json`（只含抓到影像的筆）。**發現**＝在時窗內、拍到目標、非岸際（離 Natural Earth 海岸 ≥1km、光學 land<5%）、非飽和，且（AIS 判為可疑，或目標長 ≥ 單船典型長度 1.5 倍）——只有出現新發現才改寫 `alert.json`，push 後 `sts-line-notify.yml`（paths 觸發，與日報共用 `line-push` 群組）以 `src/notify_sts.py` 推一則 LINE（文字＋最多 4 張圖，圖片 URL 釘在該次 commit）。這是日報之外唯一的即時 LINE 推送。陣列（光學 R/G/B/NIR/SCL、雷達 VV/VH）與兩船 AIS 標籤存本機 `shipcls/data/`，供之後的船舶分類器
+- `docs/sts_chips/` — **旁靠事件 × 衛星過境**取證：本機管線 darkship job 的 `localpipe/sts_chips.py` 挑出「旁靠進行中剛好有 Sentinel-2（~02:36 UTC）或 Sentinel-1（`data/s1_pass_times.json`）經過」的事件（排除信標、港內），到該點切影像；成像時刻須落在旁靠時窗 ±1.5h 才算數。寫入切片 JPEG + 白名單 `results.json`（只含抓到影像的筆）。**發現**＝在時窗內、拍到目標、非岸際（離 Natural Earth 海岸 ≥1km、光學 land<5%）、非飽和，且（AIS 判為可疑，或目標長 ≥ 單船典型長度 1.5 倍）——只有出現新發現才改寫 `alert.json`，push 後 `sts-line-notify.yml`（paths 觸發，與日報共用 `line-push` 群組）以 `src/notify_sts.py` 推一則 LINE（文字＋最多 4 張圖，圖片 URL 釘在該次 commit）。日報之外的即時 LINE 推送還有 NS-CMIC 與公務船異常動態兩條。陣列（光學 R/G/B/NIR/SCL、雷達 VV/VH）與兩船 AIS 標籤存本機 `shipcls/data/`，供之後的船舶分類器
 - `docs/cmic/alert.json` — **OFAC NS-CMIC（中國軍工企業）關聯船**的即時警示：`src/cmic_monitor.py` 只在集團關聯船進入台灣 24 浬、在海纜 5km 內低速，或名單本身異動時改寫，push 後 `cmic-line-notify.yml` 推 LINE（第二條即時推送）。船隊連結規則在 `data/cmic_fleet_rules.json`（可人工加 MMSI／IMO），詳見 `src/CLAUDE.md`
+- `docs/gov_ops/alert.json` — **中國公務船異常動態**的即時警示：`src/gov_ops_alert.py`（update-ais 每輪）只在移動中的公務船編隊、公務船進入台灣東部／巴士海峽或台灣 24 浬時改寫，push 後 `gov-ops-line-notify.yml` 推 LINE（第三條即時推送）。詳見 `src/CLAUDE.md`
 - `docs/optical_chips/` — Sentinel-2 光學殘餘暗船切片（900px JPEG + 白名單 `results.json`），由本機管線 darkship job 的 `localpipe/optical_batch.py --publish-dir` 寫入並 commit（`optical: … (local)`），`sar-ais-match.html` 讀取。原始 PNG 與 Markdown 報告留在本機
 
 ## Tech Stack
@@ -529,6 +530,8 @@ python3 src/extract_all_routes.py --no-supabase   # 同上，但只寫本地檔�
 python3 src/lookup_itu_mars.py <MMSI>  # Single/batch ITU MARS lookup
 python3 src/generate_summary.py --mode daily   # Generate report
 python3 src/publish_threads.py --dry-run       # Test Threads post
+python3 src/publish_threads.py --post-file data/threads/<id>.json --dry-run  # 已確認的單則貼文（Actions：publish-threads.yml 的 post_file 輸入；圖片網址釘在該次 commit，超過字數直接失敗不截斷）
+python3 src/gov_ops_alert.py           # 中國公務船異常動態警示 → docs/gov_ops/alert.json
 python3 src/SendMessage.py --dry-run           # Test LINE daily push (text + 2 maps)
 python3 src/SendMessage.py --mode weekly --dry-run   # 週報推送（熱區圖 + 船種/船籍統計圖）
 python3 src/SendMessage.py --mode monthly --dry-run  # 月報推送

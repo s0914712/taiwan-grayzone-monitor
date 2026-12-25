@@ -828,12 +828,80 @@ def publish_to_threads(text, image_urls, user_id, access_token, app_secret):
     return result
 
 
+def check_threads_token(user_id, access_token, app_secret):
+    """唯讀檢查權杖（GET /me），不發文。長效權杖 60 天過期，排程停了幾個月就會失效。"""
+    params = {"fields": "id,username", "access_token": access_token}
+    if app_secret:
+        params["appsecret_proof"] = _make_appsecret_proof(access_token, app_secret)
+    try:
+        r = requests.get("https://graph.threads.net/v1.0/me", params=params, timeout=30)
+    except requests.RequestException as e:
+        print(f"❌ Threads 權杖檢查連線失敗：{e}")
+        return False
+    if r.status_code != 200:
+        err = (r.json().get("error", {}) if r.headers.get("content-type", "").startswith("application/json") else {})
+        print(f"❌ Threads 權杖無效或已過期（HTTP {r.status_code}，{err.get('type', '')} {err.get('code', '')}）："
+              "請重新產生長效權杖並更新 THREADS_ACCESS_TOKEN secret")
+        return False
+    me = r.json()
+    if user_id and str(me.get("id")) != str(user_id):
+        print(f"⚠️ 權杖帳號 id 與 THREADS_USER_ID 不符")
+    print(f"✅ Threads 權杖有效（@{me.get('username')}）")
+    return True
+
+
+def publish_prepared(post_file, dry_run=False):
+    """發一則人工確認過的貼文（`publish-threads.yml` 的 `post_file` 輸入）。
+
+    post_file 是 repo 內的 JSON：`{"text": "...", "images": ["data/threads/x.png", ...]}`。
+    圖片要已經 commit，網址釘在本次執行的 commit（`GITHUB_SHA`），之後改檔也不會換圖。
+    文字超過字數上限就直接失敗，不自動截斷——確認過的文字不能被改掉。
+    """
+    post = json.loads((BASE_DIR / post_file).read_text(encoding="utf-8"))
+    text = (post.get("text") or "").strip()
+    images = post.get("images") or []
+    missing = [p for p in images if not (BASE_DIR / p).exists()]
+    if not text or missing:
+        print(f"❌ 貼文檔不完整：text={'有' if text else '無'}，缺圖 {missing}")
+        sys.exit(1)
+    limit = THREADS_MAX_CHARS - len(images) * THREADS_IMAGE_CHARS
+    print("\n📝 Post content:\n" + "─" * 40 + f"\n{text}\n  [{len(text)}/{limit} chars]\n" + "─" * 40)
+    if len(text) > limit:
+        print(f"❌ 超過字數上限 {limit}（{len(images)} 張圖各佔 {THREADS_IMAGE_CHARS}）")
+        sys.exit(1)
+    repo = os.environ.get("GITHUB_REPOSITORY") or f"{REPO_OWNER}/{REPO_NAME}"
+    sha = os.environ.get("GITHUB_SHA") or "main"
+    image_urls = [f"https://raw.githubusercontent.com/{repo}/{sha}/{p}" for p in images]
+    for u in image_urls:
+        print(f"🖼  {u}")
+    user_id = os.environ.get("THREADS_USER_ID")
+    access_token = os.environ.get("THREADS_ACCESS_TOKEN")
+    app_secret = os.environ.get("THREADS_APP_SECRET")
+    has_creds = all([user_id, access_token, app_secret])
+    if has_creds and not check_threads_token(user_id, access_token, app_secret):
+        sys.exit(1)
+    if dry_run:
+        print("\n🏁 Dry-run mode — not publishing")
+        return
+    if not has_creds:
+        print("❌ Missing Threads API env vars (THREADS_USER_ID, THREADS_ACCESS_TOKEN, THREADS_APP_SECRET)")
+        sys.exit(1)
+    print(f"📤 Publishing prepared post to Threads ({len(image_urls)} image(s))...")
+    publish_to_threads(text, image_urls, user_id, access_token, app_secret)
+    print("\n🎉 Done!")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Publish Taiwan Gray Zone Monitor summary to Threads")
     parser.add_argument("--dry-run", action="store_true", help="Preview content without publishing")
     parser.add_argument("--mode", choices=["daily", "weekly"], default="daily", help="Report type")
     parser.add_argument("--chart-dir", default=str(BASE_DIR / CHART_DIR), help="Chart output directory")
+    parser.add_argument("--post-file", help="發一則已確認的貼文（repo 內 JSON：text + images），不產生週報")
     args = parser.parse_args()
+
+    if args.post_file:
+        publish_prepared(args.post_file, dry_run=args.dry_run)
+        return
 
     # 1. Generate summary
     print("📊 Generating summary...")
