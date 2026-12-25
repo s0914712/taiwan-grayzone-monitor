@@ -828,12 +828,55 @@ def publish_to_threads(text, image_urls, user_id, access_token, app_secret):
     return result
 
 
+def publish_prepared(post_file, dry_run=False):
+    """發一則人工確認過的貼文（`publish-threads.yml` 的 `post_file` 輸入）。
+
+    post_file 是 repo 內的 JSON：`{"text": "...", "images": ["data/threads/x.png", ...]}`。
+    圖片要已經 commit，網址釘在本次執行的 commit（`GITHUB_SHA`），之後改檔也不會換圖。
+    文字超過字數上限就直接失敗，不自動截斷——確認過的文字不能被改掉。
+    """
+    post = json.loads((BASE_DIR / post_file).read_text(encoding="utf-8"))
+    text = (post.get("text") or "").strip()
+    images = post.get("images") or []
+    missing = [p for p in images if not (BASE_DIR / p).exists()]
+    if not text or missing:
+        print(f"❌ 貼文檔不完整：text={'有' if text else '無'}，缺圖 {missing}")
+        sys.exit(1)
+    limit = THREADS_MAX_CHARS - len(images) * THREADS_IMAGE_CHARS
+    print("\n📝 Post content:\n" + "─" * 40 + f"\n{text}\n  [{len(text)}/{limit} chars]\n" + "─" * 40)
+    if len(text) > limit:
+        print(f"❌ 超過字數上限 {limit}（{len(images)} 張圖各佔 {THREADS_IMAGE_CHARS}）")
+        sys.exit(1)
+    repo = os.environ.get("GITHUB_REPOSITORY") or f"{REPO_OWNER}/{REPO_NAME}"
+    sha = os.environ.get("GITHUB_SHA") or "main"
+    image_urls = [f"https://raw.githubusercontent.com/{repo}/{sha}/{p}" for p in images]
+    for u in image_urls:
+        print(f"🖼  {u}")
+    if dry_run:
+        print("\n🏁 Dry-run mode — not publishing")
+        return
+    user_id = os.environ.get("THREADS_USER_ID")
+    access_token = os.environ.get("THREADS_ACCESS_TOKEN")
+    app_secret = os.environ.get("THREADS_APP_SECRET")
+    if not all([user_id, access_token, app_secret]):
+        print("❌ Missing Threads API env vars (THREADS_USER_ID, THREADS_ACCESS_TOKEN, THREADS_APP_SECRET)")
+        sys.exit(1)
+    print(f"📤 Publishing prepared post to Threads ({len(image_urls)} image(s))...")
+    publish_to_threads(text, image_urls, user_id, access_token, app_secret)
+    print("\n🎉 Done!")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Publish Taiwan Gray Zone Monitor summary to Threads")
     parser.add_argument("--dry-run", action="store_true", help="Preview content without publishing")
     parser.add_argument("--mode", choices=["daily", "weekly"], default="daily", help="Report type")
     parser.add_argument("--chart-dir", default=str(BASE_DIR / CHART_DIR), help="Chart output directory")
+    parser.add_argument("--post-file", help="發一則已確認的貼文（repo 內 JSON：text + images），不產生週報")
     args = parser.parse_args()
+
+    if args.post_file:
+        publish_prepared(args.post_file, dry_run=args.dry_run)
+        return
 
     # 1. Generate summary
     print("📊 Generating summary...")
