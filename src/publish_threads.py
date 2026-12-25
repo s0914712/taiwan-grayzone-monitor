@@ -840,7 +840,8 @@ def check_threads_token(user_id, access_token, app_secret):
         return False
     if r.status_code != 200:
         err = (r.json().get("error", {}) if r.headers.get("content-type", "").startswith("application/json") else {})
-        print(f"❌ Threads 權杖無效或已過期（HTTP {r.status_code}，{err.get('type', '')} {err.get('code', '')}）："
+        print(f"❌ Threads 權杖無效或已過期（HTTP {r.status_code}，{err.get('type', '')} {err.get('code', '')}"
+              f"/{err.get('error_subcode', '')}：{err.get('message', '')}）："
               "請重新產生長效權杖並更新 THREADS_ACCESS_TOKEN secret")
         return False
     me = r.json()
@@ -874,9 +875,9 @@ def publish_prepared(post_file, dry_run=False):
     image_urls = [f"https://raw.githubusercontent.com/{repo}/{sha}/{p}" for p in images]
     for u in image_urls:
         print(f"🖼  {u}")
-    user_id = os.environ.get("THREADS_USER_ID")
-    access_token = os.environ.get("THREADS_ACCESS_TOKEN")
-    app_secret = os.environ.get("THREADS_APP_SECRET")
+    user_id = (os.environ.get("THREADS_USER_ID") or "").strip()
+    access_token = (os.environ.get("THREADS_ACCESS_TOKEN") or "").strip()  # 貼上時常多帶換行
+    app_secret = (os.environ.get("THREADS_APP_SECRET") or "").strip()
     has_creds = all([user_id, access_token, app_secret])
     if has_creds and not check_threads_token(user_id, access_token, app_secret):
         sys.exit(1)
