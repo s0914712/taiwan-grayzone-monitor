@@ -55,6 +55,12 @@ jobs:
         run: python src/cable_warning.py
         continue-on-error: true
 
+      # OFAC NS-CMIC（中國軍工企業）名單 × AIS：名單逾 20h 才重抓；集團關聯船進台灣 24 浬
+      # 或海纜旁低速 → docs/cmic/alert.json（cmic-line-notify.yml 推 LINE）。見 src/cmic_monitor.py
+      - name: NS-CMIC vessel monitor
+        run: python src/cmic_monitor.py
+        continue-on-error: true
+
       - name: Extract all vessel routes
         run: python src/extract_all_routes.py
         env:

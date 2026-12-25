@@ -1,0 +1,55 @@
+{
+ "description": "NS-CMIC（OFAC 非 SDN 中國軍工複合體企業名單）母公司 → 船隊的連結規則。src/cmic_monitor.py 讀取。",
+ "how_to_add": "確認過的船加進 manual（mmsi 或 imo 擇一，source 寫出處，例如 Equasis 船東截圖日期、公司船隊頁）。owner_keywords 比對 GFW 船舶登記的船東名稱；name_patterns 只放該集團獨有的命名（常見字如 XIN HAI、FU HAI 撞名太多，不要放）。",
+ "groups": [
+  {
+   "id": "CNOOC",
+   "name_zh": "中國海洋石油",
+   "ofac_uids": ["30926", "30956"],
+   "owner_keywords": ["CNOOC", "CHINA NATIONAL OFFSHORE OIL", "CHINA OILFIELD SERVICES", "OFFSHORE OIL ENGINEERING"],
+   "name_patterns": ["HAI ?YANG ?SHI ?YOU"],
+   "basis": "「海洋石油」是中海油船隊與鑽井平台的命名；GFW 登記資料 HAI YANG SHI YOU 361 的船東為 CNOOC ENERGY TECHNOLOGY。"
+  },
+  {
+   "id": "CCCC",
+   "name_zh": "中國交通建設（中交疏浚等）",
+   "ofac_uids": ["30930", "32072"],
+   "owner_keywords": ["CHINA COMMUNICATIONS CONSTRUCTION", "CCCC", "CHINA HARBOUR ENGINEERING", "CHINA ROAD AND BRIDGE", "TIANJIN DREDGING", "SHANGHAI DREDGING", "GUANGZHOU DREDGING"],
+   "name_patterns": ["TIAN ?KUN ?HAO", "TIAN ?JING ?HAO"],
+   "basis": "天鯤號、天鯨號為中交天津航道局的大型絞吸式挖泥船。"
+  },
+  {
+   "id": "CSSC",
+   "name_zh": "中國船舶集團",
+   "ofac_uids": ["30938", "32100", "32079", "32103", "32106"],
+   "owner_keywords": ["CHINA STATE SHIPBUILDING", "CHINA SHIPBUILDING", "CSSC", "CSIC", "GUANGZHOU SHIPYARD INTERNATIONAL", "COMEC"],
+   "name_patterns": ["^CSSC "],
+   "basis": "CSSC 開頭的商船由中國船舶集團旗下的租賃公司（中船租賃）持有。"
+  },
+  {
+   "id": "CHINA_TELECOM",
+   "name_zh": "中國電信",
+   "ofac_uids": ["30882", "30939"],
+   "owner_keywords": ["CHINA TELECOM", "S B SUBMARINE SYSTEMS", "SB SUBMARINE SYSTEMS"],
+   "name_patterns": [],
+   "basis": "海纜系統業者；S.B. Submarine Systems（華海通信）為其與 Global Marine 的合資海纜工程公司。"
+  },
+  {
+   "id": "CHINA_MOBILE",
+   "name_zh": "中國移動",
+   "ofac_uids": ["30923", "30944"],
+   "owner_keywords": ["CHINA MOBILE"],
+   "name_patterns": [],
+   "basis": "海纜系統業者。"
+  },
+  {
+   "id": "CHINA_UNICOM",
+   "name_zh": "中國聯通",
+   "ofac_uids": ["30924", "30942"],
+   "owner_keywords": ["CHINA UNICOM", "CHINA UNITED NETWORK"],
+   "name_patterns": [],
+   "basis": "海纜系統業者。"
+  }
+ ],
+ "manual": []
+}
