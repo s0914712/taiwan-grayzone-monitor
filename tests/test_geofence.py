@@ -144,3 +144,37 @@ def test_recurring_sts_harbours_are_in_port():
     # 台灣海峽中線附近的開闊海面不受影響
     assert geofence.is_in_port(24.836, 119.427) is None
     assert geofence.is_in_port(26.621, 120.535) is None
+
+
+# ── 海岸距離（旁靠的岸邊併靠判定）────────────────────────────────────
+
+_SQUARE = [((24.0, 24.1, 118.0, 118.1),
+            [(118.0, 24.0), (118.1, 24.0), (118.1, 24.1), (118.0, 24.1), (118.0, 24.0)],
+            (24.05, 118.05))]
+
+
+def test_nearest_shore_synthetic_ring():
+    d, c = geofence.nearest_shore(24.05, 118.05, rings=_SQUARE)
+    assert d == 0.0 and c == (24.05, 118.05)           # 陸地內
+    d, _ = geofence.nearest_shore(24.05, 118.12, rings=_SQUARE)
+    assert 1.8 < d < 2.3                                 # 東邊 0.02° ≈ 2km
+    assert geofence.nearest_shore(24.05, 118.5, rings=_SQUARE) == (None, None)
+
+
+def test_tw_outlying_island_keeps_xiamen_out():
+    """廈門島、大嶝島就在金門旁，框不能把它們算成金門。"""
+    assert geofence.tw_outlying_island((24.459, 118.374)) == "金門 Kinmen"
+    assert geofence.tw_outlying_island((24.431, 118.236)) == "金門 Kinmen"   # 小金門
+    assert geofence.tw_outlying_island((24.492, 118.129)) is None            # 廈門島
+    assert geofence.tw_outlying_island((24.556, 118.316)) is None            # 大嶝
+    assert geofence.tw_outlying_island((26.154, 119.939)) == "馬祖 Matsu"    # 南竿
+    assert geofence.tw_outlying_island(None) is None
+
+
+def test_committed_land_basemap_shore_lookup():
+    d, c = geofence.nearest_shore(24.47, 118.48)          # 大金門東岸外
+    assert d is not None and d < 2.5
+    assert geofence.tw_outlying_island(c) == "金門 Kinmen"
+    d, c = geofence.nearest_shore(27.7258, 120.6776)      # 溫州外碼頭
+    assert d is not None and d < 2.5 and geofence.tw_outlying_island(c) is None
+    assert geofence.nearest_shore(23.5, 119.0) == (None, None)   # 海峽中央

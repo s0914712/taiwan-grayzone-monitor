@@ -178,3 +178,53 @@ def test_tanker_tanker_stationary_still_suspicious():
     a = _fv("667001234", "FUSHUN8", speed=0.2, type_name="tanker")
     b = _fv("631000123", "FU YUN8", speed=0.1, type_name="tanker")
     assert dst.classify_transfer(a, b, 3.5, None)[0] == "suspicious"
+
+
+# ── 岸邊併靠與公務船併靠（2026-12-26 校正）────────────────────────────
+
+def _cargo(mmsi, name, lat, lon, speed=0.0, **kw):
+    return _fv(mmsi, name, lat=lat, lon=lon, speed=speed, type_name="cargo", **kw)
+
+
+def test_mainland_coastal_berth_is_not_a_pair():
+    """溫州外貨輪並排 0.5m、離 1:10m 海岸 0.7km —— 碼頭，不是旁靠（同一處 7 件可疑）。"""
+    a = _cargo("412357170", "HUA JIA 998", 27.72577, 120.67760)
+    b = _cargo("412756120", "ZHEHAI1186", 27.72580, 120.67762)
+    assert dst.find_pairs_in_snapshot([a, b]) == []
+    # 同一處但在航行中（≥1kn）就不是靠泊，照常偵測
+    a["speed"], b["speed"] = 2.0, 2.0
+    assert len(dst.find_pairs_in_snapshot([a, b])) == 1
+
+
+def test_kinmen_shore_pairs_still_detected():
+    """最近的陸地是金門 → 不套岸邊併靠：離島岸邊的大陸船併靠（運砂、走私）要看。"""
+    a = _cargo("413111222", "SHA 1", 24.47000, 118.48000)
+    b = _cargo("413111333", "SHA 2", 24.47003, 118.48003)
+    assert len(dst.find_pairs_in_snapshot([a, b])) == 1
+
+
+def test_taiwan_jurisdiction_shore_pairs_still_detected():
+    """台灣 24 浬內（有基線）不套岸邊併靠。"""
+    a = _cargo("413111222", "X 1", 23.20000, 120.05000)
+    b = _cargo("413111333", "X 2", 23.20003, 120.05003)
+    assert len(dst.find_pairs_in_snapshot([a, b])) == 1
+
+
+def test_coastal_berth_disabled_without_land_basemap(monkeypatch):
+    monkeypatch.setattr(dst.geofence, "_land_rings", [])
+    monkeypatch.setattr(dst.geofence, "_shore_cache", {})
+    monkeypatch.setattr(dst, "_coastal_berth_cache", {})
+    a = _cargo("412357170", "HUA JIA 998", 27.72577, 120.67760)
+    b = _cargo("412756120", "ZHEHAI1186", 27.72580, 120.67762)
+    assert len(dst.find_pairs_in_snapshot([a, b])) == 1
+
+
+def test_gov_pair_never_suspicious():
+    """兩艘海巡船在基地外並排過夜（HAIXUN08521／0808，4 件可疑）—— 例行勤務。"""
+    a = _fv("413096330", "HAIXUN08521", speed=0.0, type_name="msa")
+    b = _fv("413096430", "HAIXUN0808", speed=0.0, type_name="msa")
+    cls, score, f = dst.classify_transfer(a, b, 8, None)
+    assert cls != "suspicious" and "gov_pair" in f
+    # 公務船 + 商船照常評
+    c = _cargo("412358820", "JIN MA 82", 24.97, 119.32)
+    assert dst.classify_transfer(a, c, 8, None)[0] == "suspicious"

@@ -95,7 +95,8 @@ def test_in_port_scoring_suppressed_for_analyzed_vessel():
     profile = {'mmsi': '412000008', 'names_seen': ['PORT SHIP B'],
                'types_seen': ['cargo'], 'total_snapshots': 12}
     events = [{'mmsi': '412000008', 'timestamp': '2026-07-01T00:00:00+00:00',
-               'changes': [{'field': 'name', 'old': 'X', 'new': 'PORT SHIP B'}]}]
+               'changes': [{'field': 'name', 'old': 'MINXIAYU05005',
+                                'new': 'PORT SHIP B'}]}]
     pts = make_track([(22.6153, 120.2664)] * 12, speed=0.2, anc=True)
     result = asus.classify_vessel(profile, pts, identity_events=events)
     assert result['excluded'] is False
@@ -212,6 +213,37 @@ def test_high_speed_zigzag_no_anchor_drag_combo():
     assert not slow['cable_loitering']
     # 低速版本比高速版本多拿拖錨組合 +3（raw score 差距 = 3）
     assert slow['raw_score'] - fast['raw_score'] == 3
+
+
+def test_anchor_drag_combo_needs_turns_near_cable():
+    """在外海低速 Z 字、之後直線經過海纜 → 兩項各自成立，但轉向不在海纜旁，
+    不吃拖錨組合 +3（14 天裡兩件不相干的事湊在一起不是拖錨）。"""
+    positions = []
+    lat, lon = OPEN_LAT, OPEN_LON
+    for i in range(10):
+        if i % 2 == 0:
+            lat += 0.012
+        else:
+            lon += 0.012
+        positions.append((lat, lon))
+    # 一天後以直線南下經過測試海纜（120.27E）旁
+    pts = make_track(positions, speed=6.0)
+    pts += make_track([(22.90 - 0.05 * i, 120.272) for i in range(6)],
+                      start_hour=48, speed=6.0)
+    profile = {'mmsi': '412000003', 'names_seen': ['FAR ZZ'],
+               'types_seen': ['cargo'], 'total_snapshots': 16}
+    r = asus.classify_vessel(profile, pts)
+    assert r['zigzag_pattern'] and r['cable_proximity']
+    assert r['zigzag_details']['turns_below_drag_speed'] >= asus.ZIGZAG_MIN_TURNS
+    assert r['zigzag_details']['turns_near_cable_below_drag_speed'] < asus.ZIGZAG_MIN_TURNS
+    expected = (2 + 1 + (1 if r['depth_200m_activity'] else 0)
+                + (1 if r['non_top10_flag'] else 0)
+                + (3 if r['cable_loitering'] else 0)
+                + (2 if r['cable_loitering'] else 0)
+                + (asus.CABLE_BUFFER_1KM_SCORE if r['cable_buffer_1km'] else 0)
+                + (asus.CABLE_BUFFER_JURISDICTION_SCORE
+                   if r['cable_buffer_jurisdiction'] else 0))
+    assert r['raw_score'] == expected
 
 
 # =========================================================================
@@ -476,10 +508,28 @@ def test_taiwan_flag_excluded():
 def test_taiwan_flag_with_identity_events_not_excluded():
     """416 但有身分變更事件 → 安全閥生效，照常分析（防偽冒台灣 MMSI）。"""
     events = [{'mmsi': '416123456', 'timestamp': '2026-07-01T00:00:00+00:00',
-               'changes': [{'field': 'name', 'old': 'A', 'new': 'B'}]}]
+               'changes': [{'field': 'name', 'old': 'FUH YU NO.2',
+                            'new': 'MIN XIA YU 05005'}]}]
     result = asus.classify_vessel(_profile('416123456'), [],
                                   identity_events=events)
     assert result['excluded'] is False
+
+
+def test_taiwan_flag_trivial_identity_events_still_excluded():
+    """只是同一艘船的寫法差異（空白/標點、NO.、拼音、亂碼、預設名）或呼號跳動，
+    不算換身分 —— 2026-12-26 有 41 艘台灣船只靠這類事件通過安全閥被評為可疑。"""
+    trivial = [('KAO NO.308', 'KAO NO 308'), ('TA FA NO.26', 'DA FA 26'),
+               ('MIN LIAN YU 61518', 'MINL&U^YU615HHH'),
+               ('MMSI-416005864', 'WORLD SAIL'), ('66855', 'MINLONGYU66855')]
+    events = [{'mmsi': '416123456', 'timestamp': '2026-07-01T00:00:00+00:00',
+               'changes': [{'field': 'name', 'old': a, 'new': b},
+                           {'field': 'call_sign', 'old': '0000000',
+                            'new': 'BR3118'}]}
+              for a, b in trivial]
+    result = asus.classify_vessel(_profile('416123456'), [],
+                                  identity_events=events)
+    assert result['excluded'] is True
+    assert any(r['id'] == 'flag_taiwan' for r in result['exclusion_rules'])
 
 
 def test_taiwan_flag_with_sanction_not_excluded():
@@ -683,6 +733,45 @@ def test_high_speed_transit_not_survey():
     ok, _ = asus.check_survey_pattern(
         _lawnmower(speed=18.0), 'research')
     assert not ok
+
+
+def test_slow_tidal_drift_not_survey():
+    """候泊商船隨潮流來回漂移（2.5-4kn、每段約半個潮汐週期）幾何上就是
+    重複測線 —— 2026-12-26 的 334 件命中有 318 件是商船，多為此類。"""
+    ok, _ = asus.check_survey_pattern(
+        _repeat_transect(speed=3.0), 'cargo')
+    assert not ok
+    ok, _ = asus.check_survey_pattern(
+        _repeat_transect(speed=asus.SURVEY_MIN_MEDIAN_KNOTS), 'cargo')
+    assert ok
+    # 公務/科研船不套用速度下限（海警2504 以 3.0kn 跑網格）
+    ok, _ = asus.check_survey_pattern(
+        _repeat_transect(speed=3.0), 'coastguard')
+    assert ok
+
+
+def test_legs_from_separate_visits_not_stitched():
+    """同一片水域「隔幾天各來一次」的航段不能湊成一組測線：每次只走一趟，
+    單看任何一次都不是測線。"""
+    visits = []
+    for i in range(4):
+        lons = (122.30, 122.80) if i % 2 == 0 else (122.80, 122.30)
+        positions = [(23.60, lons[0]), (23.60, sum(lons) / 2), (23.60, lons[1])]
+        visits.extend(make_track(positions, start_hour=i * 30, speed=6.0))
+    ok, _ = asus.check_survey_pattern(visits, 'cargo')
+    assert not ok
+    # 同樣的四趟一口氣跑完 → 是測線
+    assert asus.check_survey_pattern(_repeat_transect(speed=6.0), 'cargo')[0]
+
+
+def test_split_into_campaigns_breaks_on_gap():
+    legs = [{'start': {'t': f'2026-07-01T{h:02d}:00:00+00:00'},
+             'end': {'t': f'2026-07-01T{h + 1:02d}:00:00+00:00'}}
+            for h in (0, 2, 4, 14, 16)]
+    camps = asus._split_into_campaigns(legs)
+    assert [len(c) for c in camps] == [3, 2]
+    legs[3]['start'] = {'t': 'garbage'}
+    assert [len(c) for c in asus._split_into_campaigns(legs)] == [3, 2]
 
 
 def test_signal_gap_does_not_fabricate_a_leg():
@@ -1041,7 +1130,8 @@ def test_flags_en_aligned_and_english_only():
                                         '2026-10-03T00:00:00+00:00']}
     result = asus.classify_vessel(
         profile, [],
-        identity_events=[{'changes': [{'field': 'name', 'old': 'A', 'new': 'B'}]}],
+        identity_events=[{'changes': [{'field': 'name', 'old': 'SHIP A',
+                                       'new': 'OCEAN STAR 7'}]}],
         sanctions_match={'source': 'blacklist', 'programs': ['OFAC'],
                          'flag': 'Panama', 'name': 'OTHER NAME', 'matched_by': 'imo'},
         formation_record={'count': 2, 'max_duration_hours': 7.5,
@@ -1062,3 +1152,112 @@ def test_flags_en_aligned_and_english_only():
 def test_cable_display_name_uses_committed_names():
     assert 'TPKM3' in asus.cable_display_name('taiwan-penghu-kinmen-matsu-no-3-tpkm3')
     assert asus.cable_display_name('unknown-cable-x') == 'Unknown Cable X'
+
+
+# =========================================================================
+# 身分變更的實質性（same_vessel_name / substantive_identity_changes）
+# =========================================================================
+
+@pytest.mark.parametrize('a,b', [
+    ('MIN LONG YU 61656', 'MINLONGYU61656'),   # 空白
+    ('KAO NO.308', 'KAO NO 308'),               # 標點
+    ('CHANG SHENG NO.36', 'CHANG SHENG 36'),    # NO. 省略
+    ('ZHEN BEI N0.66', 'ZHEN BEI NO.66'),       # N0 / NO
+    ('66855', 'MINLONGYU66855'),                # 截斷
+    ('TA FA NO.26', 'DA FA 26'),                # 拼音（船號相同）
+    ('DA YI FA 36', 'DAH YIH FA NO.36'),
+    ('MIN LIAN YU 61518', 'MINL&U^YU615HHH'),   # 收訊亂碼
+    ('MMSI-416005864', 'WORLD SAIL'),           # 預設名
+    ('SHEN JIN MAN18    8', 'SHEN JIN MAN18    9'),  # 信標讀數尾巴
+])
+def test_same_vessel_name_variants(a, b):
+    assert asus.same_vessel_name(a, b)
+    assert asus.same_vessel_name(b, a)
+
+
+@pytest.mark.parametrize('a,b', [
+    ('FUH YU NO.2', 'HE WORID'),
+    ('MINFUDINGYU05583', 'MIN DONG YU 64500'),
+    ('MIN XIA YU 05005', 'MINXIAYU88665'),      # 同船名、換船號
+    ('CHI SHENG NO.10', 'JI SHUN NO.10'),       # 同船號、名字差太多
+    ('SHIN TAY', 'XIN TAI'),
+])
+def test_different_vessel_names(a, b):
+    assert not asus.same_vessel_name(a, b)
+
+
+def test_distinct_vessel_names_ignores_placeholders():
+    """佔位名（A1、TEST）不能把所有船名吸成同一群。"""
+    names = ['A1', 'MINXIAYU123', 'MIN XIA YU 123', 'ZHE YU 5', 'TEST']
+    assert asus.distinct_vessel_names(names) == ['MINXIAYU123', 'ZHE YU 5']
+
+
+def test_valid_imo_checksum():
+    assert asus.is_valid_imo('9074729')
+    assert not asus.is_valid_imo('9074728')
+    assert not asus.is_valid_imo('0000000')
+    assert not asus.is_valid_imo('123')
+
+
+def test_substantive_identity_changes():
+    ev = {'changes': [
+        {'field': 'name', 'old': 'KAO NO.308', 'new': 'KAO NO 308'},
+        {'field': 'call_sign', 'old': 'BG3921', 'new': 'BJ5093'},
+        {'field': 'imo', 'old': '0', 'new': '9074729'},
+    ]}
+    assert asus.substantive_identity_changes(ev) == []
+    ev['changes'].append({'field': 'imo', 'old': '9074729', 'new': '9176187'})
+    assert [c['field'] for c in asus.substantive_identity_changes(ev)] == ['imo']
+
+
+def test_trivial_renames_do_not_score_as_anomaly():
+    """同一艘船的寫法差異不算換名，也不算身分變更事件。"""
+    profile = {'mmsi': '412345678',
+               'names_seen': ['MIN LONG YU 61656', 'MINLONGYU61656',
+                              'MIN LONG YU61656'],
+               'types_seen': ['fishing'], 'total_snapshots': 5}
+    events = [{'changes': [{'field': 'name', 'old': 'MIN LONG YU 61656',
+                            'new': 'MINLONGYU61656'}]}] * 3
+    assert asus.analyze_ais_anomalies(profile, events) == []
+    profile['names_seen'].append('MINXIAYU88665')
+    events = events + [{'changes': [{'field': 'name', 'old': 'MINLONGYU61656',
+                                     'new': 'MINXIAYU88665'}]}]
+    types = {a['type']: a for a in asus.analyze_ais_anomalies(profile, events)}
+    assert types['name_change']['distinct_names'] == ['MIN LONG YU 61656',
+                                                      'MINXIAYU88665']
+    assert types['identity_change']['count'] == 1
+
+
+@pytest.mark.parametrize('mmsi,names,rule', [
+    ('636011425', ['CT3-5650        12V3'], 'name_voltage_digit_suffix'),
+    ('212701398', ['MIN PU YU 04386 27V7'], 'name_voltage_digit_suffix'),
+    ('572800003', ['SHENG FENG        9', 'SHENG FENG        7',
+                   'SHENG FENG        8'], 'name_rotating_suffix'),
+    ('416052539', ['CT2-5253-9      (61)', 'CT2-5253-9      (60)',
+                   'CT2-5253-9      (59)'], 'name_rotating_suffix'),
+    ('413000000', ['MINXIAYU123', 'ZHE YU 5', 'MINLONGYU66'], 'mmsi_placeholder'),
+    ('123456789', ['MINDONGYU61284', 'COAST GUARD', 'YUEYANGJIANG11277'],
+     'mmsi_placeholder'),
+])
+def test_new_exclusion_rules(mmsi, names, rule):
+    _, matched = asus.check_exclusion_rules(mmsi, names)
+    assert rule in [r['id'] for r in matched]
+
+
+@pytest.mark.parametrize('mmsi,names', [
+    ('412666666', ['MIN QUAN YU 06999', 'MINQUANYU06999']),  # 單船的吉祥號碼
+    ('413000000', ['MINXIAYU123', 'MIN XIA YU 123']),
+    ('412345678', ['HAI YANG SHI YOU 981']),
+    ('413123456', ['SHENG FENG 9', 'SHENG FENG 8']),         # 沒有補空白對齊
+    ('413123456', ['OCEAN V8']),                              # 沒有電壓格式
+])
+def test_new_exclusion_rules_spare_real_vessels(mmsi, names):
+    excluded, matched = asus.check_exclusion_rules(mmsi, names)
+    assert not excluded, matched
+
+
+def test_placeholder_mmsi_not_rescued_by_alias_valve():
+    """共用佔位 MMSI 不在 ALIAS_OVERRIDABLE_RULES：就算掛 COAST GUARD 名也不救回。"""
+    assert 'mmsi_placeholder' not in asus.ALIAS_OVERRIDABLE_RULES
+    assert 'name_voltage_digit_suffix' in asus.ALIAS_BEACON_RULES
+    assert 'name_rotating_suffix' in asus.ALIAS_BEACON_RULES

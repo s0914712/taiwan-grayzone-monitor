@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from geo_utils import haversine_km
+import geofence
 from geofence import PORTS, CN_PORTS, PORT_EXCLUSION_KM, CN_PORT_EXCLUSION_KM, is_in_port
 from io_utils import atomic_write_json
 
@@ -87,6 +88,38 @@ def same_vessel(v1, v2):
         return True
     short, long_ = sorted((a, b), key=len)
     return short.isdigit() and len(short) >= 4 and long_.endswith(short)
+
+
+# ── 岸邊併靠（不是旁靠）──────────────────────────────────────
+# 港口表一港一點，大陸沿岸的碼頭、河港、灣澳補不完：2026-12-26 的 29 件可疑
+# 旁靠有 24 件是兩船 <1kn、離 Natural Earth 1:10m 海岸 ≤2.5km —— 溫州外貨輪
+# 並排 0.5m（同一處 7 件）、羅源灣、莆田的兩艘海巡船（4 件）、南日島渡輪。
+# 台灣這側不套用：台灣 24 浬內（有基線）或最近的陸地是金門/馬祖/烏坵時照舊
+# 偵測 —— 離島岸邊的大陸船併靠（運砂、走私）正是要看的。
+COASTAL_BERTH_KM = 2.5
+COASTAL_BERTH_MAX_KN = 1.0
+TW_JURISDICTION_ZONES = ("internal_waters", "territorial_sea", "contiguous_zone")
+_coastal_berth_cache = {}
+
+
+def is_coastal_berth(v1, v2):
+    """兩船都 <COASTAL_BERTH_MAX_KN、中點離大陸側海岸 ≤COASTAL_BERTH_KM → 岸邊併靠。
+    陸地底圖缺檔時一律回 False（照舊偵測）。"""
+    if ((v1.get("speed") or 0) >= COASTAL_BERTH_MAX_KN
+            or (v2.get("speed") or 0) >= COASTAL_BERTH_MAX_KN):
+        return False
+    lat = (v1["lat"] + v2["lat"]) / 2
+    lon = (v1["lon"] + v2["lon"]) / 2
+    key = (round(lat, 3), round(lon, 3))
+    hit = _coastal_berth_cache.get(key)
+    if hit is None:
+        dist, center = geofence.nearest_shore_cached(lat, lon)
+        hit = (dist is not None and dist <= COASTAL_BERTH_KM
+               and not geofence.tw_outlying_island(center)
+               and geofence.classify_maritime_zone(lat, lon)["zone"]
+               not in TW_JURISDICTION_ZONES)
+        _coastal_berth_cache[key] = hit
+    return hit
 
 
 DATA_DIR = Path("data")
@@ -196,7 +229,13 @@ def classify_transfer(v1, v2, duration_hours, in_hotspot):
 
     score = max(0, min(100, score))
 
-    if score >= 40:
+    # 兩艘公務船併靠是例行勤務（同一支隊的海巡船在基地外並排過夜），不是
+    # 貨物轉運；公務船在海上的協同由 detect_gov_formation.py 處理
+    gov_pair = type1 in GOV_TYPES and type2 in GOV_TYPES
+    if gov_pair:
+        factors.append("gov_pair")
+
+    if score >= 40 and not gov_pair:
         classification = "suspicious"
     elif score < 20 and both_fishing:
         classification = "pair_trawling"
@@ -250,6 +289,8 @@ def find_pairs_in_snapshot(vessels):
             dist = haversine_km(lat1, lon1, lat2, lon2)
             if dist < ALONGSIDE_DISTANCE_KM:
                 if same_vessel(v1, v2):
+                    continue
+                if is_coastal_berth(v1, v2):
                     continue
                 pair_key = tuple(sorted([str(v1.get("mmsi", "")), str(v2.get("mmsi", ""))]))
                 pairs.append((pair_key, v1, v2, dist))
