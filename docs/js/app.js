@@ -16,6 +16,7 @@ const App = (function () {
     let govFormationsData = null;
     let latestData = null;  // last data.json payload (feeds the brief + metric tiles)
     let cableCounts = null; // { faults, repaired } from cable_status.json
+    let cableWarnings = null; // cable_warnings.json（海纜接近預警，觀察期）
 
     /**
      * Initialize the application
@@ -285,6 +286,10 @@ const App = (function () {
                 <div class="bottom-sheet-title" data-i18n="idx.gov_title">🛡️ 中國公務／科研船追蹤</div>
                 <div id="bsGovList" class="bs-lng-list"><span style="color:var(--text-secondary);font-size:13px">載入中...</span></div>
             </div>
+            <div class="bottom-sheet-section" id="bsCableWarnSection" hidden>
+                <div class="bottom-sheet-title" data-i18n="cw.title">🧲 海纜接近預警</div>
+                <div id="bsCableWarnList" class="bs-cable-warn"></div>
+            </div>
             <div class="bottom-sheet-section">
                 <div class="bottom-sheet-title" data-i18n="bs.suspicious">可疑船隻</div>
                 <div id="bsSuspiciousList"></div>
@@ -383,8 +388,8 @@ const App = (function () {
         list.innerHTML = suspiciousData.suspicious_vessels.slice(0, 5).map(sv => {
             const name = (sv.names && sv.names[0]) || sv.mmsi;
             return `<div class="bs-suspect-item" onclick="App.showVesselDetail('${sv.mmsi}')">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name.substring(0, 16)}</span>
-                <span class="risk-badge risk-${sv.risk_level}">${sv.risk_level}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(String(name).substring(0, 16))}</span>
+                <span class="risk-badge risk-${escapeHtml(sv.risk_level)}">${escapeHtml(sv.risk_level)}</span>
             </div>`;
         }).join('');
     }
@@ -566,9 +571,9 @@ const App = (function () {
             return `
                 <div class="suspicious-item" onclick="App.showVesselDetail('${sv.mmsi}')">
                     <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-                        ${name.substring(0, 12)}
+                        ${escapeHtml(String(name).substring(0, 12))}
                     </span>
-                    <span class="risk-badge ${riskClass}">${sv.risk_level}</span>
+                    <span class="risk-badge ${escapeHtml(riskClass)}">${escapeHtml(sv.risk_level)}</span>
                 </div>`;
         }).join('');
     }
@@ -803,6 +808,7 @@ const App = (function () {
                 window.addEventListener('langchange', function () {
                     refreshFreshness();
                     updateBriefAndMetrics();
+                    renderCableWarnings();
                 });
             }
 
@@ -867,6 +873,7 @@ const App = (function () {
 
             // Load cable fault status
             loadCableStatus();
+            loadCableWarnings();
 
         } catch (e) {
             console.error('Load data.json failed:', e);
@@ -933,6 +940,38 @@ const App = (function () {
         } catch (e) {
             // Cable status not available, hide section
         }
+    }
+
+    /**
+     * 海纜接近預警（cable_warnings.json）→ 海纜面板 + 行動版底部面板。
+     * 呈現邏輯在 js/cable-warnings.js（卷宗頁共用）；這裡只負責載入與放進 DOM。
+     */
+    async function loadCableWarnings() {
+        if (typeof CableWarnings === 'undefined') return;
+        try {
+            const res = await fetch('cable_warnings.json?' + Date.now());
+            if (!res.ok) return;
+            cableWarnings = await res.json();
+        } catch (e) {
+            return;                      // 預警是附加資訊，載入失敗就整塊不顯示
+        }
+        renderCableWarnings();
+    }
+
+    function renderCableWarnings() {
+        if (!cableWarnings || typeof CableWarnings === 'undefined') return;
+        const targets = [
+            ['cableWarnSection', 'cableWarnList', { focus: 'App.focusSuspicious' }],
+            ['bsCableWarnSection', 'bsCableWarnList', { focus: 'App.focusSuspicious', compact: true }]
+        ];
+        targets.forEach(([sectionId, listId, opts]) => {
+            const section = document.getElementById(sectionId);
+            const list = document.getElementById(listId);
+            if (!section || !list) return;
+            const html = CableWarnings.render(cableWarnings, opts);
+            list.innerHTML = html;
+            section.hidden = !html;
+        });
     }
 
     /**

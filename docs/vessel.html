@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>船舶卷宗 | Vessel Dossier - Taiwan Gray Zone &amp; Submarine Cable Monitor</title>
+    <meta name="description" content="台灣周邊高風險船與中國公務船的逐船卷宗：航跡、與海底電纜的距離、海纜旁低速停留、身分變更、旁靠、衛星影像與制裁比對併成一頁，評分理由逐條列出，附引用格式與 JSON 下載。">
+    <meta name="keywords" content="船舶卷宗,高風險船,海底電纜,AIS,身分變更,旁靠,衛星影像,制裁,vessel dossier,submarine cable,AIS spoofing,ship-to-ship transfer">
+    <meta name="author" content="Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html">
+    <link rel="alternate" hreflang="en" href="https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html?lang=en">
+    <link rel="alternate" hreflang="x-default" href="https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="船舶卷宗 | Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta property="og:description" content="一艘船的航跡、海纜距離、身分變更、旁靠與衛星影像，併成一頁可引用的卷宗。">
+    <meta property="og:url" content="https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html">
+    <meta property="og:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Taiwan Gray Zone &amp; Submarine Cable Monitor 台灣灰色地帶與海底電纜監測">
+    <meta property="og:site_name" content="Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:locale:alternate" content="en_US">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://s0914712.github.io/taiwan-grayzone-monitor/og-banner.png">
+    <meta name="twitter:title" content="船舶卷宗 | Taiwan Gray Zone &amp; Submarine Cable Monitor">
+    <meta name="twitter:description" content="一艘船的航跡、海纜距離、身分變更、旁靠與衛星影像，併成一頁可引用的卷宗。">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-M82X8QBL');</script>
+    <!-- End Google Tag Manager -->
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preload" as="style"
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"
+        onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap"></noscript>
+
+    <!-- Leaflet（航跡地圖）+ Chart.js（距海纜時間序列）-->
+    <link rel="stylesheet" href="css/leaflet.css" />
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="css/main.css">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": "船舶卷宗 | Vessel Dossier",
+                "url": "https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html",
+                "description": "台灣周邊高風險船與中國公務船的逐船卷宗：航跡、海纜距離、身分變更、旁靠、衛星影像與制裁比對。",
+                "inLanguage": "zh-TW",
+                "dateModified": "2026-12-25",
+                "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    { "@type": "ListItem", "position": 1, "name": "首頁 Home", "item": "https://s0914712.github.io/taiwan-grayzone-monitor/" },
+                    { "@type": "ListItem", "position": 2, "name": "船舶卷宗 Vessel dossiers", "item": "https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html" }
+                ]
+            },
+            {
+                "@type": "Dataset",
+                "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html#dataset",
+                "name": "Taiwan High-Risk Vessel Dossiers",
+                "alternateName": "台灣高風險船舶卷宗",
+                "description": "Per-vessel evidence records for ships scoring 8+ on this site's threat-scoring engine and for Chinese state vessels around Taiwan: scoring reasons, submarine-cable proximity and low-speed loitering events, AIS identity changes, ship-to-ship meetings, satellite (Sentinel-1/2) sightings and sanctions matches. Updated hourly; vessels stay listed for 30 days after they last qualify.",
+                "url": "https://s0914712.github.io/taiwan-grayzone-monitor/vessel.html",
+                "inLanguage": ["zh-TW", "en"],
+                "isAccessibleForFree": true,
+                "keywords": ["vessel dossier", "submarine cable", "AIS", "identity spoofing", "ship-to-ship transfer", "sanctions", "船舶卷宗", "海底電纜"],
+                "spatialCoverage": { "@type": "Place", "geo": { "@type": "GeoShape", "box": "19 116 30 130" } },
+                "license": "https://github.com/s0914712/taiwan-grayzone-monitor/blob/main/LICENSE",
+                "creator": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#org" },
+                "isPartOf": { "@id": "https://s0914712.github.io/taiwan-grayzone-monitor/#website" },
+                "distribution": {
+                    "@type": "DataDownload",
+                    "encodingFormat": "application/json",
+                    "contentUrl": "https://s0914712.github.io/taiwan-grayzone-monitor/dossiers/index.json"
+                }
+            }
+        ]
+    }
+    </script>
+
+    <style>
+        body { overflow-y: auto; }
+        /* 版面與色彩比照 statistics.html / identity-history.html 的 .fx（同一組淡藍取證報告色） */
+        .fx { --sea: #eef5fb; --deep: #e2eef8; --card: #ffffff; --line: #cfe0ec; --ink: #10283a; --mute: #4d6a7d; --pink: #c8306f; --teal: #0a7f8c; --weak: #a87400;
+              background: var(--sea); color: var(--ink); font: 16px/1.7 "Noto Sans TC", system-ui, sans-serif; }
+        .fx * { box-sizing: border-box; min-width: 0; }
+        .fx h2, .fx h3, .fx h4 { font-family: "Noto Serif TC", serif; line-height: 1.15; margin: 0; color: var(--ink); }
+        .fx h3 { font-size: clamp(24px, 3vw, 34px); font-weight: 900; margin-bottom: 14px; }
+        .fx h4 { font-size: 19px; font-weight: 700; margin: 18px 0 10px; }
+        .fx p { margin: 0 0 14px; max-width: 72ch; }
+        .fx .band { padding: clamp(28px, 4.5vw, 56px) max(5vw, 16px); }
+        .fx .wrap { max-width: 1180px; margin: 0 auto; }
+        .fx .alt { background: var(--deep); }
+        .fx button { font: inherit; }
+        .fx button:focus-visible, .fx a:focus-visible, .fx input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+        .fx .sec-kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); font-weight: 700; margin-bottom: 8px; }
+        .fx a { color: var(--teal); }
+        .mono { font-family: "JetBrains Mono", monospace; font-size: .92em; }
+        .muted { color: var(--mute); }
+        .pink { color: var(--pink); }
+
+        .hero { background: linear-gradient(180deg, var(--deep), var(--sea)); border-bottom: 1px solid var(--line); }
+        .hero .wrap { max-width: 1040px; }
+        .hero .kicker { font-size: 14px; letter-spacing: .1em; color: var(--pink); font-weight: 700; margin-bottom: 14px; }
+        .hero h2 { font-size: clamp(32px, 5.5vw, 62px); font-weight: 900; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
+        .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .hero .dek { font-size: clamp(18px, 2vw, 22px); margin: 20px 0 10px !important; max-width: 62ch; line-height: 1.6; }
+        .hero .byline { font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 18px !important; max-width: none; }
+        .status-note { margin: 16px 0 0 !important; padding: 10px 14px; background: #fff7e0; border-left: 3px solid var(--weak); border-radius: 0 8px 8px 0; font-size: 15px; color: #4a3300; max-width: none !important; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; margin-top: 24px; }
+        .kpis div { font-size: 14px; color: var(--mute); line-height: 1.45; }
+        .kpis b { display: block; font: 900 clamp(28px, 3.4vw, 40px)/1.05 "Noto Serif TC", serif; color: var(--ink); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+        .kpis b small { font-size: .5em; font-weight: 700; }
+        .kpis .hot b { color: var(--pink); }
+        .kpis .sub { display: block; font-size: 12.5px; }
+
+        .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 13.5px; color: var(--ink); line-height: 1.6; }
+        .tag.pink { border-color: var(--pink); color: var(--pink); }
+        .lvl { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13.5px; font-weight: 700; color: #fff; background: #6b8798; white-space: nowrap; }
+        .lvl.critical { background: var(--pink); }
+        .lvl.high { background: #d0661a; }
+        .lvl.medium { background: var(--weak); }
+
+        /* 地圖 + 時間序列 */
+        #map { height: clamp(380px, 60vh, 600px); border-radius: 10px; border: 1px solid var(--line); }
+        .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 14px; color: var(--mute); }
+        .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+        .chart-box { height: 300px; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; }
+        .empty { color: var(--mute); font-size: 15px; padding: 14px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: 10px; margin-top: 12px; }
+
+        /* 列表與表格 */
+        .reasons { margin: 0; padding-left: 1.2em; }
+        .reasons li { margin: 4px 0; font-size: 16.5px; }
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 14px; }
+        .card b { font-family: "Noto Serif TC", serif; }
+        .card p { margin: 6px 0 0; }
+        .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
+        table.t { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+        table.t th { text-align: left; font-weight: 700; color: var(--mute); font-size: 13px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+        table.t td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        table.t tr:last-child td { border-bottom: 0; }
+        table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        table.t tr.inactive td { opacity: .6; }
+        .empty-cell { text-align: center; color: var(--mute); padding: 24px; }
+        .linkish { background: none; border: 0; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 13.5px; }
+        dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; font-size: 15.5px; }
+        dl.facts dt { color: var(--mute); }
+        dl.facts dd { margin: 0; }
+        .names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .id-events { margin: 0; padding-left: 1.2em; }
+        .id-events .details { margin: 4px 0 8px; padding-left: 1.2em; font-size: 13.5px; color: var(--mute); }
+        .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px 32px; }
+        .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; margin-top: 10px; }
+        .chips figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+        .chips img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #0b1622; }
+        .chips figcaption { padding: 8px 12px; font-size: 13.5px; color: var(--mute); }
+        .gov-list { margin: 0; padding-left: 1.2em; }
+        .gov-list li { margin: 6px 0; }
+
+        /* 引用 */
+        .cite { font-family: "Noto Serif TC", serif; font-size: 16px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 10px 0 12px; overflow-wrap: anywhere; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .btn { background: var(--teal); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; min-height: 40px; }
+        .btn.ghost { background: var(--card); color: var(--teal); border: 1px solid var(--teal); }
+
+        /* 目錄 */
+        .dir-tools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+        .dir-tools input { flex: 1 1 260px; min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font: inherit; color: var(--ink); }
+        .chip { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 4px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+        .chip.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+        .chip small { opacity: .8; font-variant-numeric: tabular-nums; }
+        #dirCount { font-size: 14px; color: var(--mute); margin: 12px 0 0; }
+
+        .note { font-size: 13.5px; color: var(--mute); margin-top: 10px; }
+        .caveat { border-left: 3px solid var(--weak); padding: 10px 16px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 15px; color: var(--mute); max-width: none !important; }
+        .fx .ai-summary { max-width: none; margin: 24px 0 0; }
+        .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
+
+        @media (max-width: 900px) {
+            #map { height: clamp(300px, 55vh, 420px); }
+            .chart-box { height: 260px; }
+            .fx { padding-bottom: 80px; }
+        }
+        @media (max-width: 600px) {
+            .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            table.t { font-size: 13.5px; }
+            table.t th, table.t td { padding: 8px; }
+        }
+    </style>
+    <!-- 淡藍色系取證報告風格（須在頁內 <style> 之後，才能覆蓋頁面自訂的深色） -->
+    <link rel="stylesheet" href="css/fx-light.css">
+</head>
+
+<body class="fx-light">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M82X8QBL"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+
+    <header class="header">
+        <h1><span class="lang-zh-only">📁 船舶卷宗</span><span class="lang-en-only">📁 Vessel Dossier</span></h1>
+        <nav class="header-nav" aria-label="主要導覽 Primary">
+            <a href="index.html" data-i18n="nav.grayzone">灰色地帶監測</a>
+            <a href="dark-vessels.html" data-i18n="nav.dark_vessels">暗船偵測</a>
+            <a href="sar-ais-match.html"><span class="lang-zh-only">SAR×AIS 比對</span><span class="lang-en-only">SAR×AIS Match</span></a>
+            <a href="ship-transfers.html" data-i18n="nav.transfers">旁靠偵測</a>
+            <a href="identity-history.html" data-i18n="nav.identity">身分追蹤</a>
+            <a href="vessel.html" class="active" data-i18n="nav.dossier">船舶卷宗</a>
+            <a href="statistics.html" data-i18n="nav.statistics">統計分析</a>
+            <a href="weekly-report.html"><span class="lang-zh-only">週報</span><span class="lang-en-only">Weekly</span></a>
+            <a href="ais-animation.html" data-i18n="nav.animation">軌跡動畫</a>
+            <a href="network-traffic.html"><span class="lang-zh-only">網路流量</span><span class="lang-en-only">Network Traffic</span></a>
+            <a href="blog.html" data-i18n="nav.blog">深度文章</a>
+            <a href="research-submarine-cable-legal.html" data-i18n="nav.research">研究報告</a>
+            <a href="intro.html"><span class="lang-zh-only">關於本站</span><span class="lang-en-only">About</span></a>
+        </nav>
+        <div class="header-info">
+            <button id="langToggle" onclick="i18n.toggle()" style="font-size:13px;color:var(--accent-cyan);background:var(--bg-card);border:1px solid var(--accent-cyan);border-radius:4px;padding:3px 8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-weight:600">EN</button>
+            <span class="data-status" id="dataStatus" data-i18n="common.loading">載入中...</span>
+        </div>
+    </header>
+
+    <main class="fx">
+        <!-- 斗大標題（目錄與卷宗共用） -->
+        <section class="band hero">
+            <div class="wrap">
+                <div class="kicker" id="heroKicker"><span class="lang-zh-only">船舶卷宗</span><span class="lang-en-only">Vessel dossier</span></div>
+                <h2 id="heroTitle"><span class="lang-zh-only">載入中…</span><span class="lang-en-only">Loading…</span></h2>
+                <div class="badges" id="badges"></div>
+                <p class="dek" id="heroDek"></p>
+                <p class="status-note" id="statusNote" style="display:none"></p>
+                <div class="kpis" id="kpis"></div>
+                <p class="byline" id="byline"></p>
+            </div>
+        </section>
+
+        <!-- 目錄模式（沒有 ?mmsi=） -->
+        <div id="dirView" style="display:none">
+            <section class="band">
+                <div class="wrap">
+                    <div class="dir-tools">
+                        <input type="search" id="dirSearch" autocomplete="off"
+                            placeholder="船名或 MMSI / Name or MMSI" aria-label="搜尋船名或 MMSI Search by name or MMSI">
+                        <div id="dirFilters" class="dir-tools" role="group" aria-label="篩選 Filter"></div>
+                    </div>
+                    <p id="dirCount"></p>
+                    <div class="table-wrap">
+                        <table class="t">
+                            <thead><tr>
+                                <th><span class="lang-zh-only">船名</span><span class="lang-en-only">Name</span></th>
+                                <th>MMSI</th>
+                                <th><span class="lang-zh-only">船籍</span><span class="lang-en-only">Flag</span></th>
+                                <th><span class="lang-zh-only">船種</span><span class="lang-en-only">Type</span></th>
+                                <th class="num"><span class="lang-zh-only">分數</span><span class="lang-en-only">Score</span></th>
+                                <th class="num"><span class="lang-zh-only">旁靠</span><span class="lang-en-only">STS</span></th>
+                                <th class="num"><span class="lang-zh-only">衛星</span><span class="lang-en-only">Sat.</span></th>
+                                <th><span class="lang-zh-only">最後出現</span><span class="lang-en-only">Last seen</span></th>
+                            </tr></thead>
+                            <tbody id="dirBody"></tbody>
+                        </table>
+                    </div>
+                    <p class="note"><span class="lang-zh-only">收錄：本站威脅評分 8 分以上的船、中國公務／科研船，以及過去 30 天曾經收錄的船（淡色列＝14 天內已未出現在 AIS）。每小時隨 AIS 更新。</span><span class="lang-en-only">Covers vessels scoring 8+ on this site's threat engine, Chinese state and research vessels, and any vessel listed in the past 30 days (faded rows have not appeared on AIS for 14 days). Updated hourly with AIS.</span></p>
+                </div>
+            </section>
+        </div>
+
+        <!-- 卷宗模式 -->
+        <div id="dossierView" style="display:none">
+            <!-- 航跡與海纜 -->
+            <section class="band">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">航跡與海纜</span><span class="lang-en-only">Track and cables</span></div>
+                    <h3><span class="lang-zh-only">它去了哪裡、離海纜多近</span><span class="lang-en-only">Where it went, and how close to the cables</span></h3>
+                    <div id="map" role="region" aria-label="航跡地圖 Track map"></div>
+                    <div class="legend">
+                        <span><i style="background:#7fe3ff"></i><span class="lang-zh-only">航跡（斷訊超過 6 小時不連線）</span><span class="lang-en-only">Track (not joined across gaps over 6 h)</span></span>
+                        <span><i style="background:#ff4f8b"></i><span class="lang-zh-only">海纜 5 公里內、低於 5 節</span><span class="lang-en-only">Within 5 km of a cable, below 5 kn</span></span>
+                        <span><i style="background:transparent;border:2px solid #ff4f8b"></i><span class="lang-zh-only">≥3 小時低速停留事件</span><span class="lang-en-only">Loitering event ≥3 h</span></span>
+                        <span><i style="background:#ffb020"></i><span class="lang-zh-only">旁靠</span><span class="lang-en-only">Ship-to-ship meeting</span></span>
+                        <span><i style="background:transparent;border:2px solid #f5f07a"></i><span class="lang-zh-only">衛星影像上的這艘船</span><span class="lang-en-only">Seen by satellite</span></span>
+                    </div>
+                    <p class="empty" id="mapEmpty" style="display:none"><span class="lang-zh-only">查不到這艘船的逐點航跡（航跡保留 14–28 天）。地圖只標出卷宗裡的事件位置。</span><span class="lang-en-only">No point-by-point track is available (tracks are kept for 14–28 days). The map shows only the event locations in the dossier.</span></p>
+                    <div id="chartWrap">
+                        <h4><span class="lang-zh-only">每個定位點離最近海纜的距離</span><span class="lang-en-only">Distance to the nearest cable at every position</span></h4>
+                        <p id="chartLede"></p>
+                        <div class="chart-box" id="chartBox"><canvas id="distChart" aria-label="距海纜距離與航速 Cable distance and speed"></canvas></div>
+                        <p class="note"><span class="lang-zh-only">距離以本站海纜圖層（TeleGeography 路由）逐點計算，與評分引擎所用的圖層可能有數百公尺差異；距離軸只畫到 30 公里，更遠的點不顯示。</span><span class="lang-en-only">Distances are computed per position against this site's cable layer (TeleGeography routes) and may differ by a few hundred metres from the scoring engine's layer; the axis stops at 30 km and farther positions are not drawn.</span></p>
+                    </div>
+                    <div id="loiterWrap" style="display:none">
+                        <h4><span class="lang-zh-only">海纜旁低速停留事件</span><span class="lang-en-only">Slow loitering events near cables</span></h4>
+                        <div class="table-wrap"><table class="t">
+                            <thead><tr><th><span class="lang-zh-only">開始（UTC+8）</span><span class="lang-en-only">Start (UTC+8)</span></th><th class="num"><span class="lang-zh-only">時數</span><span class="lang-en-only">Hours</span></th><th><span class="lang-zh-only">最近的海纜</span><span class="lang-en-only">Nearest cable</span></th><th class="num"><span class="lang-zh-only">均速</span><span class="lang-en-only">Avg speed</span></th><th><span class="lang-zh-only">中心位置</span><span class="lang-en-only">Centre</span></th></tr></thead>
+                            <tbody id="loiterBody"></tbody>
+                        </table></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 為什麼被列入 -->
+            <section class="band alt" id="secReasons">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">評分依據</span><span class="lang-en-only">Why it scores</span></div>
+                    <h3><span class="lang-zh-only">觸發了哪些指標</span><span class="lang-en-only">Which indicators fired</span></h3>
+                    <ul class="reasons" id="reasonList"></ul>
+                    <p class="note" id="reasonNote"></p>
+                    <p class="note"><span class="lang-zh-only">每項指標的定義與分數見<a href="blog-methodology.html">評分方法</a>。</span><span class="lang-en-only">Each indicator and its points are defined in the <a href="blog-methodology.html">methodology</a>.</span></p>
+                </div>
+            </section>
+
+            <!-- 身分 -->
+            <section class="band" id="secIdentity">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">身分</span><span class="lang-en-only">Identity</span></div>
+                    <h3><span class="lang-zh-only">它自稱是誰</span><span class="lang-en-only">Who it says it is</span></h3>
+                    <div class="two">
+                        <div>
+                            <dl class="facts" id="idFacts"></dl>
+                            <h4><span class="lang-zh-only">用過的船名</span><span class="lang-en-only">Names broadcast</span></h4>
+                            <div class="names" id="idNames"></div>
+                            <p class="note" id="idAliases" style="display:none"></p>
+                        </div>
+                        <div>
+                            <h4 style="margin-top:0"><span class="lang-zh-only">身分異常</span><span class="lang-en-only">Identity anomalies</span></h4>
+                            <ul class="id-events" id="idEvents"></ul>
+                        </div>
+                    </div>
+                    <div class="card" id="sanctionBox" style="display:none"></div>
+                </div>
+            </section>
+
+            <!-- 旁靠與編隊 -->
+            <section class="band alt" id="secSts" style="display:none">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">與其他船的接觸</span><span class="lang-en-only">Contact with other ships</span></div>
+                    <h3><span class="lang-zh-only">旁靠與編隊</span><span class="lang-en-only">Meetings and formations</span></h3>
+                    <div id="stsWrap">
+                        <p class="note" style="margin-top:0"><span class="lang-zh-only">旁靠：兩船相距 10 公尺內、持續 1 小時以上。點對方船名可開它的卷宗。</span><span class="lang-en-only">A meeting is two ships within 10 m of each other for an hour or more. Click the other ship's name for its dossier.</span></p>
+                        <div class="table-wrap"><table class="t">
+                            <thead><tr><th><span class="lang-zh-only">開始（UTC+8）</span><span class="lang-en-only">Start (UTC+8)</span></th><th class="num"><span class="lang-zh-only">時數</span><span class="lang-en-only">Hours</span></th><th><span class="lang-zh-only">對方</span><span class="lang-en-only">Other vessel</span></th><th><span class="lang-zh-only">判定</span><span class="lang-en-only">Class</span></th><th><span class="lang-zh-only">位置</span><span class="lang-en-only">Position</span></th></tr></thead>
+                            <tbody id="stsBody"></tbody>
+                        </table></div>
+                    </div>
+                    <div id="govWrap" style="display:none">
+                        <h4><span class="lang-zh-only">公務船編隊與伴航</span><span class="lang-en-only">State-vessel formations and companions</span></h4>
+                        <ul class="gov-list" id="govList"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 衛星 -->
+            <section class="band" id="secSat" style="display:none">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">衛星</span><span class="lang-en-only">Satellite</span></div>
+                    <h3><span class="lang-zh-only">衛星影像上的這艘船</span><span class="lang-en-only">This ship in satellite imagery</span></h3>
+                    <div id="satWrap">
+                        <p class="note" style="margin-top:0"><span class="lang-zh-only">Global Fishing Watch 在 Sentinel 影像上偵測到一艘船、但在它的 AIS 資料裡找不到對應；本站用航港局 AIS 把船位推到成像時刻後，認定就是這艘船。距離是推算位置與偵測點的差距。</span><span class="lang-en-only">Global Fishing Watch detected a ship in Sentinel imagery with no match in its own AIS feed; projecting this vessel's Port Bureau AIS track to the image time placed it at the detection. Distance is the gap between the projected position and the detection.</span></p>
+                        <div class="table-wrap"><table class="t">
+                            <thead><tr><th><span class="lang-zh-only">成像日</span><span class="lang-en-only">Date</span></th><th><span class="lang-zh-only">感測器</span><span class="lang-en-only">Sensor</span></th><th class="num"><span class="lang-zh-only">距離</span><span class="lang-en-only">Distance</span></th><th class="num"><span class="lang-zh-only">時差</span><span class="lang-en-only">Time gap</span></th><th><span class="lang-zh-only">位置</span><span class="lang-en-only">Position</span></th></tr></thead>
+                            <tbody id="satBody"></tbody>
+                        </table></div>
+                    </div>
+                    <div id="chipWrap" style="display:none">
+                        <h4><span class="lang-zh-only">旁靠當下的衛星切片</span><span class="lang-en-only">Satellite chips taken during a meeting</span></h4>
+                        <div class="chips" id="chipGrid"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 海纜預警 -->
+            <section class="band alt" id="secWarn" style="display:none">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">海纜接近預警</span><span class="lang-en-only">Cable approach warning</span></div>
+                    <h3><span class="lang-zh-only">接下來會不會靠近海纜</span><span class="lang-en-only">Is it heading for a cable</span></h3>
+                    <div id="warnBody"></div>
+                </div>
+            </section>
+
+            <!-- 引用 -->
+            <section class="band" id="secCite">
+                <div class="wrap">
+                    <div class="sec-kicker"><span class="lang-zh-only">引用</span><span class="lang-en-only">Cite</span></div>
+                    <h3><span class="lang-zh-only">引用這份卷宗</span><span class="lang-en-only">Cite this dossier</span></h3>
+                    <p class="cite" id="citeText"></p>
+                    <div class="actions">
+                        <button type="button" class="btn" id="citeCopy"><span class="lang-zh-only">複製引用文字</span><span class="lang-en-only">Copy citation</span></button>
+                        <button type="button" class="btn ghost" id="jsonDownload"><span class="lang-zh-only">下載這份卷宗（JSON）</span><span class="lang-en-only">Download this dossier (JSON)</span></button>
+                    </div>
+                    <p class="note"><span class="lang-zh-only">固定網址：</span><span class="lang-en-only">Permalink: </span><a id="citeLink" class="mono" href="#"></a></p>
+                    <p class="note"><span class="lang-zh-only">卷宗每小時隨 AIS 更新，引用時請一併註明評估時間；需要保存當下內容請下載 JSON。</span><span class="lang-en-only">Dossiers update hourly with AIS, so cite the assessment time; download the JSON to keep a copy of what you saw.</span></p>
+                </div>
+            </section>
+        </div>
+
+        <section class="band alt">
+            <div class="wrap">
+                <p class="caveat"><span class="lang-zh-only">判讀限制：AIS 是船自己廣播的，可以關掉或竄改；分數是追查線索的排序，不是違法認定。海纜接近多半是例行的候泊或過境，要和身分、航跡與停留方式一起看。航跡保留 14 天（商船 28 天），更早的行為不在這裡。</span><span class="lang-en-only">Limits: AIS is self-reported and can be switched off or falsified; scores rank leads for follow-up and are not findings of wrongdoing. Most cable approaches are routine berth-waiting or transits, so read them together with identity, track and how the ship stopped. Tracks are kept for 14 days (28 for merchant ships); earlier behaviour is not shown here.</span></p>
+                <p class="note"><span class="lang-zh-only">資料：交通部航港局 AIS、Global Fishing Watch（Sentinel-1／2 偵測）、Copernicus Sentinel 影像、OFAC／UN／UK 等制裁名單、TeleGeography 海纜路由、本站威脅評分引擎。</span><span class="lang-en-only">Data: Maritime and Port Bureau, MOTC (AIS); Global Fishing Watch (Sentinel-1/2 detections); Copernicus Sentinel imagery; OFAC / UN / UK and other sanctions lists; TeleGeography cable routes; this site's threat-scoring engine.</span></p>
+
+                <section class="ai-summary" data-placement="footnote" aria-label="頁面摘要 Page summary">
+                    <h2 class="lang-zh-only">本頁重點</h2>
+                    <h2 class="lang-en-only">What this page shows</h2>
+                    <p class="lang-zh-only">
+                        逐船卷宗：台灣周邊威脅評分 8 分以上的船與中國公務船，一艘一頁，列出航跡、每個定位點距最近海底電纜的距離、
+                        海纜 5 公里內低於 5 節的停留事件、船名與 IMO／呼號變更、制裁名單比對、與其他船的旁靠、公務船編隊，
+                        以及 Sentinel-1／2 衛星影像上確認是這艘船的偵測。每份卷宗附引用格式與 JSON 下載，網址為 vessel.html?mmsi=＜MMSI＞。
+                    </p>
+                    <p class="lang-en-only">
+                        Per-vessel dossiers for ships scoring 8+ on this site's threat engine and for Chinese state vessels around Taiwan:
+                        the track, each position's distance to the nearest submarine cable, low-speed loitering within 5 km of a cable,
+                        name / IMO / call-sign changes, sanctions matches, ship-to-ship meetings, state-vessel formations and Sentinel-1/2
+                        detections attributed to the ship. Each dossier has a citation and a JSON download at vessel.html?mmsi=&lt;MMSI&gt;.
+                    </p>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>Contact: <a href="mailto:s0914712@gmail.com">s0914712@gmail.com</a></p>
+    </footer>
+
+    <script defer src="js/i18n.js"></script>
+    <script defer src="js/map-data.js"></script>
+    <script defer src="js/vessel-routes-source.js"></script>
+    <script defer src="js/cable-warnings.js"></script>
+    <script defer src="js/vessel-dossier.js"></script>
+    <script defer src="js/mobile-nav.js"></script>
+</body>
+
+</html>

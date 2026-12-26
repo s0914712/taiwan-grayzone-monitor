@@ -214,6 +214,7 @@
                 <a href="sar-ais-match.html"><span class="lang-zh-only">SAR×AIS 比對</span><span class="lang-en-only">SAR×AIS Match</span></a>
                 <a href="ship-transfers.html" data-i18n="nav.transfers">旁靠偵測</a>
                 <a href="identity-history.html" data-i18n="nav.identity">身分追蹤</a>
+                <a href="vessel.html" data-i18n="nav.dossier">船舶卷宗</a>
                 <a href="statistics.html" data-i18n="nav.statistics">統計分析</a>
                 <a href="weekly-report.html"><span class="lang-zh-only">週報</span><span class="lang-en-only">Weekly</span></a>
                 <a href="ais-animation.html" data-i18n="nav.animation">軌跡動畫</a>
@@ -366,6 +367,10 @@
                             <div class="panel-source">
                                 <a href="https://moda.gov.tw/major-policies/subseacable/fault/1749" target="_blank" rel="noopener" data-i18n="cable.source_link">資料來源：數位發展部</a>
                             </div>
+                            <div class="cable-warn" id="cableWarnSection" hidden>
+                                <div class="section-title" data-i18n="cw.title">🧲 海纜接近預警</div>
+                                <div id="cableWarnList"></div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -443,6 +448,7 @@
     <script defer src="js/map-bathymetry.js"></script>
     <script defer src="js/map.js"></script>
     <script defer src="js/charts.js"></script>
+    <script defer src="js/cable-warnings.js"></script>
     <script defer src="js/mobile-nav.js"></script>
     <script defer src="js/app.js"></script>
 

@@ -2833,6 +2833,15 @@ def main():
         'vessels': [compact_highrisk_row(c) for c in suspicious_vessels],
     }, compact=True)
 
+    # 船舶卷宗（docs/dossiers/）：可疑 + 公務船的完整證據列，vessel.html 讀。
+    # 任何失敗只警告 —— 卷宗是呈現層，不能讓評分本身失敗。
+    try:
+        import build_dossiers
+        n_dossiers = build_dossiers.build_and_write(classifications, profiles)
+        print(f"📁 船舶卷宗: {n_dossiers} 艘 → {build_dossiers.OUT_DIR}/")
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠️ 船舶卷宗輸出失敗（不影響評分）: {e}")
+
     print(f"\n📋 分析結果:")
     print(f"   分析船隻數: {len(active_mmsi)} "
           f"(另跳過 {stale_skipped} 艘 >{ANALYSIS_ACTIVE_DAYS} 天未見)")

@@ -766,6 +766,7 @@ SITEMAP_DATA_PAGE_SUFFIXES = (
     'ship-transfers.html',
     'ais-animation.html',
     'weekly-report.html',         # 高風險船週報（每週更新）
+    'monitor/vessel.html',        # 船舶卷宗（每小時）。帶目錄前綴：裸 'vessel.html' 會配到 blog-what-is-dark-vessel.html
     'reports/',                   # 每日報告索引
 )
 

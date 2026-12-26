@@ -537,7 +537,8 @@ var MapVesselsFactory = function(map, layers) {
                         (typeof i18n !== 'undefined' && i18n.flagsOf ? i18n.flagsOf(sv) : (sv.flags || [])).map(function(f) { return '- ' + f; }).join('<br>') +
                         sanctionLine + netMarkerNote3 +
                         '<br><button class="route-lookup-btn" onclick="MapModule.loadVesselRoute(\'' + sv.mmsi + '\'); return false;">' + t3('app.show_track') + '</button>' +
-                        '<br><button class="route-lookup-btn vic-detail-btn" onclick="MapModule.showVesselInfoCard(\'' + sv.mmsi + '\'); return false;">ℹ️ ' + t3('vic.detail') + '</button>';
+                        '<br><button class="route-lookup-btn vic-detail-btn" onclick="MapModule.showVesselInfoCard(\'' + sv.mmsi + '\'); return false;">ℹ️ ' + t3('vic.detail') + '</button>' +
+                        '<br><a class="route-lookup-btn" href="vessel.html?mmsi=' + encodeURIComponent(sv.mmsi) + '">' + t3('vic.dossier') + '</a>';
                 });
             }
         });
@@ -759,6 +760,7 @@ var MapVesselsFactory = function(map, layers) {
                     <div class="vic-links-row">
                         <a class="vic-link" href="https://www.marinetraffic.com/en/ais/index/search/all?mmsi=${mmsi}" target="_blank" rel="noopener">MarineTraffic</a>
                         <a class="vic-link" href="https://www.vesselfinder.com/vessels/details/${mmsi}" target="_blank" rel="noopener">VesselFinder</a>
+                        <a class="vic-link" href="vessel.html?mmsi=${encodeURIComponent(mmsi)}">${t('vic.dossier')}</a>
                         <button class="route-lookup-btn" onclick="MapModule.loadVesselRoute('${mmsi}'); document.getElementById('vesselInfoOverlay').remove(); return false;">${t('vic.show_track')}</button>
                     </div>
                 </div>
@@ -902,6 +904,7 @@ var MapVesselsFactory = function(map, layers) {
             <div class="vic-links-row">
                 <a class="vic-link" href="${mtUrl}" target="_blank" rel="noopener">MarineTraffic</a>
                 <a class="vic-link" href="${vfUrl}" target="_blank" rel="noopener">VesselFinder</a>
+                <a class="vic-link" href="vessel.html?mmsi=${encodeURIComponent(sv.mmsi)}">${t('vic.dossier')}</a>
                 <button class="route-lookup-btn" onclick="MapModule.loadVesselRoute('${sv.mmsi}'); document.getElementById('vesselInfoOverlay').remove(); return false;">${t('vic.show_track')}</button>
             </div>
         </div>`;

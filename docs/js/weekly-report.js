@@ -315,7 +315,8 @@
                 '<td><span class="risk-badge" style="background:' +
                 (RISK_COLORS[v.risk_level] || '#ffab2e') + '">' +
                 v.max_risk_score + '</span></td>' +
-                '<td><div class="v-name">' + (esc(v.name) || '—') +
+                '<td><div class="v-name"><a href="vessel.html?mmsi=' + encodeURIComponent(v.mmsi) +
+                '" onclick="event.stopPropagation()">' + (esc(v.name) || '—') + '</a>' +
                 '</div><div class="v-mmsi mono">' + esc(v.mmsi) + '</div></td>' +
                 '<td>' + esc(typeLabel(v.vessel_type)) + '</td>' +
                 '<td>' + esc(zh() ? v.flag_zh : v.flag_en) + '</td>' +
