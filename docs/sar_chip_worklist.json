@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T12:46:52.765350Z",
+  "updated_at": "2026-12-26T00:00:42.045116Z",
   "zones": {
     "east": {
       "name": "台灣東部海域",
@@ -20,21 +20,51 @@
   },
   "summary": {
     "residual_total": 1200,
-    "in_zone": 119,
-    "listed": 119,
-    "covered": 119,
+    "in_zone": 117,
+    "listed": 117,
+    "covered": 117,
     "no_coverage": 0,
     "by_zone": {
-      "east": 41,
-      "southwest": 78
+      "southwest": 78,
+      "east": 39
     },
-    "products_indexed": 24,
+    "products_indexed": 22,
     "date_range": {
-      "start": "2026-12-14",
+      "start": "2026-12-15",
       "end": "2026-12-21"
     }
   },
   "targets": [
+    {
+      "lat": 22.24,
+      "lon": 120.0,
+      "date": "2026-12-21",
+      "zone": "southwest",
+      "maritime_zone": "contiguous_zone",
+      "in_ais_coverage": true,
+      "covered": true,
+      "product": "S1C_IW_GRDH_1SDV_20261221T215216_20261221T215230_010878_015C81_EAF5_COG.SAFE",
+      "time": "21:52:16",
+      "command": "python fetch_sar_chip.py 22.24 120.0 2026-12-21 --time 21:52",
+      "alt_times": [
+        "21:52:16"
+      ]
+    },
+    {
+      "lat": 23.32,
+      "lon": 119.79,
+      "date": "2026-12-21",
+      "zone": "southwest",
+      "maritime_zone": "internal_waters",
+      "in_ais_coverage": true,
+      "covered": true,
+      "product": "S1C_IW_GRDH_1SDV_20261221T215151_20261221T215216_010878_015C81_F55C_COG.SAFE",
+      "time": "21:51:51",
+      "command": "python fetch_sar_chip.py 23.32 119.79 2026-12-21 --time 21:51",
+      "alt_times": [
+        "21:51:51"
+      ]
+    },
     {
       "lat": 24.85,
       "lon": 121.99,
@@ -76,36 +106,6 @@
       "product": "S1C_IW_GRDH_1SDV_20261221T215151_20261221T215216_010878_015C81_F55C_COG.SAFE",
       "time": "21:51:51",
       "command": "python fetch_sar_chip.py 22.75 119.65 2026-12-21 --time 21:51",
-      "alt_times": [
-        "21:51:51"
-      ]
-    },
-    {
-      "lat": 22.24,
-      "lon": 120.0,
-      "date": "2026-12-21",
-      "zone": "southwest",
-      "maritime_zone": "contiguous_zone",
-      "in_ais_coverage": true,
-      "covered": true,
-      "product": "S1C_IW_GRDH_1SDV_20261221T215216_20261221T215230_010878_015C81_EAF5_COG.SAFE",
-      "time": "21:52:16",
-      "command": "python fetch_sar_chip.py 22.24 120.0 2026-12-21 --time 21:52",
-      "alt_times": [
-        "21:52:16"
-      ]
-    },
-    {
-      "lat": 23.32,
-      "lon": 119.79,
-      "date": "2026-12-21",
-      "zone": "southwest",
-      "maritime_zone": "internal_waters",
-      "in_ais_coverage": true,
-      "covered": true,
-      "product": "S1C_IW_GRDH_1SDV_20261221T215151_20261221T215216_010878_015C81_F55C_COG.SAFE",
-      "time": "21:51:51",
-      "command": "python fetch_sar_chip.py 23.32 119.79 2026-12-21 --time 21:51",
       "alt_times": [
         "21:51:51"
       ]
@@ -1788,36 +1788,6 @@
       "command": "python fetch_sar_chip.py 21.95 119.8 2026-12-15 --time 21:52",
       "alt_times": [
         "21:52:07"
-      ]
-    },
-    {
-      "lat": 25.42,
-      "lon": 123.91,
-      "date": "2026-12-14",
-      "zone": "east",
-      "maritime_zone": "eez",
-      "in_ais_coverage": true,
-      "covered": true,
-      "product": "S1C_IW_GRDH_1SDV_20261214T095206_20261214T095247_010769_0158EC_B954_COG.SAFE",
-      "time": "09:52:06",
-      "command": "python fetch_sar_chip.py 25.42 123.91 2026-12-14 --time 09:52",
-      "alt_times": [
-        "09:52:06"
-      ]
-    },
-    {
-      "lat": 25.32,
-      "lon": 123.94,
-      "date": "2026-12-14",
-      "zone": "east",
-      "maritime_zone": "eez",
-      "in_ais_coverage": true,
-      "covered": true,
-      "product": "S1C_IW_GRDH_1SDV_20261214T095206_20261214T095247_010769_0158EC_B954_COG.SAFE",
-      "time": "09:52:06",
-      "command": "python fetch_sar_chip.py 25.32 123.94 2026-12-14 --time 09:52",
-      "alt_times": [
-        "09:52:06"
       ]
     }
   ]
