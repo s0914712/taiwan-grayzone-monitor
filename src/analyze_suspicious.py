@@ -24,6 +24,7 @@ Suspicious Vessel Analysis: Submarine Cable Threat Detection
 import json
 import math
 import re
+from difflib import SequenceMatcher
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -151,6 +152,19 @@ SURVEY_MAX_GAP_HOURS = 6.0           # 相鄰航跡點間隔上限 — 超過即
 SURVEY_BOX_LINK_KM = 30.0            # 測區分群半徑 — 測線要先依「測區」分群
                                      # 再判定；整段 14 天航跡混了往返母港的
                                      # 長程轉場，直接整條算會把測區樣態蓋掉
+SURVEY_CAMPAIGN_GAP_HOURS = 6.0      # 作業連續性：相鄰測線之間空檔 >此值即
+                                     # 分成不同「作業」各自判定。測區分群只看
+                                     # 空間，會把同一片候泊水域裡「隔幾天各來
+                                     # 一次」的航段湊成一組假網格 —— 2026-12-26
+                                     # 的 334 件命中有 318 件是商船，測線段中位
+                                     # 空檔 18h、最長 91h，測線時間只佔作業跨度
+                                     # 的 14%。真測線是一口氣跑完的
+SURVEY_MIN_MEDIAN_KNOTS = 4.0        # 測線速度下限 — 拖曳儀器的作業速度 4-10kn；
+                                     # 低於此值的「測線」幾乎都是候泊商船隨潮流
+                                     # 來回漂移（2.5-4kn、每段約 6h，正好是半個
+                                     # 潮汐週期），幾何上與重複測線一模一樣。
+                                     # 公務/科研船不套用（海警2504 在金門外以
+                                     # 3.0kn 跑 8 條測線的網格；誤報問題出在商船）
 # 兩種測繪樣態（皆須平行 + 反向 + 低速 + 時間跨度）：
 #   grid            階梯式網格 — ≥3 條不同平行線、線距等間距（經典 lawnmower）
 #   repeat_transect 重複測線 — 反覆重走同一條線（實測向陽紅03 在花蓮外海即此類，
@@ -193,7 +207,8 @@ ALIAS_OVERRIDABLE_RULES = ('mmsi_malformed', 'mmsi_unassigned_mid')
 # 14513 播 MID 766（皆未指配），在馬祖、金門外活動，卻整艘被排除在評分之外。
 # 建立船名索引時略過的信標類規則 — 漁網信標常沿用母船船名
 ALIAS_BEACON_RULES = ('mmsi_9xx', 'mmsi_898', 'name_percent', 'name_buoy',
-                      'name_voltage_suffix', 'name_digit_percent_suffix')
+                      'name_voltage_suffix', 'name_digit_percent_suffix',
+                      'name_voltage_digit_suffix', 'name_rotating_suffix')
 ALIAS_MIN_NAME_LEN = 6               # 正規化後船名至少 6 碼，且需同時含字母與數字
 
 # ── 船型威脅乘數 ──────────────────────────────────────────
@@ -360,6 +375,32 @@ EXCLUSION_RULES = [
         ),
     },
     {
+        # `CT3-5650        12V3`、`61566-1          7V6`：電壓 12.3V 寫成 12V3，
+        # name_voltage_suffix 的 `\d+\.?\d*V$` 抓不到。2026-12-26 實測命中
+        # 21 艘，11 艘被評為可疑，全是漁網信標
+        'id': 'name_voltage_digit_suffix',
+        'label': '漁網信標 (名稱尾部電壓值 如 12V3)',
+        'check': lambda mmsi, names: any(
+            re.search(r'(?:^|[^A-Z0-9])\d{1,2}V\d$', (n or '').strip().upper())
+            for n in names if n
+        ),
+    },
+    {
+        # 補空白對齊的船名尾巴輪流跳動：`SHENG FENG        9/8/7/5`、
+        # `CT2-5253-9      (61)/(60)/(59)` —— 電量/電壓讀數，船名不會這樣變
+        'id': 'name_rotating_suffix',
+        'label': '漁網信標 (名稱尾部讀數輪流跳動)',
+        'check': lambda mmsi, names: has_rotating_name_suffix(names),
+    },
+    {
+        # 413000000、412222222、123456789：一個 MMSI 被一群船共用，航跡是
+        # 好幾艘船拼起來的，瞬移／Z 字／身分變更全是拼接產物，不是任何
+        # 一艘船的行為。只有一個船名的（單船的吉祥號碼）照常評分
+        'id': 'mmsi_placeholder',
+        'label': '共用的佔位 MMSI (如 413000000，≥3 個不同船名)',
+        'check': lambda mmsi, names: is_shared_placeholder_mmsi(mmsi, names),
+    },
+    {
         'id': 'mmsi_malformed',
         'label': '無效 MMSI (非 9 位數字)',
         'check': lambda mmsi, names: is_malformed_mmsi(mmsi),
@@ -403,6 +444,116 @@ def normalize_ship_name(name):
 
 def is_invalid_mmsi(mmsi):
     return is_malformed_mmsi(mmsi) or has_unassigned_mid(mmsi)
+
+
+# ── 身分變更的實質性 ─────────────────────────────────────────
+# identity_events.json 的船名變更多半不是換身分：2026-12-26 的 5,000 筆裡
+# 1,450 筆只差空白/標點（MIN LONG YU 61656 → MINLONGYU61656）、408 筆是截斷
+# （66855 → MINLONGYU66855）、172 筆是收訊亂碼（MINL&U^YU615HHH）；台灣船
+# 另有羅馬拼音互換（TA FA NO.26 ↔ DA FA 26）。呼號欄更髒（0000000、SSD、
+# TEST、BZUMS ↔ BZUM5），單獨的呼號變更一律不算實質變更。
+NAME_GARBLE_RE = re.compile(r'[@\[\\\]^_!"$*+:;<=>?`{}|~&]')
+PLACEHOLDER_NAME_RE = re.compile(
+    r'^(?:MMSI\d*|TAIWAN\d*|TEST\w*|NONAME|UNKNOWN|NIL|O+|0+|[A-Z]{1,2}\d?)$')
+NAME_SUFFIX_RE = re.compile(r'^(.*\S)\s{2,}(\S{1,6})$')
+NAME_TRUNCATION_MIN_LEN = 5          # 截斷判定：較短的名字至少 5 碼
+NAME_SPELLING_RATIO_HULL = 0.75      # 船號相同時，字母部分相似度 ≥此值視為拼法差異
+NAME_SPELLING_RATIO_NO_HULL = 0.85   # 沒有船號時要求更像
+PLACEHOLDER_MMSI_RE = re.compile(
+    r'^(?:\d{3}(\d)\1{5}|(\d)\2{8}|123456789|987654321|012345678)$')
+PLACEHOLDER_MMSI_MIN_NAMES = 3
+
+
+def _name_core(name):
+    """船名比對用的核心字串：大寫、去標點空白、去掉獨立的 NO（NO.8 = 8）。"""
+    s = re.sub(r'[^A-Z0-9 ]', ' ', str(name or '').upper())
+    s = re.sub(r'\bN[O0]\b', ' ', s)
+    return re.sub(r'\s+', '', s)
+
+
+def is_uninformative_name(name):
+    """空白、收訊亂碼（MINL&U^YU615HHH）或預設/佔位名（MMSI-416005864、
+    TAIWAN5049、TEST、單字母）—— 無從判斷是哪艘船。"""
+    s = str(name or '').strip()
+    return (not s or NAME_GARBLE_RE.search(s) is not None
+            or PLACEHOLDER_NAME_RE.match(_name_core(s)) is not None)
+
+
+def same_vessel_name(a, b):
+    """兩個廣播船名是否可能指同一艘船（格式、截斷、亂碼、拼音差異都算同一艘）。"""
+    a, b = str(a or '').strip(), str(b or '').strip()
+    if is_uninformative_name(a) or is_uninformative_name(b):
+        return True                  # 無從判斷，不當成換身分
+    ma, mb = NAME_SUFFIX_RE.match(a.upper()), NAME_SUFFIX_RE.match(b.upper())
+    if ma and mb and ma.group(1) == mb.group(1):
+        return True                  # 補空白後的讀數尾巴（信標電量）
+    ca, cb = _name_core(a), _name_core(b)
+    if ca == cb:
+        return True
+    short, long_ = sorted((ca, cb), key=len)
+    if len(short) >= NAME_TRUNCATION_MIN_LEN and short in long_:
+        return True
+    da = [d.lstrip('0') or '0' for d in re.findall(r'\d+', ca)]
+    db = [d.lstrip('0') or '0' for d in re.findall(r'\d+', cb)]
+    if da != db:
+        return False
+    ratio = SequenceMatcher(None, re.sub(r'\d', '', ca),
+                            re.sub(r'\d', '', cb)).ratio()
+    return ratio >= (NAME_SPELLING_RATIO_HULL if da else NAME_SPELLING_RATIO_NO_HULL)
+
+
+def distinct_vessel_names(names):
+    """把船名依 same_vessel_name 分群，回傳各群的代表名（第一次出現的拼法）。
+    無資訊的船名（亂碼、佔位名）不成群也不併入別群 —— 否則一個 `A1` 會把
+    所有船名吸成同一艘。"""
+    reps = []
+    for n in names or []:
+        if is_uninformative_name(n):
+            continue
+        if not any(same_vessel_name(n, r) for r in reps):
+            reps.append(n)
+    return reps
+
+
+def is_valid_imo(value):
+    """7 位數且檢查碼正確（前 6 碼依權重 7..2 加總的個位數 = 第 7 碼）。"""
+    s = str(value or '').strip()
+    if not re.fullmatch(r'\d{7}', s) or s == '0000000':
+        return False
+    return sum(int(s[i]) * (7 - i) for i in range(6)) % 10 == int(s[6])
+
+
+def substantive_identity_changes(event):
+    """一筆身分事件中「真的換了身分」的變更：船名指向不同的船，或 IMO 從一個
+    有效 IMO 換成另一個有效 IMO。呼號變更不列入（欄位太髒）。"""
+    out = []
+    for ch in event.get('changes', []):
+        field, old, new = ch.get('field'), ch.get('old'), ch.get('new')
+        if field == 'name' and not same_vessel_name(old, new):
+            out.append(ch)
+        elif (field == 'imo' and is_valid_imo(old) and is_valid_imo(new)
+              and str(old).strip() != str(new).strip()):
+            out.append(ch)
+    return out
+
+
+def substantive_identity_events(events):
+    return [ev for ev in events or [] if substantive_identity_changes(ev)]
+
+
+def has_rotating_name_suffix(names):
+    """≥3 個船名共用同一段主體、只差補空白後的尾巴，且尾巴含數字。"""
+    tails = {}
+    for n in names or []:
+        m = NAME_SUFFIX_RE.match(str(n or '').rstrip().upper())
+        if m and re.search(r'\d', m.group(2)):
+            tails.setdefault(m.group(1), set()).add(m.group(2))
+    return any(len(t) >= 3 for t in tails.values())
+
+
+def is_shared_placeholder_mmsi(mmsi, names):
+    return (PLACEHOLDER_MMSI_RE.match(str(mmsi or '')) is not None
+            and len(distinct_vessel_names(names)) >= PLACEHOLDER_MMSI_MIN_NAMES)
 
 
 def build_name_alias_index(names_by_mmsi):
@@ -998,8 +1149,10 @@ def check_survey_pattern(track_points, vessel_type='unknown', names=None):
       5. 去重後 ≥SURVEY_MIN_LINES 條不同平行線，線距落在
          [SURVEY_MIN_SPACING_KM, SURVEY_MAX_SPACING_KM] 且變異係數
          ≤SURVEY_SPACING_CV_MAX（等間距）
-      6. 測線速度中位數 ≤SURVEY_MAX_MEDIAN_KNOTS
+      6. 測線速度中位數 ≤SURVEY_MAX_MEDIAN_KNOTS，且（非公務/科研船）
+         ≥SURVEY_MIN_MEDIAN_KNOTS
       7. 時間跨度 ≥SURVEY_MIN_SPAN_HOURS
+      8. 同一次連續作業：測線間空檔 >SURVEY_CAMPAIGN_GAP_HOURS 即分開判定
     港內點排除（港區操船會產生短的平行來回）。
     回傳: (is_survey, details)
     """
@@ -1017,15 +1170,36 @@ def check_survey_pattern(track_points, vessel_type='unknown', names=None):
     if len(legs) < SURVEY_MIN_LEGS:
         return False, {}
 
-    # 依測區分群後逐區判定，取樣態最完整（測線數最多）的一區
+    # 先依時間切成連續作業，再依測區分群，逐區判定，取樣態最完整
+    # （測線數最多）的一區
+    min_knots = 0.0 if vessel_type in GOV_TYPE_NAMES else SURVEY_MIN_MEDIAN_KNOTS
     best, best_details = False, {}
-    for box in _cluster_legs_by_box(legs):
-        if len(box) < SURVEY_MIN_LEGS:
+    for campaign in _split_into_campaigns(legs):
+        if len(campaign) < SURVEY_MIN_LEGS:
             continue
-        ok, details = _evaluate_survey_legs(box)
-        if ok and details['leg_count'] > best_details.get('leg_count', 0):
-            best, best_details = True, details
+        for box in _cluster_legs_by_box(campaign):
+            if len(box) < SURVEY_MIN_LEGS:
+                continue
+            ok, details = _evaluate_survey_legs(box, min_knots=min_knots)
+            if ok and details['leg_count'] > best_details.get('leg_count', 0):
+                best, best_details = True, details
     return best, best_details
+
+
+def _split_into_campaigns(legs, max_gap_hours=SURVEY_CAMPAIGN_GAP_HOURS):
+    """依時間把測線切成連續作業：前一條測線結束到下一條開始 >max_gap_hours
+    即斷開。時戳無法解析時視為斷開（寧可少判一件測線，不把兩段湊成一組）。"""
+    campaigns, cur = [], []
+    for lg in legs:
+        if cur:
+            gap = _gap_hours(cur[-1]['end'], lg['start'])
+            if gap is None or gap > max_gap_hours:
+                campaigns.append(cur)
+                cur = []
+        cur.append(lg)
+    if cur:
+        campaigns.append(cur)
+    return campaigns
 
 
 def _cluster_legs_by_box(legs, link_km=SURVEY_BOX_LINK_KM):
@@ -1053,7 +1227,7 @@ def _cluster_legs_by_box(legs, link_km=SURVEY_BOX_LINK_KM):
     return list(boxes.values())
 
 
-def _evaluate_survey_legs(legs):
+def _evaluate_survey_legs(legs, min_knots=SURVEY_MIN_MEDIAN_KNOTS):
     """對單一測區的測線清單做平行 / 反向 / 等間距判定。"""
     # ── 主軸：以測線長度加權（長測線才是測區主方向）──
     weighted = []
@@ -1130,7 +1304,7 @@ def _evaluate_survey_legs(legs):
     # ── 速度中位數 ──
     all_speeds = sorted(s for lg in parallel for s in lg['speeds'])
     median_speed = all_speeds[len(all_speeds) // 2] if all_speeds else 0
-    if median_speed > SURVEY_MAX_MEDIAN_KNOTS:
+    if not min_knots <= median_speed <= SURVEY_MAX_MEDIAN_KNOTS:
         return False, {}
 
     # ── 時間跨度 ──
@@ -1338,6 +1512,9 @@ def check_cable_proximity(track_points):
                     break
             if is_near_cable:
                 break
+        # 標在航跡點上，供 Z 字型判斷「轉向是否發生在海纜旁」（拖錨組合）
+        if is_near_cable:
+            pt['near_cable'] = True
 
         # 記錄低速徘徊點（海纜鄰近 + 速度 < 5 knots）
         if is_near_cable and pt.get('speed', 99) < CABLE_LOITER_MAX_KNOTS:
@@ -1401,7 +1578,7 @@ def check_zigzag_pattern(track_points):
     if len(moving) < 4:
         return False, {}
 
-    bearings = []  # (bearing, 該段起點回報速度)
+    bearings = []  # (bearing, 該段終點回報速度, 該段起點是否在海纜 5km 內)
     for i in range(1, len(moving)):
         p1, p2 = moving[i - 1], moving[i]
         lat1, lon1 = p1.get('lat'), p1.get('lon')
@@ -1412,15 +1589,19 @@ def check_zigzag_pattern(track_points):
         if dist < 0.1:  # 移動不足 100m，跳過
             continue
         bearings.append((calc_bearing(lat1, lon1, lat2, lon2),
-                         p2.get('speed', 0)))
+                         p2.get('speed', 0), bool(p1.get('near_cable'))))
 
     if len(bearings) < 4:
         return False, {}
 
     # 計算航向變化；同時統計低速（≤7kn，可能下錨）狀態下的轉向次數，
     # 供「海纜鄰近 + Z字型 = 拖錨」組合判斷 — 高速轉向不可能是拖錨
+    # 拖錨組合只看「在海纜 5km 內」的低速轉向（轉折點 = 第 i 段起點，
+    # near_cable 由 check_cable_proximity 標記）：14 天裡在別處的低速轉向，
+    # 與某天經過海纜，湊在一起不是拖錨
     turns = 0
     turns_below_drag_speed = 0
+    turns_near_cable_below_drag_speed = 0
     heading_changes = []
     for i in range(1, len(bearings)):
         delta = angular_diff(bearings[i][0], bearings[i - 1][0])
@@ -1429,6 +1610,8 @@ def check_zigzag_pattern(track_points):
             turns += 1
             if bearings[i][1] <= ANCHOR_DRAG_MAX_KNOTS:
                 turns_below_drag_speed += 1
+                if bearings[i][2]:
+                    turns_near_cable_below_drag_speed += 1
 
     avg_change = sum(heading_changes) / len(heading_changes) if heading_changes else 0
     is_zigzag = turns >= ZIGZAG_MIN_TURNS
@@ -1436,6 +1619,7 @@ def check_zigzag_pattern(track_points):
     return is_zigzag, {
         'turn_count': turns,
         'turns_below_drag_speed': turns_below_drag_speed,
+        'turns_near_cable_below_drag_speed': turns_near_cable_below_drag_speed,
         'avg_heading_change': round(avg_change, 1),
         'threshold': f'>={ZIGZAG_MIN_TURNS} turns of >={ZIGZAG_HEADING_CHANGE_DEG}°',
     }
@@ -1492,14 +1676,18 @@ def analyze_ais_anomalies(profile, identity_events=None):
     """
     anomalies = []
 
-    # 船名變更偵測
-    name_count = len(profile.get('names_seen', []))
+    # 船名變更偵測 —— 數「不同的船」而不是不同的字串：同一個名字的空白/標點/
+    # 截斷/亂碼版本（KAO NO.308 / KAO NO 308）不算換名（見 same_vessel_name）
+    names_seen = profile.get('names_seen', [])
+    distinct_names = distinct_vessel_names(names_seen)
+    name_count = len(distinct_names)
     if name_count >= NAME_CHANGE_THRESHOLD:
         anomalies.append({
             'type': 'name_change',
             'description': f'使用 {name_count} 個不同船名',
             'description_en': f'{name_count} different ship names',
-            'names': profile['names_seen'],
+            'names': names_seen,
+            'distinct_names': distinct_names,
             'severity': 'high' if name_count >= 5 else 'medium'
         })
 
@@ -1538,16 +1726,20 @@ def analyze_ais_anomalies(profile, identity_events=None):
             'severity': 'medium'
         })
 
-    # 身分變更事件偵測
-    if identity_events:
-        event_count = len(identity_events)
-        has_multi = any(ev.get('multi_field') for ev in identity_events)
+    # 身分變更事件偵測 —— 只計實質變更（substantive_identity_changes：船名指向
+    # 不同的船、或換了另一個有效 IMO）；格式差異、亂碼、呼號跳動不計
+    substantive = [(ev, substantive_identity_changes(ev))
+                   for ev in identity_events or []]
+    substantive = [(ev, chs) for ev, chs in substantive if chs]
+    if substantive:
+        event_count = len(substantive)
+        has_multi = any(len(chs) >= 2 for _, chs in substantive)
 
         if event_count > 0:
             severity = 'high' if event_count >= 3 or has_multi else 'medium'
             field_changes = []
-            for ev in identity_events:
-                for ch in ev.get('changes', []):
+            for _, chs in substantive:
+                for ch in chs:
                     field_changes.append(f"{ch['field']}: {ch['old']} → {ch['new']}")
             anomalies.append({
                 'type': 'identity_change',
@@ -1991,9 +2183,13 @@ def classify_vessel(profile, track_points, identity_events=None,
     # ── 台灣船隻排除（非監測對象；本監測針對大陸灰色地帶活動）──
     # 1. 船旗國為台灣：MMSI MID 416 開頭
     # 2. 停泊台灣港內：最後位置位於台灣港（geofence.PORTS；大陸港不觸發）
-    # 安全閥：有身分變更事件、命中 UN 制裁名單或是伴航船者不排除、照常分析 —
-    # 防止大陸船偽冒台灣 MMSI 躲過偵測（實務上有案例）。
-    if not identity_events and not sanctions_match and not companion_record:
+    # 安全閥：有實質身分變更、命中 UN 制裁名單或是伴航船者不排除、照常分析 —
+    # 防止大陸船偽冒台灣 MMSI 躲過偵測（實務上有案例）。只看實質變更
+    # （substantive_identity_events）：2026-12-26 有 208 艘 MID 416 船靠「任何
+    # 身分事件」通過安全閥、49 艘被評為可疑，事件卻多是 KAO NO.308 → KAO NO 308、
+    # TA FA ↔ DA FA 這種同一艘船的寫法差異 —— 台灣漁船船名本來就拼法不一
+    if (not substantive_identity_events(identity_events)
+            and not sanctions_match and not companion_record):
         tw_rules = []
         if mmsi.startswith('416'):
             tw_rules.append({'id': 'flag_taiwan',
@@ -2344,11 +2540,12 @@ def classify_vessel(profile, track_points, identity_events=None,
         raw_score += CABLE_BUFFER_JURISDICTION_SCORE  # 且位於我國管轄海域
 
     # ── 組合加分（多重指標交叉 = 高度可疑）──
-    # 拖錨組合：轉向須發生在可能下錨的速度（≤7kn）— 高速 Z 字是漁撈/操船，非拖錨
+    # 拖錨組合：轉向須發生在可能下錨的速度（≤7kn）**且在海纜 5km 內** ——
+    # 高速 Z 字是漁撈/操船；在別處轉向、某天又經過海纜也不是拖錨
     if (classification['cable_proximity'] and classification['zigzag_pattern']
             and classification.get('zigzag_details', {})
-                .get('turns_below_drag_speed', 0) >= ZIGZAG_MIN_TURNS):
-        raw_score += 3  # 海纜鄰近 + 低速 Z字型 = 可能拖錨
+                .get('turns_near_cable_below_drag_speed', 0) >= ZIGZAG_MIN_TURNS):
+        raw_score += 3  # 海纜旁低速 Z字型 = 可能拖錨
     if classification['cable_proximity'] and classification['cable_loitering']:
         raw_score += 2  # 海纜鄰近 + 長時間徘徊
 
@@ -2730,6 +2927,7 @@ def main():
             'cable_loiter_max_knots': CABLE_LOITER_MAX_KNOTS,
             'loiter_max_gap_hours': LOITER_MAX_GAP_HOURS,
             'anchor_drag_max_knots': ANCHOR_DRAG_MAX_KNOTS,
+            'anchor_drag_turns_near_cable': True,  # 拖錨組合只數海纜 5km 內的轉向
             'stationary_max_knots': STATIONARY_MAX_KNOTS,
             'physics_mismatch_max_dt_hours': PHYSICS_MISMATCH_MAX_DT_HOURS,
             'offshore_loiter_days': OFFSHORE_LOITER_DAYS,
@@ -2742,6 +2940,8 @@ def main():
             'zigzag_heading_change_deg': ZIGZAG_HEADING_CHANGE_DEG,
             'depth_200m_contour_km': DEPTH_200M_CONTOUR_KM,
             'name_change_threshold': NAME_CHANGE_THRESHOLD,
+            'name_change_counts_distinct_vessels': True,  # same_vessel_name 分群
+            'identity_events_substantive_only': True,     # 計分與台灣船安全閥
             'spoof_teleport_kmh': SPOOF_TELEPORT_KMH,
             'spoof_box_angle_tolerance': SPOOF_BOX_ANGLE_TOLERANCE,
             'spoof_circle_radius_cv': SPOOF_CIRCLE_RADIUS_CV,
@@ -2762,7 +2962,9 @@ def main():
             'survey_grid_min_mean_leg_km': SURVEY_GRID_MIN_MEAN_LEG_KM,
             'survey_transect_spread_km': SURVEY_TRANSECT_SPREAD_KM,
             'survey_max_median_knots': SURVEY_MAX_MEDIAN_KNOTS,
+            'survey_min_median_knots': SURVEY_MIN_MEDIAN_KNOTS,
             'survey_max_gap_hours': SURVEY_MAX_GAP_HOURS,
+            'survey_campaign_gap_hours': SURVEY_CAMPAIGN_GAP_HOURS,
             'survey_score': SURVEY_SCORE,
             'survey_excludes_fishing_by_name': True,
             'gov_formation_score': GOV_FORMATION_SCORE,

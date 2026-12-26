@@ -15,6 +15,7 @@ CLI：``python src/geofence.py <lat> <lon>`` 印出單點分類，便於測試/�
 參考，非法律上的專屬經濟海域界線。
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from geo_utils import (
 _REPO = Path(__file__).resolve().parent.parent
 BASELINE_FILE = _REPO / "docs" / "data" / "territorial_baseline.json"
 CABLE_GEO_FILE = _REPO / "data" / "cable-geo.json"
+LAND_BASEMAP_FILE = _REPO / "data" / "land_basemap.geojson"
 
 # 法域距離門檻（浬）
 TERRITORIAL_SEA_NM = 12.0
@@ -540,6 +542,113 @@ def is_in_port_cached(lat, lon):
     result = is_in_port(lat, lon)
     _in_port_cache[key] = result
     return result
+
+
+# ── 海岸距離（Natural Earth 1:10m 陸地，data/land_basemap.geojson）──────────
+# 旁靠偵測用來辨認「岸邊併靠」：港口表一港一點，大陸沿岸的碼頭、河港、灣澳
+# 永遠補不完（2026-12-26 的 29 件可疑旁靠有 24 件是溫州、羅源灣、莆田、南日島
+# 這類岸邊 ≤2.5km 的靜止併靠）。1:10m 海岸線取 3 位小數，精度約數百公尺。
+_land_rings = None     # list[((lat_min, lat_max, lon_min, lon_max), [(lon, lat)], (clat, clon))]
+_shore_cache = {}
+
+# 台灣管轄的離島（沒有領海基線資料，classify_maritime_zone 判不出來）。
+# 用來分辨「最近的陸地是金門/馬祖」與「最近的陸地是大陸」—— 兩者在
+# 金廈、馬祖海域只隔幾公里。值為 (lat_min, lat_max, lon_min, lon_max)，
+# 判斷的是**陸塊的中心**落在框內（大陸那一塊的中心遠在框外）。
+# 框刻意收緊：廈門島（中心 24.49/118.13）與大嶝島（24.56/118.32）就在金門
+# 旁邊，框放寬就會把廈門的碼頭當成金門岸邊。東沙不在 1:10m 底圖裡，不列。
+TW_OUTLYING_ISLANDS = {
+    "金門 Kinmen": (24.40, 24.50, 118.20, 118.45),   # 大金門、小金門
+    "馬祖 Matsu":  (25.94, 26.39, 119.92, 120.51),   # 南竿、北竿、東引、東西莒
+    "烏坵 Wuqiu":  (24.97, 25.00, 119.45, 119.48),
+}
+
+
+def _load_land_rings():
+    global _land_rings
+    if _land_rings is not None:
+        return _land_rings
+    rings = []
+    try:
+        data = json.loads(LAND_BASEMAP_FILE.read_text(encoding="utf-8"))
+        for ft in data.get("features", []):
+            geom = ft.get("geometry") or {}
+            if geom.get("type") == "Polygon":
+                polys = [geom["coordinates"]]
+            elif geom.get("type") == "MultiPolygon":
+                polys = geom["coordinates"]
+            else:
+                continue
+            for poly in polys:
+                ring = [(float(x), float(y)) for x, y in poly[0]]
+                if len(ring) < 3:
+                    continue
+                xs, ys = [x for x, _ in ring], [y for _, y in ring]
+                rings.append(((min(ys), max(ys), min(xs), max(xs)), ring,
+                              ((min(ys) + max(ys)) / 2, (min(xs) + max(xs)) / 2)))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"⚠️ 無法載入陸地底圖 {LAND_BASEMAP_FILE}: {e}", file=sys.stderr)
+    _land_rings = rings
+    return rings
+
+
+def nearest_shore(lat, lon, search_deg=0.1, rings=None):
+    """→ (到最近海岸線的距離 km, 該陸塊的中心 (lat, lon))。在陸地內距離為 0；
+    search_deg 範圍內沒有陸地、或陸地底圖缺檔 → (None, None)。平面近似，
+    夠用於數公里級的門檻。"""
+    if rings is None:
+        rings = _load_land_rings()
+    kx = 111.32 * math.cos(math.radians(lat))
+    ky = 110.574
+    best, best_center = None, None
+    for (la0, la1, lo0, lo1), ring, center in rings:
+        if (la0 - search_deg > lat or la1 + search_deg < lat
+                or lo0 - search_deg > lon or lo1 + search_deg < lon):
+            continue
+        inside = False
+        d_ring = None
+        n = len(ring)
+        for i in range(n):
+            x1, y1 = ring[i]
+            x2, y2 = ring[i - 1]
+            if (y1 > lat) != (y2 > lat) and \
+                    lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+                inside = not inside
+            ax, ay = (x1 - lon) * kx, (y1 - lat) * ky
+            dx, dy = (x2 - x1) * kx, (y2 - y1) * ky
+            seg2 = dx * dx + dy * dy
+            t = 0.0 if seg2 == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / seg2))
+            d = math.hypot(ax + t * dx, ay + t * dy)
+            if d_ring is None or d < d_ring:
+                d_ring = d
+        if inside:
+            return 0.0, center
+        if d_ring is not None and (best is None or d_ring < best):
+            best, best_center = d_ring, center
+    if best is not None and best > search_deg * 111.0:
+        return None, None
+    return best, best_center
+
+
+def nearest_shore_cached(lat, lon):
+    """nearest_shore() 的 memo 版本 —— 以 ~100m 網格快取（岸邊併靠的位置高度重複）。"""
+    key = (round(lat, 3), round(lon, 3))
+    hit = _shore_cache.get(key)
+    if hit is None:
+        hit = nearest_shore(key[0], key[1])
+        _shore_cache[key] = hit
+    return hit
+
+
+def tw_outlying_island(center):
+    """陸塊中心落在哪個台灣離島框內（金門、馬祖、烏坵、東沙）；不是 → None。"""
+    if not center:
+        return None
+    clat, clon = center
+    for name, (la0, la1, lo0, lo1) in TW_OUTLYING_ISLANDS.items():
+        if la0 <= clat <= la1 and lo0 <= clon <= lo1:
+            return name
+    return None
 
 
 def _main(argv):

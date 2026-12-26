@@ -104,6 +104,25 @@ Current rules:
   identity anomaly" combos. Measured on tier-1: 2,917 of 10,981 vessels have an invalid
   MID, 2,412 were already caught by the buoy/net rules, so these two rules newly exclude
   **505**.
+- **Name ends with a digit-voltage reading like `12V3`** (`name_voltage_digit_suffix`,
+  `(?:^|[^A-Z0-9])\d{1,2}V\d$`) — `CT3-5650        12V3`, `61566-1          7V6`: the
+  voltage written without a decimal point, which `name_voltage_suffix` misses. 21 analyzed
+  vessels on 2026-12-26, 11 of them suspicious, every one a net beacon
+- **Padded name whose trailing token rotates** (`name_rotating_suffix`): ≥3 names sharing
+  the same stem before ≥2 spaces, differing only in a digit-bearing tail —
+  `SHENG FENG        9/8/7/5`, `CT2-5253-9      (61)/(60)/(59)`. Battery readings; a ship's
+  name does not do this
+- **Shared placeholder MMSI** (`mmsi_placeholder`): `413000000`-style (MID + six repeated
+  digits), `111111111`, `123456789`/`987654321`/`012345678` **and** ≥3 distinct vessel
+  names (`distinct_vessel_names`). A dozen boats broadcast the same number, so the track is
+  several boats stitched together and every teleport/zigzag/identity change on it is an
+  artefact. A single-name placeholder (one boat's lucky number) is still scored. **Not**
+  in `ALIAS_OVERRIDABLE_RULES`: `123456789` named "COAST GUARD" is not rescued
+  (`gov_ops_alert.credible_identity` reached the same verdict)
+
+Both new beacon rules are in `ALIAS_BEACON_RULES`, and every consumer of
+`check_exclusion_rules` (`fetch_ais_data.is_beacon_identity_event`, `detect_ship_transfers`,
+`cable_warning.make_excluder`) picks them up.
 
 **To add a new exclusion rule:** Append a dict to `EXCLUSION_RULES` list. No other code changes needed.
 
@@ -117,16 +136,34 @@ unassigned) — the rule would have dropped the fake identity outright. The outp
 `exclusion_overridden`; summary adds `exclusion_overridden` / `identity_alias` counts.
 A classified **gov vessel itself** (track `gov` flag or formation hit) takes the same valve — CHINACOASTGUARD14517/14528 broadcast MID 400 around Matsu and 14513 MID 766 off Kinmen and were silently excluded from scoring and cable warnings (`cable_warning.make_excluder` applies the same valve). Measured on the 2026-10-11 data: 363 vessels share a name with another MMSI, 42 of them
 invalid-MMSI → rescued; net effect +1 suspicious (`123456789` "MINDONGYU61284": identity
-changes + teleports + 18 zigzag turns).
+changes + teleports + 18 zigzag turns — since 2026-12-26 that MMSI is excluded by
+`mmsi_placeholder`, 20 names on one number).
 
 **Taiwan-vessel exclusion** (in `classify_vessel`, not `EXCLUSION_RULES` — needs track/event
 data): vessels are also excluded when (a) the MMSI MID is `416` (Taiwan flag,
 `flag_taiwan`), or (b) the **last position** is inside a Taiwan port from `geofence.PORTS`
 (`moored_taiwan_port`; CN ports do NOT trigger this). **Anti-spoofing safety valve**: a
-vessel matching either rule is still fully analyzed if it has identity-change events
-(7-day window), a UN sanctions hit, or is a gov companion — a CN vessel broadcasting a
+vessel matching either rule is still fully analyzed if it has a **substantive**
+identity change (7-day window, `substantive_identity_events`, see below), a UN sanctions hit, or is a gov companion — a CN vessel broadcasting a
 fake `416` MMSI must not escape detection. Both ids appear in the output's `exclusion_rules` list and
-`summary.exclusion_breakdown`.
+`summary.exclusion_breakdown`. Until 2026-12-26 any identity event opened the valve: 208
+MID-416 vessels were analyzed and 49 scored suspicious, on events like `KAO NO.308` →
+`KAO NO 308`, `TA FA NO.26` ↔ `DA FA 26` or a garbled `TONG_EAA NO <8\` — Taiwanese boat
+names are spelled inconsistently. With the substantive test 36 stay analyzed (8 suspicious),
+mostly two Taiwanese boats sharing one MMSI (`FUH YU NO.2` ↔ `HE WORID`).
+
+**Substantive identity change** (`same_vessel_name` / `substantive_identity_changes`):
+`identity_events.json` name changes are mostly not new identities — of 5,000 events on
+2026-12-26, 1,450 differ only in spacing/punctuation, 408 are truncations
+(`66855` → `MINLONGYU66855`), 172 are reception garble. Two names denote the same vessel
+when either is uninformative (garble characters, or a default/placeholder such as
+`MMSI-416005864`, `TAIWAN5049`, `TEST`, 1–2 letters), the padded trailing token is the only
+difference, the cores (upper-case, punctuation and a standalone `NO`/`N0` removed) are
+equal or one contains the other (≥5 chars), or the hull numbers are equal and the letters
+are ≥0.75 similar (≥0.85 without a number) — `TA FA`/`DA FA`, `DA YI FA`/`DAH YIH FA`. A
+change is substantive when the names denote different vessels, or the IMO changes from one
+checksum-valid IMO to another. **Call-sign changes never count on their own** — the field
+is full of `0000000`, `SSD`, `TEST`, `BZUMS` ↔ `BZUM5`. The same test drives criterion 4.
 
 ### Scoring Criteria (8 criteria)
 
@@ -136,14 +173,14 @@ fake `416` MMSI must not escape detection. Both ids appear in the output's `excl
 | 1b | Cable Loitering | Low speed (<5kn) near cable for >3hr **continuous** (slow-timestamp runs split when gap >4h; in-port excluded) | +3 |
 | 2 | Zigzag Pattern | ≥3 turns of ≥45° heading change (calc_bearing from positions; anchored `anc` / <1kn points filtered — anchor swing is not zigzag) | +1 |
 | 3 | 200m Depth Contour | ≥30% of track time near continental shelf edge | +1 |
-| 4 | AIS Anomalies | Name changes ≥2, going dark >18hr gaps, type changes, identity events | +1 (medium) / +3 (high) |
+| 4 | AIS Anomalies | ≥2 distinct vessel names (`distinct_vessel_names` — spelling variants of one name count once), going dark >18hr gaps, type changes, **substantive** identity events only (high: ≥3 events or one event changing both name and IMO) | +1 (medium) / +3 (high) |
 | 5 | Non-Top-10 Flag | MMSI MID not in top-10 flag state set | +1 |
 | 6 | Sanctions (UN 1718 + multi-agency shadow-fleet blacklist) | IMO match +8 (high confidence); UN name-only match +4 (Chinese ship names collide often). Blacklist is **IMO-only**; on IMO hit with AIS name ≠ registered name → extra identity-concealment flag | +4/+8 |
 | 7 | AIS Spoofing | Impossible physics / box pattern / circle pattern (see false-positive suppression below) | +4 each |
-| 8 | ITU MARS Mismatch | Ship name, IMO, or call sign differs from ITU registry | +3 |
+| 8 | ITU MARS Mismatch | Ship name, IMO, or call sign differs from ITU registry. **Dormant**: nothing in CI or the local pipeline fills `data/itu_mars_cache.json`, so it scores 0. Decided 2026-12-26 to keep it that way — `lookup_itu_mars.py` scrapes ITU's web app with a browser User-Agent, so it stays a manual spot-check tool; a cache built by hand is still used | +3 |
 | 9 | STS Transfer | Involved in ship-to-ship rendezvous (suspicious: +5, any: +2) | +2/+5 |
 | 10 | Offshore Loitering | Commercial vessel (tanker/cargo/lng) milling offshore ≥5 days (`check_offshore_loitering`: >50% points <3kn, median radius from centre ≤20km, low-speed run spans ≥5 days, in-port excluded) — **cable-independent** shadow-fleet standby pattern. Scored **only when also non-top-10 flag** (FoC); plain loitering may be legitimate berth-waiting. | +4 |
-| 11 | Survey Pattern (割草式測線) | Parallel + reversing + low-speed legs in one survey box: `grid` (≥3 distinct equidistant lines, spacing CV ≤0.6) or `repeat_transect` (same line re-run, offset MAD ≤5km, mean leg ≥10km). ≥60% of leg **mileage** must be on-axis (count-based would approach 0.5 — a real grid has N-1 short cross legs). Signal gaps >6h split legs; in-port points excluded. | +3 |
+| 11 | Survey Pattern (割草式測線) | Parallel + reversing + low-speed legs in one survey box: `grid` (≥3 distinct equidistant lines, spacing CV ≤0.6) or `repeat_transect` (same line re-run, offset MAD ≤5km, mean leg ≥10km). ≥60% of leg **mileage** must be on-axis (count-based would approach 0.5 — a real grid has N-1 short cross legs). Signal gaps >6h split legs; in-port points excluded. Legs separated by >6h are judged as separate campaigns (`SURVEY_CAMPAIGN_GAP_HOURS`); median speed ≥4kn except for gov/research vessels (`SURVEY_MIN_MEDIAN_KNOTS`). | +3 |
 | 12 | Gov Vessel Formation | `gov_formations.json` hit: escorted research (研究船 + 海警/海巡) +6, plain gov formation +4 | +4/+6 |
 | 13 | Gov Companion 伴航船 | `gov_formations.json` `companion_index` hit — a **non-gov** vessel ≤10km from a moving gov/research vessel in ≥6 snapshots over ≥6h, having itself travelled ≥20km (`detect_gov_formation.track_companions`). Following a research ship +6, other gov ship +5; **+2 more** if it went dark >18h mid-episode. Not multiplied (most companions are fishing boats; ×0.2 would erase it) | +5/+6 (+2) |
 | 14 | Identity Alias 同名分身 | Invalid-MMSI vessel (`mmsi_malformed`/`mmsi_unassigned_mid`) broadcasting the same normalized name as a valid-MMSI vessel (`build_name_alias_index`). The valid side is only flagged (`name_aliases`), not scored | +2 |
@@ -155,6 +192,17 @@ alone gave a **3.08% fleet-wide hit rate with the top 25 all fishing boats**; ad
 `is_cn_fishing_vessel()` name matching (shared with `fetch_ais_data.py`) plus the on-axis
 mileage test brought it to **0.10%**. Gov/research classification takes priority over the
 name rule — `is_cn_fishing_vessel()`'s `^XIANG` (湘) prefix matches 向陽紅.
+The second wave (2026-12-26) was merchants: 318 of 334 hits were cargo/tanker. Two causes.
+(1) The survey box is clustered in space only, so legs from separate visits to the same
+waiting area days apart were stitched into one fake grid. On those hits the median gap
+between legs was 18h (max 91h), and line time was 14% of the span. Real survey lines are
+run in one go, so the legs are now split into campaigns at gaps >6h.
+(2) A waiting merchant drifting on the tide (2.5–4kn, ~6h legs, half a tidal cycle) is
+geometrically a repeat transect, so a 4kn median-speed floor was added. Gov/research
+vessels are exempt: 海警2504 ran an 8-line grid at 3.0kn.
+Result: 334 → 53 hits (merchants 318 → 41; among suspicious vessels 200 → 21). The five-month gov/research
+archive still hits: 向陽紅22's grid, 東方紅2's repeat line, CCG patrol lines. No confirmed
+merchant survey exists in that archive.
 
 **Gov intent multiplier floor** (`GOV_INTENT_MULTIPLIER_FLOOR = 1.0`): a gov/research vessel
 in a confirmed formation — or a gov vessel running survey lines — stops taking the ×0.5
@@ -203,8 +251,12 @@ On match `type_name` is overridden to the category and a `gov_type` field (+ `is
 
 ### Combo Bonuses (also multiplied by vessel type)
 - Cable proximity + zigzag: +3 (possible anchor dragging) — **only if ≥3 turns happened
-  at ≤7kn** (`ANCHOR_DRAG_MAX_KNOTS`; a ship doing >7kn almost certainly has no anchor
-  down — high-speed zigzag is fishing/maneuvering, not anchor dragging)
+  at ≤7kn within 5km of a cable** (`turns_near_cable_below_drag_speed`; `ANCHOR_DRAG_MAX_KNOTS`;
+  a ship doing >7kn almost certainly has no anchor down — high-speed zigzag is
+  fishing/maneuvering, not anchor dragging). The cable condition was added 2026-12-26.
+  Before that, any vessel that passed a cable once in 14 days and made three slow turns
+  anywhere got the +3. That was 234 of the suspicious vessels, 105 after the fix.
+  `check_cable_proximity` marks near-cable points `near_cable` for this
 - Cable proximity + loitering: +2
 
 ### Geofence Buffer Bonuses (behavioral, multiplied by vessel type)
@@ -218,6 +270,30 @@ Constants: `CABLE_BUFFER_1KM_SCORE`, `CABLE_BUFFER_JURISDICTION_SCORE`,
 `cable_buffer_jurisdiction` booleans; summary adds the two trigger counts.
 **Not awarded when the last position is in port** — a berthed ship is always in
 internal waters near a cable landing; that is routine, not the gray-zone scenario.
+
+### Scoring calibration 2026-12-26 (`claude/scoring-calibration`)
+Measured by re-running `analyze_suspicious.py` on the same 2026-12-26 pipeline inputs:
+- **Suspicious: 731 → 411.**
+- **Critical: 191 → 106.**
+- Analyzed vessels: 18,668 → 18,473.
+
+Changes behind the drop:
+- Survey campaign split + speed floor (above).
+- Substantive identity changes (criterion 4 and the Taiwan valve).
+- The three new exclusion rules.
+- Anchor-drag turns must be near a cable.
+- STS coastal berths and gov pairs (`detect_ship_transfers.py`; 29 → 6 suspicious events).
+
+Only one vessel newly crossed the threshold (JINSHUN 312513000, a survey box exposed by the campaign split). Gov/research suspicious went 15 → 11:
+- `123456789` placeholder.
+- The two 海巡 boats moored side by side.
+- CCG14524, whose slow turns were not near a cable.
+
+**Weekly/monthly report counts after this change lands are not comparable with earlier weeks.**
+
+Known remaining inflator, not fixed:
+- `going_dark` (227 of the 411) also fires when a vessel simply sails out of Port Bureau AIS coverage (~40–45nm offshore) and back.
+- Telling the two apart needs a coverage model.
 
 ### Final Score & Risk Levels
 ```
