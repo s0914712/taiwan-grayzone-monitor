@@ -475,9 +475,24 @@ Pipeline (per detection):
    included. Decided on the sim (2026-10-28, val/test): wrong-vessel 7.4→5.5% / 12.0→9.0%,
    dark claimed by another ship 10.9→7.9% / 18.4→13.3%, correct flat; cost: +2–3 pts of
    real ships labelled dark. Tested and rejected: course-aligned elliptical gate (no
-   change). Not adopted yet: an ambiguity margin (leave near-ties undecided; wrong 3.4%,
-   claimed 6.4% but 19% undecided — needs a third map state). Recorded as
-   `params.max_match_cost`.
+   change). Recorded as `params.max_match_cost`.
+   **Near-ties are annotated, not re-judged** (`AMBIGUITY_MARGIN` = 0.1, 2026-12-26): when
+   another vessel's cost is within 0.1 of the chosen one (`runner_up_gap`), the match is
+   flagged `rematched[].ambiguous`. `summary.rematched_ambiguous` counts them, and
+   `params.ambiguity_margin` records the margin. `rematched_local` / `residual_dark` are
+   unchanged.
+
+   Leaving near-ties undecided would cut errors a lot in the sim:
+
+   | Sim run | Wrong vessel | Dark claimed by another ship | Undecided |
+   |---|---|---|---|
+   | 3h data (2026-10-28) | 3.4% | 6.4% | 19% |
+   | Hourly data, test split | 32 → 8% | 52 → 18% | ~40% |
+
+   That needs a third map state the frontend doesn't have yet. On real detections
+   (2026-12-26) only **20 of 276** local re-matches are near-ties (7%). The sim treats
+   every dense-fleet AIS fix as a detection, so it overstates this. Decide on a third
+   state after a few weeks of `rematched_ambiguous`.
 5. **Length cross-validation** — when a detection carries a SAR length estimate and the
    AIS side has a registered length: relative diff >35% AND >30m → `length_mismatch`
    (identity-spoofing lead). Dormant until a detection-level SAR source is wired (the

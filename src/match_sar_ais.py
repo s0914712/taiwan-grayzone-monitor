@@ -142,6 +142,14 @@ KN_TO_KMH = 1.852
 # 一個成本 = 上限的虛擬「暗船」欄。沿航向的橢圓門檻實測沒有差別，沒有採用。
 MAX_MATCH_COST = 0.5
 
+# 近似平手的配對只標註、不改判：配到的船之外，若另一艘船的成本只差 <此值，這筆
+# 配對標 ambiguous（rematched[].ambiguous、summary.rematched_ambiguous）。逐時資料
+# 的比對模擬（2026-12-26，test）把近似平手留成「未定」時，配錯船 32→8%、暗船被他船
+# 認領 52→18%，但約 40% 的偵測會變成未定 —— 那需要地圖上第三種狀態，前端還沒有。
+# 所以先只記錄：rematched／residual 的分法與既有數字不變，累積幾週真實資料後再決定
+# 要不要改判。
+AMBIGUITY_MARGIN = 0.1
+
 # 固定設施重現性啟發式（跨執行歷史）
 #   單一 30 天 GFW 彙整窗內，暗偵測座標為全精度、每格幾乎不重現（實測 1040
 #   筆 = 1040 個相異 0.01° 格），時間重現訊號等於不存在。真正能區分固定設施
@@ -647,6 +655,12 @@ def solve_assignment(candidate_lists, max_cost=MAX_MATCH_COST):
         return _solve_greedy(pruned)
 
 
+def runner_up_gap(cands, mmsi, cost, max_cost=MAX_MATCH_COST):
+    """配到 mmsi（成本 cost）時，次佳的另一艘船成本高出多少；門檻內沒有別艘 → None。"""
+    others = [c[0] for c in cands if c[1] != mmsi and c[0] <= max_cost]
+    return round(min(others) - cost, 3) if others else None
+
+
 def _solve_greedy(candidate_lists):
     pairs = []
     for det_idx, cands in candidate_lists.items():
@@ -861,16 +875,19 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
                       for i in det_ids}
         assigned = solve_assignment(cand_lists)
         for det_idx, (cost, mmsi, dist, g) in assigned.items():
-            proposals.append((cost, det_idx, mmsi, dist, g, label, t))
+            gap = runner_up_gap(cand_lists[det_idx], mmsi, cost)
+            proposals.append((cost, det_idx, mmsi, dist, g, label, t, gap))
 
     # 合併兩個過境窗的提案：每筆偵測取最佳；同一 (船, 過境) 不得重複
     proposals.sort(key=lambda p: p[0])
     matched = {}          # det_idx -> proposal
+    match_gap = {}        # det_idx -> 次佳差距（None = 門檻內只有一艘）
     used_vessel_pass = set()
-    for cost, det_idx, mmsi, dist, g, label, t in proposals:
+    for cost, det_idx, mmsi, dist, g, label, t, gap in proposals:
         if det_idx in matched or (mmsi, t) in used_vessel_pass:
             continue
         matched[det_idx] = (cost, mmsi, dist, g, label, t)
+        match_gap[det_idx] = gap
         used_vessel_pass.add((mmsi, t))
 
     # 5. 船長交叉驗證（偵測帶 SAR 船長且 AIS 側查得到船長時）
@@ -897,6 +914,7 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
             cost, mmsi, dist, g, label, t = matched[idx]
             tr = tracks.get(mmsi) or {'points': []}
             e = estimate_track(tr, t, motion_params) or {}
+            gap = match_gap.get(idx)
             rematched.append({
                 'lat': r['lat'], 'lon': r['lon'], 'date': r['date'],
                 'pass': label,
@@ -907,6 +925,8 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
                 'gate_km': round(g, 2),
                 'dt_minutes': round(e.get('dt_h', 0.0) * 60),
                 'method': e.get('method', ''),
+                'runner_up_gap': gap,
+                'ambiguous': gap is not None and gap < AMBIGUITY_MARGIN,
             })
         else:
             entry = dict(r)
@@ -938,6 +958,8 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
         'in_ais_coverage': len(in_coverage),
         'no_ais_coverage': no_coverage,
         'rematched_local': len(rematched),
+        # 近似平手的配對（只標註，不影響 rematched_local／residual_dark）
+        'rematched_ambiguous': sum(1 for x in rematched if x['ambiguous']),
         'residual_dark': len(residual),
         'rematch_rate_of_coverage_pct': (
             round(len(rematched) / len(in_coverage) * 100, 1)
@@ -976,6 +998,7 @@ def run_matching(dark_records, tracks, static_mask=(), profiles=None,
             'max_gate_km': MAX_GATE_KM,
             'max_dt_hours': MAX_DT_HOURS,
             'max_match_cost': MAX_MATCH_COST,
+            'ambiguity_margin': AMBIGUITY_MARGIN,
             # p1 = trajectory_model（擬合參數 + r90 收件）；p0 = 原本的固定係數推算
             'estimator': 'p1' if motion_params else 'p0',
             **({'admit_max_r90_km': motion_params.get('admit_max_r90_km'),

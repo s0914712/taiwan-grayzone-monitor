@@ -277,6 +277,10 @@ def test_run_matching_end_to_end():
     rm = result['rematched'][0]
     assert rm['mmsi'] == '412000001'
     assert rm['method'] == 'interpolated'
+    # 門檻內只有這艘 → 沒有次佳、不是近似平手
+    assert rm['runner_up_gap'] is None and rm['ambiguous'] is False
+    assert s['rematched_ambiguous'] == 0
+    assert result['params']['ambiguity_margin'] == m.AMBIGUITY_MARGIN
     assert rm['distance_km'] <= rm['gate_km']
     assert rm['pass'] == 'ascending'
 
@@ -343,3 +347,30 @@ def test_sources_keep_separate_files():
 def test_load_dark_detections_optical_has_no_dark_vessels_fallback(tmp_path):
     recs, src = m.load_dark_detections(tmp_path / 'missing_optical.json')
     assert recs == [] and src == 'none'
+
+
+# ── 近似平手的配對（只標註，不改判）──────────────────────────────────────────
+
+def test_runner_up_gap():
+    cands = [(0.10, 'A', 0.2, 2.0), (0.15, 'B', 0.3, 2.0), (0.70, 'C', 1.4, 2.0)]
+    assert m.runner_up_gap(cands, 'A', 0.10) == 0.05
+    assert m.runner_up_gap(cands, 'B', 0.15) == -0.05      # 沒選最便宜的那艘（被別筆偵測用掉）
+    assert m.runner_up_gap([(0.1, 'A', 0.2, 2.0), (0.7, 'C', 1.4, 2.0)], 'A', 0.1) is None
+
+
+def test_run_matching_flags_near_tie_but_keeps_match():
+    """兩艘靜止船相距 ~100m 都在偵測旁：照樣配一艘（數字不變），但標 ambiguous。"""
+    t_pass = m.parse_ts('2026-07-10T09:50:00+00:00')
+    tracks = {
+        mmsi: _track(name, 'cargo', [pt(t_pass - 10 * 60, 24.0, lon, 0.0, 0),
+                                     pt(t_pass + 10 * 60, 24.0, lon, 0.0, 0)])
+        for mmsi, name, lon in (('412000003', 'TWIN A', 120.0),
+                                ('412000004', 'TWIN B', 120.001))
+    }
+    dark = [{'lat': 24.0, 'lon': 120.0005, 'date': '2026-07-10', 'detections': 1}]
+    result = m.run_matching(dark, tracks)
+    assert result['summary']['rematched_local'] == 1
+    assert result['summary']['residual_dark'] == 0
+    rm = result['rematched'][0]
+    assert rm['ambiguous'] is True and rm['runner_up_gap'] < m.AMBIGUITY_MARGIN
+    assert result['summary']['rematched_ambiguous'] == 1
