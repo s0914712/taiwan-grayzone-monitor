@@ -72,3 +72,15 @@ def test_report_entries_dated_lastmod_not_bumped(tmp_path):
     out = gd.bump_sitemap_lastmod(out, "2026-07-02")
     block = out.split(f"<loc>{BASE}reports/2026-06-30.html</loc>")[1].split("</url>")[0]
     assert "<lastmod>2026-06-30</lastmod>" in block
+
+
+def test_vessel_dossier_bumps_but_dark_vessel_article_does_not():
+    sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset>\n'
+          + _url(BASE + "vessel.html")
+          + _url(BASE + "blog-what-is-dark-vessel.html")
+          + _url(BASE + "en/blog-what-is-dark-vessel.html")
+          + "</urlset>\n")
+    out = gd.bump_sitemap_lastmod(sm, "2026-06-20")
+    blocks = out.split("<url>")[1:]
+    assert "2026-06-20" in blocks[0]
+    assert "2026-01-01" in blocks[1] and "2026-01-01" in blocks[2]

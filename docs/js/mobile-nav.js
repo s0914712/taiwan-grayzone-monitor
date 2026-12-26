@@ -31,6 +31,7 @@
         // 一個連結只出現在一個入口（底部列有的就不再列進面板）。
         const TOOL_PAGES = [
             { href: 'identity-history.html', icon: '🔄', i18n: 'nav.identity', zh: '身分追蹤' },
+            { href: 'vessel.html', icon: '📁', i18n: 'nav.dossier', zh: '船舶卷宗' },
             { href: 'ship-transfers.html', icon: '🚢', i18n: 'nav.transfers', zh: '旁靠偵測' },
             { href: 'network-traffic.html', icon: '📶', i18n: 'nav.network', zh: '網路流量' },
             { href: 'sar-ais-match.html', icon: '🛰️', i18n: 'nav.sar_match', zh: 'SAR×AIS 比對' },

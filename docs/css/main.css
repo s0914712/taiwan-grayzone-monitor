@@ -330,6 +330,38 @@ body {
 .cable-fault-alt { font-size: var(--fs-caption); opacity: 0.45; }
 .cable-all-normal { padding: 8px 0; color: var(--accent-green); }
 
+/* 海纜接近預警（js/cable-warnings.js 產生；首頁海纜面板 + 行動版底部面板） */
+.cable-warn { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.cw-lede { margin: 4px 0; font-size: var(--fs-caption); color: var(--text-secondary); line-height: 1.5; }
+.cw-measured { margin: 4px 0 8px; font-size: var(--fs-caption); color: var(--accent-yellow); line-height: 1.5; }
+.cw-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    margin: 2px 0;
+    border-left: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.03);
+    font-size: var(--fs-body);
+    cursor: pointer;
+}
+.cw-row:hover { background: rgba(255, 255, 255, 0.08); }
+.cw-row.is-high { border-left-color: var(--accent-orange); background: rgba(255, 107, 53, 0.1); }
+.cw-row.is-high:hover { background: rgba(255, 107, 53, 0.2); }
+.cw-p { flex: 0 0 auto; min-width: 3.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cw-row.is-high .cw-p { color: var(--accent-orange); }
+.cw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cw-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-meta, .cw-where { font-size: var(--fs-caption); opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-link { flex: 0 0 auto; font-size: var(--fs-caption); color: var(--accent-cyan); text-decoration: none; }
+.cw-link:hover { text-decoration: underline; }
+.cw-rest > summary { cursor: pointer; padding: 6px 0; font-size: var(--fs-caption); color: var(--text-secondary); }
+.cw-rest .cw-row { opacity: 0.85; }
+.cw-more, .cw-foot { margin-top: 6px; font-size: var(--fs-caption); color: var(--text-secondary); opacity: 0.75; }
+.bs-cable-warn .cw-row { font-size: 13px; }
+.bs-cable-warn .cw-lede, .bs-cable-warn .cw-measured, .bs-cable-warn .cw-more, .bs-cable-warn .cw-foot { font-size: 12px; }
+
 /* SAR×AIS funnel (panel-dark), built in app.js */
 .dark-funnel { display: flex; flex-direction: column; gap: 6px; }
 

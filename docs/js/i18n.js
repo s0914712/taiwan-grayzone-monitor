@@ -31,6 +31,7 @@ const i18n = (function () {
         'nav.mob_tools':         { zh: '工具', en: 'Tools' },
         'nav.identity':          { zh: '身分追蹤', en: 'Identity' },
         'nav.mob_identity':      { zh: '身分', en: 'ID' },
+        'nav.dossier':           { zh: '船舶卷宗', en: 'Dossiers' },
         'nav.transfers':         { zh: '旁靠偵測', en: 'STS Transfer' },
         'nav.mob_transfers':     { zh: '旁靠', en: 'STS' },
         'nav.research':          { zh: '研究報告', en: 'Research' },
@@ -472,6 +473,7 @@ const i18n = (function () {
         'cable.fault':               { zh: '障礙中', en: 'Faulted' },
         'cable.repaired':            { zh: '已修復', en: 'Repaired' },
         'cable.normal':              { zh: '正常', en: 'Normal' },
+        'cw.title':                  { zh: '🧲 海纜接近預警', en: '🧲 Cable-approach warnings' },
         'cable.all_normal':          { zh: '所有海纜正常運作', en: 'All cables operational' },
         'cable.est_repair':          { zh: '預計修復:', en: 'Est. repair:' },
         'cable.source_link':         { zh: '資料來源：數位發展部', en: 'Source: MODA' },
@@ -556,6 +558,7 @@ const i18n = (function () {
 
         // ── Vessel Info Card (Deep Dive) ──
         'vic.detail':            { zh: '詳細資訊', en: 'Details' },
+        'vic.dossier':           { zh: '📁 船舶卷宗', en: '📁 Dossier' },
         'vic.registry':          { zh: '官方登記 (ITU MARS)', en: 'Official Registry (ITU MARS)' },
         'vic.risk_score':        { zh: '風險分數', en: 'Risk Score' },
         'vic.anomalies':         { zh: 'AIS 異常紀錄', en: 'AIS Anomalies' },

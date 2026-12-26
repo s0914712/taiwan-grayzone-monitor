@@ -67,6 +67,12 @@ jobs:
       - name: Run dark vessel page smoke test (暗船比例折線 + 暫定值註記)
         run: node tests/dark-vessels-smoke.js
 
+      - name: Run vessel dossier smoke test (逐點距海纜 + 導言 + 引用 + nav)
+        run: node tests/vessel-dossier-smoke.js
+
+      - name: Run cable-approach warning smoke test (只列商船 + 實測句 + 跳脫)
+        run: node tests/cable-warnings-smoke.js
+
       - name: Compile all pipeline scripts
         run: python -m py_compile src/*.py
 

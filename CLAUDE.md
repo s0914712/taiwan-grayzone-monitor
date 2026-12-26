@@ -19,6 +19,7 @@ Real-time OSINT monitoring of Taiwan's gray zone maritime activity. Integrates A
 - `docs/sts_chips/` — **旁靠事件 × 衛星過境**取證：本機管線 darkship job 的 `localpipe/sts_chips.py` 挑出「旁靠進行中剛好有 Sentinel-2（~02:36 UTC）或 Sentinel-1（`data/s1_pass_times.json`）經過」的事件（排除信標、港內），到該點切影像；成像時刻須落在旁靠時窗 ±1.5h 才算數。寫入切片 JPEG + 白名單 `results.json`（只含抓到影像的筆）。**發現**＝在時窗內、拍到目標、非岸際（離 Natural Earth 海岸 ≥1km、光學 land<5%）、非飽和，且（AIS 判為可疑，或目標長 ≥ 單船典型長度 1.5 倍）——只有出現新發現才改寫 `alert.json`，push 後 `sts-line-notify.yml`（paths 觸發，與日報共用 `line-push` 群組）以 `src/notify_sts.py` 推一則 LINE（文字＋最多 4 張圖，圖片 URL 釘在該次 commit）。日報之外的即時 LINE 推送還有 NS-CMIC 與公務船異常動態兩條。陣列（光學 R/G/B/NIR/SCL、雷達 VV/VH）與兩船 AIS 標籤存本機 `shipcls/data/`，供之後的船舶分類器
 - `docs/cmic/alert.json` — **OFAC NS-CMIC（中國軍工企業）關聯船**的即時警示：`src/cmic_monitor.py` 只在集團關聯船進入台灣 24 浬、在海纜 5km 內低速，或名單本身異動時改寫，push 後 `cmic-line-notify.yml` 推 LINE（第二條即時推送）。船隊連結規則在 `data/cmic_fleet_rules.json`（可人工加 MMSI／IMO），詳見 `src/CLAUDE.md`
 - `docs/gov_ops/alert.json` — **中國公務船異常動態**的即時警示：`src/gov_ops_alert.py`（update-ais 每輪）只在移動中的公務船編隊、公務船進入台灣東部／巴士海峽或台灣 24 浬時改寫，push 後 `gov-ops-line-notify.yml` 推 LINE（第三條即時推送）。詳見 `src/CLAUDE.md`
+- `docs/dossiers/` — **船舶卷宗**資料（`vessel.html?mmsi=` 讀）：`analyze_suspicious.py` 每輪結束時呼叫 `src/build_dossiers.py`，把可疑（≥8）＋中國公務船的評分旗標、海纜徘徊事件、身分變更、制裁、旁靠、SAR／光學重比對、旁靠切片、公務船編隊併成一列；`int(MMSI) % 13` 分 13 片＋`index.json`（共 ~1.5MB，每片每輪都寫）。曾收錄的船從最後一次收錄起保留 30 天（掉下門檻仍活躍 → 用本輪評估、`listed=false`；離開 14 天活躍窗 → 凍結、`active=false`），引用卷宗的人才不會隔天 404。輸出失敗只警告，不影響評分
 - `docs/optical_chips/` — Sentinel-2 光學殘餘暗船切片（900px JPEG + 白名單 `results.json`），由本機管線 darkship job 的 `localpipe/optical_batch.py --publish-dir` 寫入並 commit（`optical: … (local)`），`sar-ais-match.html` 讀取。原始 PNG 與 Markdown 報告留在本機
 
 ## Tech Stack
@@ -274,6 +275,7 @@ final_score = round(raw_behavioral_score × type_multiplier) + high_threat_indic
 
 ### Output
 - `data/suspicious_vessels.json` — Top 50 suspicious vessels + top 200 classifications + full summary stats
+- `docs/dossiers/{0-12,index}.json` — 船舶卷宗（`build_dossiers.build_and_write`，見 Directory Structure）
 - `data/highrisk_snapshot.json`（**gitignored** — update-ais.yml 一天寫 ~17 次）— 全部 suspicious 的 compact 列（`compact_highrisk_row`），供 `aggregate_highrisk.py` 累積成週/月報；`cable_details` 另帶 `loiter_events`（每段 ≥3h 徘徊的起訖/中心/均速，cap 5）與 `loiter_avg_speed_kn`
 - Summary includes per-criterion trigger counts, risk distribution, exclusion breakdown
 - Every classification carries `flags` (Chinese — LINE/Threads/weekly reports use these) **and an index-aligned `flags_en`** for the English UI. Always add a flag with `add_flag(classification, zh, en)`, never by appending to `flags` directly — `tests/test_analyze_suspicious.py::test_flags_en_aligned_and_english_only` checks alignment and that no CJK leaks into `flags_en`. The frontend reads them through `i18n.flagsOf(v)`, which falls back to `flags` if the lists ever disagree in length. English cable names come from `cable_display_name(slug)` (`docs/taiwan_cables.json` `name`).
@@ -404,12 +406,15 @@ Tests: `tests/test_pipeline_heartbeat.py`（資料新鮮度）、`tests/test_fre
 突然在金門／廈門間海纜 5km 內減速的陸籍貨船，以及**在馬祖海纜 4.8km 內減速的 CHINACOASTGUARD14516**。一直待在區內的船不算「剛進來」。
 
 **輸出**：只提交 `docs/cable_warnings.json`（每輪 AIS 更新重寫，比照 `cf_radar.json` 不放 `data/` 雙份）；`alerts` 上限 100、`unexpected_entries` 50；
-最新定位比快照舊 >3h 的船不評。CI 成本：讀 tier-1/2 + 快照 ~數秒、海纜距離以 0.01° 快取。**尚未進評分、前端尚未顯示**。
+最新定位比快照舊 >3h 的船不評。CI 成本：讀 tier-1/2 + 快照 ~數秒、海纜距離以 0.01° 快取。**尚未進評分、不推 LINE**；首頁海纜面板（`#cableWarnSection`）與行動版底部面板只列**商船／公務船**的 alerts（`docs/js/cable-warnings.js`，≥40% 醒目、其餘收合），船舶卷宗顯示該船自己的預警。意外入區的 `prior_p` 未驗證，前端不顯示這個分數。
+
+**線上驗證（出題 → 24h 後對答案）**：離線 test 指標是歸檔上的數字，前端要寫「預警有幾成真的進去」就得用上線後的結果。每輪把每筆預警記成一個樣本（船、定位時刻、當時的 p6/p12/p24；同一定位時刻只算一次），之後每輪從航跡補上它之後的定位，滿 24h 依**群組（商船 c／其他 o／漁船 f）× p12 分檔（<20／20–30／30–40／≥40%）**結算進 daily 計數 → `cable_warnings.json` 的 `validation`。24h 內完全沒有後續定位的樣本是「無法判定」，不進精確度分母。狀態檔 `data/cable_warning_log.json` **gitignore**（本機管線持有），遺失時由上一輪輸出的 `validation.daily` 重建已結算的歷史。`--replay-days N` 用現有航跡逐時回放補上上線前的日子（只補還沒有的日子；`validation.replay_days` 揭露，前端照寫）。
+回放 2026-12-12 → 12-24（逐 2 小時，同一模型與門檻）：商船 p12 <20／20–30／30–40／≥40% 檔，12h 內真的低速入區 20／33／43／**47%**（模型平均 16／24／34／52%）；≥40% 檔裡距海纜 ≥7km 且 ≥1 節（不是錨泊船在 5km 線上晃）仍有 56%。'other' 群組 ≥40% 檔是 70%，但以 `00C`、純數字船名、亂碼、`CT3-5650 11V9` 這類漁網信標（電壓寫法 `11V9` 沒被排除規則抓到）為主，所以分開計、首頁不列。
 重新擬合：`python3 src/fit_cable_warning.py --archive <ais-archive>`（~80s，同時印出 test 指標並寫進模型檔的 `metrics`）。
 
-**後續階段**：前端顯示預警與意外入區（或併入日報／LINE）；觀察 shadow 結果一段時間後再決定是否進評分；
+**後續階段**：意外入區先驗證再顯示；觀察線上驗證一段時間後再決定是否進評分／推 LINE；
 (3) 深度模型（本機訓練 → ONNX → CI 推論）+ 前端預測錐形。
-Tests: `tests/test_trajectory.py`、`tests/test_trajectory_model.py`、`tests/test_cable_warning.py`。
+Tests: `tests/test_trajectory.py`、`tests/test_trajectory_model.py`、`tests/test_cable_warning.py`（含線上驗證與回放）、`tests/cable-warnings-smoke.js`（前端）。
 
 ---
 
